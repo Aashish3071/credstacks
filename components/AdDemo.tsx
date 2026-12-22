@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { brands, goals, langs, type BrandId, type Goal, type Lang } from "@/lib/samples";
+import { businesses, langs, type BusinessId, type Lang } from "@/lib/samples";
 import { Ad } from "./Ad";
 
-function Choice<T extends string>({
+function Choice<T extends string | number>({
   label,
   options,
   value,
@@ -30,33 +30,40 @@ function Choice<T extends string>({
 }
 
 export function AdDemo() {
-  const [brandId, setBrand] = useState<BrandId>("snack");
-  const [goal, setGoal] = useState<Goal>("offer");
+  const [id, setId] = useState<BusinessId>("auto");
+  const [goal, setGoal] = useState(0);
   const [lang, setLang] = useState<Lang>("en");
-  const brand = brands.find((b) => b.id === brandId)!;
+  const business = businesses.find((b) => b.id === id)!;
 
   return (
     <div className="demo">
       <div className="controls">
-        <Choice label="Product" options={brands.map((b) => ({ id: b.id, label: b.product }))} value={brandId} onPick={setBrand} />
-        <Choice label="Goal" options={goals} value={goal} onPick={setGoal} />
+        <Choice
+          label="Your business"
+          options={businesses.map((b) => ({ id: b.id, label: b.type }))}
+          value={id}
+          onPick={(next) => {
+            setId(next);
+            setGoal(0);
+          }}
+        />
+        <Choice label="What to promote" options={business.goals.map((g, i) => ({ id: i, label: g.label }))} value={goal} onPick={setGoal} />
         <Choice label="Language" options={langs} value={lang} onPick={setLang} />
       </div>
       <div className="wall">
-        <figure className="tall">
-          <Ad key={`${brandId}${goal}${lang}`} brand={brand} format={goal} lang={lang} size="9:16" moving />
-          <figcaption>Reel or story, 9:16 video</figcaption>
+        <figure>
+          <Ad key={`${id}${goal}`} business={business} goal={goal} lang={lang} size="9:16" moving />
+          <figcaption>Reel, story or status</figcaption>
         </figure>
         <figure>
-          <Ad brand={brand} format={goal} lang={lang} size="4:5" />
-          <figcaption>Feed, 4:5</figcaption>
+          <Ad business={business} goal={goal} lang={lang} size="4:5" />
+          <figcaption>Feed post</figcaption>
         </figure>
         <figure>
-          <Ad brand={brand} format={goal} lang={lang} size="1:1" />
-          <figcaption>Square, 1:1</figcaption>
+          <Ad business={business} goal={goal} lang={lang} size="1:1" />
+          <figcaption>Square</figcaption>
         </figure>
       </div>
-      <p className="note">Drawn samples for made-up brands, not output from the finished product.</p>
     </div>
   );
 }

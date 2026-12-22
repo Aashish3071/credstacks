@@ -34,7 +34,7 @@ export function EarlyAccessForm({ id }: { id: string }) {
     <form className="join" onSubmit={submit}>
       <label htmlFor={id}>Work email</label>
       <div>
-        <input id={id} name="email" type="email" required maxLength={254} autoComplete="email" placeholder="you@yourbrand.in" />
+        <input id={id} name="email" type="email" required maxLength={254} autoComplete="email" placeholder="you@yourbusiness.in" />
         <button type="submit" disabled={state === "sending"}>{state === "sending" ? "Joining…" : "Get early access"}</button>
       </div>
       <input className="trap" name="company" tabIndex={-1} autoComplete="off" aria-hidden="true" />
