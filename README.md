@@ -12,8 +12,7 @@ npm run dev
 ## Where things are
 
 - `lib/site.ts`: product name, page title and prices.
-- `lib/samples.ts`: made-up businesses and ad copy used by the demos.
-- `components/AdEditor.tsx`: the click-to-edit ad.
+- `lib/samples.ts`: made-up businesses and ad copy used by the demo.
 - `components/Landing.tsx`: page sections and wording.
 - `app/api/early-access/route.ts`: saves sign-ups.
 
