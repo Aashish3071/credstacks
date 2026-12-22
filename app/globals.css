@@ -28,13 +28,13 @@ nav a:hover { text-decoration: underline; text-underline-offset: 5px; }
 nav .brand { font-size: 24px; font-weight: 700; letter-spacing: -.04em; margin-right: auto; }
 nav .cta { background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 999px; }
 header > .top { padding-block: 16px; }
-.hero { position: relative; display: grid; align-items: center; min-height: clamp(560px, 50vw, 900px); background: var(--ink); color: #fff; overflow: hidden; }
-.stack3d { position: absolute; inset: 0; opacity: 0; transition: opacity .8s; }
-.stack3d.on { opacity: 1; }
-.stack3d canvas { display: block; }
+.hero { position: relative; display: grid; align-items: center; min-height: clamp(560px, 50vw, 900px); background: radial-gradient(circle at 76% 50%, #1a2147, var(--ink) 48%) var(--ink); color: #fff; overflow: hidden; }
+.ads3d { position: absolute; inset: 0; opacity: 0; transition: opacity .8s; }
+.ads3d.on { opacity: 1; }
+.ads3d canvas { display: block; }
 .pause { position: absolute; z-index: 1; right: 16px; bottom: 12px; font: inherit; font-size: 14px; min-height: 44px; padding: 0 12px; border: 0; background: none; color: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
 .hero > .band { position: relative; padding-block: 56px; }
-.hero h1 { font-size: clamp(38px, 4.5vw, 66px); max-width: min(50vw, 11.5em); }
+.hero h1 { font-size: clamp(38px, 4.1vw, 60px); max-width: min(50vw, 11.5em); }
 .hero p { font-size: 18px; max-width: min(42vw, 30em); margin-top: 20px; text-wrap: pretty; }
 .hero form { margin-top: 28px; max-width: min(44vw, 480px); }
 .hero .join > p { font-size: 14px; margin-top: 10px; max-width: none; }
@@ -106,9 +106,12 @@ nav [aria-current] { text-decoration: underline; text-underline-offset: 5px; tex
 @keyframes push { from { transform: scale(1.12); } }
 @keyframes up { from { transform: translateY(12px); opacity: 0; } }
 
-/* Opening row */
-.ads-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; padding: 12px 12px clamp(48px, 5vw, 72px); }
-.ads-row li > span { display: block; font-size: 15px; font-weight: 500; padding: 10px 2px 0; }
+/* Kinds of business */
+.kinds > div { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 16px clamp(24px, 5vw, 80px); align-items: end; }
+.kinds > div p, .kinds li p { color: var(--soft); }
+.kinds ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 44px 24px; margin-top: 48px; }
+.kinds img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; margin-bottom: 16px; }
+.kinds li p { margin-top: 2px; }
 
 /* Demo */
 .try { background: var(--ink); color: #fff; }
@@ -168,13 +171,11 @@ footer b { font-size: 21px; letter-spacing: -.04em; color: var(--ink); }
 @media (max-width: 1000px) {
   .hero .join div { flex-direction: column; }
   .hero .join input, .hero .join button { flex: none; }
-  .ads-row { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; padding-inline: 20px; scroll-padding-inline: 20px; }
-  .ads-row li { flex: 0 0 min(52vw, 230px); scroll-snap-align: start; }
-  .demo, .videos, .faq, .join-band { grid-template-columns: minmax(0, 1fr); }
+  .kinds > div, .demo, .videos, .faq, .join-band { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 760px) {
   .hero { display: flex; flex-direction: column; align-items: stretch; min-height: 0; }
-  .stack3d { position: relative; inset: auto; height: 380px; order: 1; margin-top: -20px; -webkit-mask-image: linear-gradient(transparent, #000 110px); mask-image: linear-gradient(transparent, #000 110px); }
+  .ads3d { position: relative; inset: auto; height: min(88vw, 460px); order: 1; margin-bottom: 40px; }
   .hero > .band { padding-block: 40px 0; }
   .hero h1, .hero p, .hero form { max-width: none; }
   nav { flex-wrap: wrap; gap: 4px 12px; }
@@ -185,6 +186,7 @@ footer b { font-size: 21px; letter-spacing: -.04em; color: var(--ink); }
 @media (max-width: 560px) {
   .join div { flex-direction: column; }
   .join input, .join button { flex: none; width: 100%; }
+  .kinds ul { grid-template-columns: 1fr 1fr; gap: 28px 14px; margin-top: 32px; }
   .videos > div { grid-template-columns: minmax(0, 1fr); }
   .wall { gap: 10px; }
 }
