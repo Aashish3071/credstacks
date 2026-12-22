@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://credstacks.com/sitemap.xml
