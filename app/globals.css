@@ -174,7 +174,7 @@ footer b { font-size: 21px; letter-spacing: -.04em; color: var(--ink); }
 }
 @media (max-width: 760px) {
   .hero { display: flex; flex-direction: column; align-items: stretch; min-height: 0; }
-  .stack3d { position: relative; inset: auto; height: 340px; order: 1; margin-top: 12px; }
+  .stack3d { position: relative; inset: auto; height: 380px; order: 1; margin-top: -20px; -webkit-mask-image: linear-gradient(transparent, #000 110px); mask-image: linear-gradient(transparent, #000 110px); }
   .hero > .band { padding-block: 40px 0; }
   .hero h1, .hero p, .hero form { max-width: none; }
   nav { flex-wrap: wrap; gap: 4px 12px; }
