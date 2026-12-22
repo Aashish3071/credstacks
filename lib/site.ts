@@ -12,12 +12,10 @@ export const packs = [
     name: "Starter pack",
     price: "₹999",
     per: "one time",
-    items: ["20 images", "2 short videos", "One product or service", "Every size included"],
   },
   {
     name: "Monthly",
     price: "₹2,499",
     per: "a month",
-    items: ["40 images", "8 short videos, 2 with AI footage", "Anything you sell or offer", "Every size included"],
   },
 ];

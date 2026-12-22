@@ -1,5 +1,4 @@
 import { businesses } from "@/lib/samples";
-import { packs } from "@/lib/site";
 import { Ad } from "./Ad";
 import { AdDemo } from "./AdDemo";
 import { Footer, JoinBand, Nav, Questions } from "./Chrome";
@@ -106,21 +105,6 @@ export function Landing() {
               <p>Upload a phone clip of your product, showroom, salon or clinic. We cut it, caption it and add your branding.</p>
             </article>
           </div>
-        </section>
-
-        <section className="pricing band" id="pricing">
-          <div>
-            <h2>Pay per pack, in rupees</h2>
-            <p>Planned launch prices, GST included. They may change before we open.</p>
-            <p><a className="more" href="/pricing">Compare the packs</a></p>
-          </div>
-          {packs.map((p) => (
-            <article key={p.name}>
-              <h3>{p.name}</h3>
-              <p className="price"><strong>{p.price}</strong> {p.per}</p>
-              <ul>{p.items.map((i) => <li key={i}>{i}</li>)}</ul>
-            </article>
-          ))}
         </section>
 
         <Questions items={faqs} />
