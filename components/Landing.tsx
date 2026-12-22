@@ -1,16 +1,14 @@
 import { businesses } from "@/lib/samples";
 import { packs } from "@/lib/site";
-import { Ad, type Size } from "./Ad";
+import { Ad } from "./Ad";
 import { AdDemo } from "./AdDemo";
 import { Footer, JoinBand, Nav, Questions } from "./Chrome";
 import { EarlyAccessForm } from "./EarlyAccessForm";
 
 const shop = businesses[0];
 
-// One ad per business. Tall ads stand at the edges, so the opening text sits between them.
-const row = ([[0, "9:16"], [1, "4:5"], [0, "1:1"], [2, "1:1"], [1, "4:5"], [0, "9:16"]] as [number, Size][]).map(
-  ([goal, size], i) => ({ business: businesses[i], goal, size }),
-);
+// One ad per business, mixing the three layouts.
+const row = [0, 1, 0, 2, 1, 0].map((goal, i) => ({ business: businesses[i], goal }));
 
 const faqs = [
   { q: "Will it work for my kind of business?", a: "If you sell a product or a service, yes. Shops, car dealers and garages, spas, salons, clinics, cafés, gyms and other local businesses each get goals that fit them, such as a test drive, a check-up or a weekday offer." },
@@ -26,24 +24,30 @@ const faqs = [
 export function Landing() {
   return (
     <>
-      <header className="opening">
+      <header>
         <div className="band top"><Nav /></div>
         <div className="hero" id="start">
-          <h1>Ads for your business, without writing prompts</h1>
-          <p>Add your website, logo and photos once. Choose what to promote, and get image and video ads you can edit with a click.</p>
-          <EarlyAccessForm id="email-top" />
+          <img src="/samples/hero.jpg" alt="A shop owner photographs a leather handbag with a phone" width={2048} height={1152} fetchPriority="high" />
+          <div className="band">
+            <h1>Ads for your business, without writing prompts</h1>
+            <p>Add your website, logo and photos once. Choose what to promote, and get image and video ads you can edit with a click.</p>
+            <EarlyAccessForm id="email-top" />
+          </div>
         </div>
-        <ul className="ads-row" aria-label="Sample ads for six kinds of business">
-          {row.map(({ business, goal, size }) => (
-            <li key={business.id}>
-              <span>{business.type}</span>
-              <Ad business={business} goal={goal} size={size} />
-            </li>
-          ))}
-        </ul>
       </header>
 
       <main>
+        <section aria-label="Sample ads for six kinds of business">
+          <ul className="ads-row">
+            {row.map(({ business, goal }) => (
+              <li key={business.id}>
+                <Ad business={business} goal={goal} size="4:5" />
+                <span>{business.type}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
         <section className="try band" id="try">
           <h2>Pick your business and see the ads change</h2>
           <AdDemo />
