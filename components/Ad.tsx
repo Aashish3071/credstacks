@@ -11,12 +11,14 @@ export function Ad({
   lang = "en",
   size,
   moving = false,
+  photoStyle,
 }: {
   business: Business;
   goal: number;
   lang?: Lang;
   size: Size;
   moving?: boolean;
+  photoStyle?: React.CSSProperties;
 }) {
   const g = b.goals[goal];
   return (
@@ -27,7 +29,7 @@ export function Ad({
       style={{ "--c": b.color, "--on": b.onColor, "--focus": b.focus } as React.CSSProperties}
     >
       <div className="pic">
-        <img src={b.photo} alt={b.alt} width={572} height={676} />
+        <img src={b.photo} alt={b.alt} width={572} height={676} style={photoStyle} />
       </div>
       <div className="msg">
         <span className="who">{b.name}</span>

@@ -1,9 +1,9 @@
-// Change the product name here. Every page, title and email line reads it from this file.
+// Product name, page title and prices. Every page reads them from this file.
 export const site = {
-  name: "Tapkit",
+  name: "Credstacks",
   title: "On-brand ads for every business, without prompts",
   description:
-    "Add your website, logo and photos once. Choose what to promote and get image and video ads for Instagram, Facebook and WhatsApp.",
+    "Add your website, logo and photos once. Choose what to promote and get image and video ads you can edit with a click.",
 };
 
 // Planned prices. Keep in step with the plan before launch.

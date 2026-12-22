@@ -2,6 +2,7 @@ import { businesses } from "@/lib/samples";
 import { packs, site } from "@/lib/site";
 import { Ad } from "./Ad";
 import { AdDemo } from "./AdDemo";
+import { AdEditor } from "./AdEditor";
 import { EarlyAccessForm } from "./EarlyAccessForm";
 
 const shop = businesses[0];
@@ -11,7 +12,7 @@ const row = [0, 1, 0, 2, 1, 0].map((goal, i) => ({ business: businesses[i], goal
 
 const faqs = [
   { q: "Will it work for my kind of business?", a: "If you sell a product or a service, yes. Shops, car dealers and garages, spas, salons, clinics, cafés, gyms and other local businesses each get goals that fit them, such as a test drive, a check-up or a weekday offer." },
-  { q: "Do I ever have to write a prompt?", a: "No. You choose from buttons, and changes are buttons too: a different headline, a cleaner background, a Hindi version." },
+  { q: "Do I ever have to write a prompt?", a: "No. You choose what to promote from buttons. To change an ad, click the part you want to change and edit it right there." },
   { q: "Will it change my product, place or people?", a: "It's designed not to. Your own photos go into the ad, and AI is used for backgrounds and movement around them. You approve every ad before you use it." },
   { q: "I run a clinic. What about medical claims?", a: "Ads will use only the facts you give us. We won't invent results, guarantees or patient reviews. You should still check each ad against the rules for your profession." },
   { q: "What do I need to start?", a: "A website link and a few clear photos. If you don't have a website, you can upload your logo and pick your colours." },
@@ -19,13 +20,25 @@ const faqs = [
   { q: "Can I use it today?", a: "Not yet. We're building it now, and the early access list gets it first." },
 ];
 
+// The stacked mark from the Credstacks logo, in the page's blue.
+function Mark() {
+  return (
+    <svg className="mark" viewBox="0 0 40 40" aria-hidden="true">
+      <rect x="12.5" y="1" width="27" height="11" rx="3.5" opacity=".35" />
+      <rect x="6.5" y="14.5" width="27" height="11" rx="3.5" opacity=".65" />
+      <rect x=".5" y="28" width="27" height="11" rx="3.5" />
+    </svg>
+  );
+}
+
 export function Landing() {
   return (
     <>
       <header className="band top">
         <nav aria-label="Main">
-          <a className="brand" href="#start">{site.name}</a>
+          <a className="brand" href="#start"><Mark />{site.name}</a>
           <a href="#try">Try it</a>
+          <a href="#edit">Edit</a>
           <a href="#how">How it works</a>
           <a href="#pricing">Pricing</a>
           <a className="cta" href="#join">Get early access</a>
@@ -33,7 +46,7 @@ export function Landing() {
         <div className="hero" id="start">
           <h1>Ads that look like your business made them</h1>
           <div>
-            <p>Add your website, logo and photos once. Choose what you want to promote, and get image and video ads for Instagram, Facebook and WhatsApp. No prompts to write.</p>
+            <p>Add your website, logo and photos once. Choose what you want to promote, and get image and video ads for Instagram, Facebook and WhatsApp. No prompts to write, and you can edit any ad by clicking on it.</p>
             <EarlyAccessForm id="email-top" />
           </div>
         </div>
@@ -55,6 +68,14 @@ export function Landing() {
           <h2>Pick your business and see the ads change</h2>
           <AdDemo />
           <p className="note">Samples for made-up businesses, with AI-generated photos. Your ads will use your own.</p>
+        </section>
+
+        <section className="edit band" id="edit">
+          <div className="edit-head">
+            <h2>Click anything to change it</h2>
+            <p>Every ad stays editable. Click the headline and type. Click the photo to swap it. Drag things where you want them. This one works, so have a go.</p>
+          </div>
+          <AdEditor />
         </section>
 
         <section className="how band" id="how">
@@ -91,7 +112,7 @@ export function Landing() {
                 <Ad business={shop} goal={1} size="1:1" lang="hinglish" />
               </div>
               <h3>You get a ready set</h3>
-              <p>Every size, in English, Hinglish or Hindi. Change a price or a word at any time without making the ad again.</p>
+              <p>Every size, in English, Hinglish or Hindi. Click any ad to change its words, photo or colours.</p>
             </article>
           </div>
         </section>
@@ -143,7 +164,7 @@ export function Landing() {
       </main>
 
       <footer className="band">
-        <b>{site.name}</b>
+        <b><Mark />{site.name}</b>
         <p>The businesses shown are made up, and their photos are AI-generated.</p>
       </footer>
     </>

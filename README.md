@@ -1,4 +1,4 @@
-# Creative platform
+# Credstacks
 
 Turns one brand setup into image and video ads, without prompts. Only the landing page exists so far.
 
@@ -11,8 +11,9 @@ npm run dev
 
 ## Where things are
 
-- `lib/site.ts`: product name, page title and prices. The name is a placeholder.
-- `lib/samples.ts`: made-up brands and ad copy used by the demo.
+- `lib/site.ts`: product name, page title and prices.
+- `lib/samples.ts`: made-up businesses and ad copy used by the demos.
+- `components/AdEditor.tsx`: the click-to-edit ad.
 - `components/Landing.tsx`: page sections and wording.
 - `app/api/early-access/route.ts`: saves sign-ups.
 
