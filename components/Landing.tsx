@@ -1,8 +1,9 @@
 import { businesses } from "@/lib/samples";
 import { Ad } from "./Ad";
 import { AdDemo } from "./AdDemo";
+import { AdSlider } from "./AdSlider";
 import { Footer, JoinBand, Nav, Questions } from "./Chrome";
-import { HeroAds } from "./HeroAds";
+import { HeroStack } from "./HeroStack";
 import { EarlyAccessForm } from "./EarlyAccessForm";
 
 const shop = businesses[0];
@@ -25,7 +26,7 @@ export function Landing() {
       <header>
         <div className="band top"><Nav /></div>
         <div className="hero" id="start">
-          <HeroAds />
+          <HeroStack />
           <div className="band">
             <h1>Ads for your business, without writing prompts</h1>
             <p>Add your website, logo and photos once. Choose what to promote, and get image and video ads you can edit with a click.</p>
@@ -35,21 +36,7 @@ export function Landing() {
       </header>
 
       <main>
-        <section className="kinds band">
-          <div>
-            <h2>Made for every kind of business</h2>
-            <p>Tell us what you do, and the choices change to fit. A clinic gets check-ups and new timings. A car dealer gets test drives.</p>
-          </div>
-          <ul>
-            {businesses.map((b) => (
-              <li key={b.id}>
-                <img src={b.photo} alt="" width={572} height={676} loading="lazy" style={{ objectPosition: b.focus }} />
-                <h3>{b.type}</h3>
-                <p>{b.goals.map((g) => g.label).join(", ")}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <AdSlider />
 
         <section className="try band" id="try">
           <h2>Pick your business and see the ads change</h2>
