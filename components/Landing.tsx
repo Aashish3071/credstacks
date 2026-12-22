@@ -2,6 +2,7 @@ import { businesses } from "@/lib/samples";
 import { Ad } from "./Ad";
 import { AdDemo } from "./AdDemo";
 import { Footer, JoinBand, Nav, Questions } from "./Chrome";
+import { HeroStack } from "./HeroStack";
 import { EarlyAccessForm } from "./EarlyAccessForm";
 
 const shop = businesses[0];
@@ -26,7 +27,7 @@ export function Landing() {
       <header>
         <div className="band top"><Nav /></div>
         <div className="hero" id="start">
-          <img src="/samples/hero.jpg" alt="A shop owner photographs a leather handbag with a phone" width={2048} height={1152} fetchPriority="high" />
+          <HeroStack />
           <div className="band">
             <h1>Ads for your business, without writing prompts</h1>
             <p>Add your website, logo and photos once. Choose what to promote, and get image and video ads you can edit with a click.</p>
