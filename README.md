@@ -13,7 +13,8 @@ npm run dev
 
 - `lib/site.ts`: product name, page title and prices.
 - `lib/samples.ts`: made-up businesses and ad copy used by the demo.
-- `components/Landing.tsx`: page sections and wording.
+- `components/Landing.tsx`, `Pricing.tsx`, `HowItWorks.tsx`: the three pages.
+- `components/Chrome.tsx`: menu, footer and the sections pages share.
 - `app/api/early-access/route.ts`: saves sign-ups.
 
 ## Turning on sign-ups

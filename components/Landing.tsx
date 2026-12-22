@@ -1,13 +1,16 @@
 import { businesses } from "@/lib/samples";
-import { packs, site } from "@/lib/site";
-import { Ad } from "./Ad";
+import { packs } from "@/lib/site";
+import { Ad, type Size } from "./Ad";
 import { AdDemo } from "./AdDemo";
+import { Footer, JoinBand, Nav, Questions } from "./Chrome";
 import { EarlyAccessForm } from "./EarlyAccessForm";
 
 const shop = businesses[0];
 
-// One ad per business in the opening row, mixing the three layouts.
-const row = [0, 1, 0, 2, 1, 0].map((goal, i) => ({ business: businesses[i], goal }));
+// One ad per business. Tall ads stand at the edges, so the opening text sits between them.
+const row = ([[0, "9:16"], [1, "4:5"], [0, "1:1"], [2, "1:1"], [1, "4:5"], [0, "9:16"]] as [number, Size][]).map(
+  ([goal, size], i) => ({ business: businesses[i], goal, size }),
+);
 
 const faqs = [
   { q: "Will it work for my kind of business?", a: "If you sell a product or a service, yes. Shops, car dealers and garages, spas, salons, clinics, cafés, gyms and other local businesses each get goals that fit them, such as a test drive, a check-up or a weekday offer." },
@@ -20,49 +23,27 @@ const faqs = [
   { q: "Can I use it today?", a: "Not yet. We're building it now, and the early access list gets it first." },
 ];
 
-// The stacked mark from the Credstacks logo, in the page's blue.
-function Mark() {
-  return (
-    <svg className="mark" viewBox="0 0 40 40" aria-hidden="true">
-      <rect x="12.5" y="1" width="27" height="11" rx="3.5" opacity=".35" />
-      <rect x="6.5" y="14.5" width="27" height="11" rx="3.5" opacity=".65" />
-      <rect x=".5" y="28" width="27" height="11" rx="3.5" />
-    </svg>
-  );
-}
-
 export function Landing() {
   return (
     <>
-      <header className="band top">
-        <nav aria-label="Main">
-          <a className="brand" href="#start"><Mark />{site.name}</a>
-          <a href="#try">Try it</a>
-          <a href="#how">How it works</a>
-          <a href="#pricing">Pricing</a>
-          <a className="cta" href="#join">Get early access</a>
-        </nav>
+      <header className="opening">
+        <div className="band top"><Nav /></div>
         <div className="hero" id="start">
-          <h1>Ads that look like your business made them</h1>
-          <div>
-            <p>Add your website, logo and photos once. Choose what you want to promote, and get image and video ads for Instagram, Facebook and WhatsApp. No prompts to write, and you can edit any ad by clicking on it.</p>
-            <EarlyAccessForm id="email-top" />
-          </div>
+          <h1>Ads for your business, without writing prompts</h1>
+          <p>Add your website, logo and photos once. Choose what to promote, and get image and video ads you can edit with a click.</p>
+          <EarlyAccessForm id="email-top" />
         </div>
+        <ul className="ads-row" aria-label="Sample ads for six kinds of business">
+          {row.map(({ business, goal, size }) => (
+            <li key={business.id}>
+              <span>{business.type}</span>
+              <Ad business={business} goal={goal} size={size} />
+            </li>
+          ))}
+        </ul>
       </header>
 
       <main>
-        <section className="row-wrap" aria-label="Sample ads for six kinds of business">
-          <ul className="ads-row">
-            {row.map(({ business, goal }) => (
-              <li key={business.id}>
-                <Ad business={business} goal={goal} size="4:5" />
-                <span>{business.type}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-
         <section className="try band" id="try">
           <h2>Pick your business and see the ads change</h2>
           <AdDemo />
@@ -106,6 +87,7 @@ export function Landing() {
               <p>Every size, in English, Hinglish or Hindi. Click any ad to change its words, photo or colours.</p>
             </article>
           </div>
+          <p><a className="more" href="/how-it-works">See how it works, step by step</a></p>
         </section>
 
         <section className="videos band">
@@ -126,6 +108,7 @@ export function Landing() {
           <div>
             <h2>Pay per pack, in rupees</h2>
             <p>Planned launch prices, GST included. They may change before we open.</p>
+            <p><a className="more" href="/pricing">Compare the packs</a></p>
           </div>
           {packs.map((p) => (
             <article key={p.name}>
@@ -136,28 +119,12 @@ export function Landing() {
           ))}
         </section>
 
-        <section className="faq band">
-          <h2>Questions</h2>
-          <div>
-            {faqs.map((f) => (
-              <details key={f.q}>
-                <summary>{f.q}</summary>
-                <p>{f.a}</p>
-              </details>
-            ))}
-          </div>
-        </section>
+        <Questions items={faqs} />
 
-        <section className="join-band band" id="join">
-          <h2>Be first to try it with your own business</h2>
-          <EarlyAccessForm id="email-end" />
-        </section>
+        <JoinBand />
       </main>
 
-      <footer className="band">
-        <b><Mark />{site.name}</b>
-        <p>The businesses shown are made up, and their photos are AI-generated.</p>
-      </footer>
+      <Footer />
     </>
   );
 }
