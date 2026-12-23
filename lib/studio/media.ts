@@ -103,12 +103,12 @@ export async function exportImage(doc: Doc, size: Size): Promise<Blob> {
 }
 
 // The clip's last frame fading into the end card, t seconds after the clip ends. The editor's preview uses it too.
-export function drawEnding(pen: CanvasRenderingContext2D, w: number, doc: Doc, size: Size, still: Assets, assets: Assets, t: number) {
+export function drawEnding(pen: CanvasRenderingContext2D, w: number, doc: Doc, size: Size, still: Assets, assets: Assets, t: number, caption?: string) {
   const card = asEndCard(doc);
   const fade = Math.min(1, t / END_FADE);
-  draw(pen, w, doc, size, still, { layer: "base" });
+  draw(pen, w, doc, size, still, { layer: "base", caption });
   pen.globalAlpha = 1 - fade;
-  draw(pen, w, doc, size, still, { layer: "words" });
+  draw(pen, w, doc, size, still, { layer: "words", caption });
   pen.globalAlpha = fade;
   draw(pen, w, card, size, assets, { layer: "base" });
   pen.globalAlpha = 1;
@@ -128,43 +128,56 @@ export async function exportVideo(doc: Doc, size: Size, onProgress: (n: number) 
   const target = new BufferTarget();
   const output = new Output({ format: new Mp4OutputFormat({ fastStart: "in-memory" }), target });
 
-  const clip = doc.media?.kind === "video" ? await getBlob(doc.media.blob) : null;
-  if (doc.media?.kind === "video" && !clip) throw new Error("The video clip is missing from this browser.");
+  // A product video plays its shots in order, each with its caption. A single clip is one shot without one.
+  const parts = doc.media?.kind !== "video" ? [] : doc.shots?.length ? doc.shots.map((s) => ({ blob: s.blob, words: s.words as string | undefined })) : [{ blob: doc.media.blob, words: undefined }];
+  const clips = await Promise.all(parts.map(async (p) => (p.blob ? await getBlob(p.blob) : null)));
+  if (clips.some((c) => !c)) throw new Error("A video clip is missing from this browser.");
   const source = new CanvasSource(c, { codec, quality: QUALITY_HIGH });
   output.addVideoTrack(source, { frameRate: FPS });
-  if (clip) {
-    const input = openVideo(clip);
-    const track = await input.getPrimaryVideoTrack();
-    if (!track || !(await track.canDecode())) throw new Error("This browser can't open the video clip.");
-    const sound = await input.getPrimaryAudioTrack();
-    const soundCodec = sound && (await sound.canDecode()) ? await getFirstEncodableAudioCodec(["aac", "opus"], { numberOfChannels: sound.numberOfChannels, sampleRate: sound.sampleRate }) : null;
+  if (clips.length) {
+    const inputs = await Promise.all(clips.map(async (clip) => {
+      const input = openVideo(clip!);
+      const track = await input.getPrimaryVideoTrack();
+      if (!track || !(await track.canDecode())) throw new Error("This browser can't open the video clip.");
+      const sound = await input.getPrimaryAudioTrack();
+      const first = await track.getFirstTimestamp();
+      return { track, sound: sound && (await sound.canDecode()) ? sound : null, first, length: (await track.computeDuration()) - first };
+    }));
+    // Sound comes from the shots. It keeps the first shot's format. A shot in another format stays quiet.
+    const heard = inputs.find((i) => i.sound)?.sound ?? null;
+    const soundCodec = heard ? await getFirstEncodableAudioCodec(["aac", "opus"], { numberOfChannels: heard.numberOfChannels, sampleRate: heard.sampleRate }) : null;
     const audio = soundCodec ? new AudioBufferSource({ codec: soundCodec, bitrate: QUALITY_HIGH }) : null;
     if (audio) output.addAudioTrack(audio);
     await output.start();
 
-    const first = await track.getFirstTimestamp();
-    const length = (await track.computeDuration()) - first;
     const ending = endsWithCard(doc);
+    const length = inputs.reduce((t, i) => t + i.length, 0);
     const total = length + (ending ? END_SECONDS : 0);
     // The last frame stays on screen under the end card.
     let last: HTMLCanvasElement | null = null;
+    let offset = 0;
     let at = 0;
-    for await (const frame of new CanvasSink(track, { poolSize: 2 }).canvases()) {
-      at = frame.timestamp - first;
-      draw(pen, w, doc, size, { ...assets, media: { source: frame.canvas, w: frame.canvas.width, h: frame.canvas.height } }, { time: at });
-      if (ending) {
-        last ??= canvasOf(frame.canvas.width, frame.canvas.height);
-        last.getContext("2d")!.drawImage(frame.canvas, 0, 0);
+    for (const [n, { track, first, length: own }] of inputs.entries()) {
+      for await (const frame of new CanvasSink(track, { poolSize: 2 }).canvases()) {
+        const t = frame.timestamp - first;
+        at = offset + t;
+        const media = { source: frame.canvas, w: frame.canvas.width, h: frame.canvas.height };
+        draw(pen, w, doc, size, { ...assets, media }, { time: t, caption: parts[n].words });
+        if (ending && n === inputs.length - 1) {
+          last ??= canvasOf(frame.canvas.width, frame.canvas.height);
+          last.getContext("2d")!.drawImage(frame.canvas, 0, 0);
+        }
+        await source.add(at, frame.duration);
+        onProgress((at / total) * 0.9);
       }
-      await source.add(at, frame.duration);
-      onProgress((at / total) * 0.9);
+      offset += own;
     }
     if (ending) {
       const from = Math.max(at + 1 / FPS, length);
       const still = { ...assets, media: last ? { source: last, w: last.width, h: last.height } : assets.media };
       for (let i = 0; i < END_SECONDS * FPS; i++) {
         const t = i / FPS;
-        drawEnding(pen, w, doc, size, still, assets, t);
+        drawEnding(pen, w, doc, size, still, assets, t, parts.at(-1)?.words);
         await source.add(from + t, 1 / FPS);
         if (i % 6 === 0) {
           onProgress(((length + t) / total) * 0.9);
@@ -172,17 +185,34 @@ export async function exportVideo(doc: Doc, size: Size, onProgress: (n: number) 
         }
       }
     }
-    if (audio && sound) {
-      let rate = sound.sampleRate;
-      let heard = 0;
-      for await (const { buffer } of new AudioBufferSink(sound).buffers(first, first + length)) {
-        rate = buffer.sampleRate;
-        heard += buffer.duration;
-        await audio.add(buffer);
+    if (audio && heard) {
+      const { numberOfChannels, sampleRate } = heard;
+      const quiet = (secs: number) => (secs > 0.02 ? audio.add(new AudioBuffer({ length: Math.round(secs * sampleRate), numberOfChannels, sampleRate })) : undefined);
+      // Each shot's sound fills exactly its own length, so sound stays in step with the picture.
+      let placed = 0;
+      let end = 0;
+      for (const { sound, first, length: own } of inputs) {
+        end += own;
+        if (sound && sound.numberOfChannels === numberOfChannels && sound.sampleRate === sampleRate) {
+          for await (const { buffer } of new AudioBufferSink(sound).buffers(first, first + own)) {
+            const room = end - placed;
+            if (room <= 0.01) break;
+            if (buffer.duration > room) {
+              const cut = new AudioBuffer({ length: Math.round(room * sampleRate), numberOfChannels, sampleRate });
+              for (let ch = 0; ch < numberOfChannels; ch++) cut.copyToChannel(buffer.getChannelData(ch).subarray(0, cut.length), ch);
+              await audio.add(cut);
+              placed += cut.duration;
+            } else {
+              await audio.add(buffer);
+              placed += buffer.duration;
+            }
+          }
+        }
+        await quiet(end - placed);
+        placed = Math.max(placed, end);
       }
       // Quiet under the end card, so sound and picture end together.
-      const quiet = total - heard;
-      if (quiet > 0.02) await audio.add(new AudioBuffer({ length: Math.round(quiet * rate), numberOfChannels: sound.numberOfChannels, sampleRate: rate }));
+      await quiet(total - placed);
     }
     await output.finalize();
     onProgress(1);

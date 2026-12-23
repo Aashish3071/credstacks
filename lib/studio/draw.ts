@@ -1,6 +1,6 @@
 // Draws an ad on a canvas. The editor, the library and the downloaded files all use this one function,
 // so what people see is what they get.
-import { coverOf, fontCss, plan, type Box, type Doc, type Pen, type Plan, type Shape, type Size } from "./doc";
+import { captionBox, coverOf, fontCss, plan, type Box, type Doc, type Pen, type Plan, type Shape, type Size } from "./doc";
 
 export type Picture = { source: CanvasImageSource; w: number; h: number };
 export type Assets = { media: Picture | null; logo: Picture | null };
@@ -39,14 +39,36 @@ const ease = (n: number) => 1 - (1 - Math.min(1, Math.max(0, n))) ** 3;
 const withAlpha = (hex: string, a: number) => hex + Math.round(a * 255).toString(16).padStart(2, "0");
 
 // time is in seconds. Leave it out for a finished, still ad.
-export function draw(pen: Pen, width: number, doc: Doc, size: Size, assets: Assets, opts: { time?: number; hide?: string; zoom?: boolean; layer?: "base" | "words" } = {}): Plan {
+// caption: a product video shot's caption. It is shown in place of the design's own words, which wait for the end card.
+export function draw(pen: Pen, width: number, doc: Doc, size: Size, assets: Assets, opts: { time?: number; hide?: string; zoom?: boolean; layer?: "base" | "words"; caption?: string } = {}): Plan {
   const { time, hide, layer } = opts;
   const unit = width / 100;
   const media = assets.media;
   const p = plan(pen, doc, size, assets.logo ? assets.logo.w / assets.logo.h : null, media ? media.w / media.h : undefined);
   pen.setTransform(unit, 0, 0, unit, 0, 0);
-  if (layer !== "words") base(pen, p, doc, size, media, time, opts.zoom);
-  if (layer !== "base") {
+  // A shot shows the whole clip: the design's own shades wait for the end card with its words.
+  if (layer !== "words") base(pen, opts.caption === undefined ? p : { ...p, fades: [] }, doc, size, media, time, opts.zoom);
+  if (layer !== "base" && opts.caption !== undefined) {
+    const box = captionBox(pen, doc, size, opts.caption);
+    if (box) {
+      const n = time === undefined ? 1 : ease((time - 0.15) / 0.45);
+      pen.save();
+      pen.globalAlpha *= n;
+      // A soft shade under the caption, so it reads on a bright shot.
+      const g = pen.createLinearGradient(0, box.y - 14, 0, box.y + box.h + 10);
+      g.addColorStop(0, "rgba(0,0,0,0)");
+      g.addColorStop(0.5, "rgba(0,0,0,0.28)");
+      g.addColorStop(1, "rgba(0,0,0,0)");
+      pen.fillStyle = g;
+      pen.fillRect(0, box.y - 14, 100, box.h + 24);
+      pen.translate(0, (1 - n) * 2);
+      pen.shadowColor = "rgba(0,0,0,0.55)";
+      pen.shadowBlur = unit * 1.6;
+      pen.shadowOffsetY = unit * 0.3;
+      words(pen, box);
+      pen.restore();
+    }
+  } else if (layer !== "base") {
     const enter = (i: number, paint: () => void) => {
       if (time === undefined) return paint();
       const n = ease((time - 0.25 - i * 0.18) / 0.7);

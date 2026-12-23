@@ -95,18 +95,25 @@ export function Editor({ item }: { item: Item }) {
   }, [mediaId, doc.logo]);
 
   const clipId = doc.media?.kind === "video" ? doc.media.blob : null;
+  // A product video's shots, played one after another. A single clip is a list of one.
+  const shots = doc.media?.kind === "video" && doc.shots?.length ? doc.shots : null;
+  const clipList = (shots ? shots.map((s) => s.blob ?? "") : clipId ? [clipId] : []).join(",");
+  const [clipUrls, setClipUrls] = useState<string[]>([]);
   useEffect(() => {
-    if (!clipId) return;
-    let url: string | undefined;
+    const ids = clipList ? clipList.split(",") : [];
+    let made: string[] = [];
     let gone = false;
-    getBlob(clipId).then((b) => {
-      if (b && !gone && clip.current) clip.current.src = url = URL.createObjectURL(b);
+    Promise.all(ids.map((id) => getBlob(id))).then((blobs) => {
+      if (gone) return;
+      made = blobs.map((b) => (b ? URL.createObjectURL(b) : ""));
+      setClipUrls(made);
+      if (clip.current && made[0]) clip.current.src = made[0];
     });
     return () => {
       gone = true;
-      if (url) URL.revokeObjectURL(url);
+      made.forEach((u) => u && URL.revokeObjectURL(u));
     };
-  }, [clipId]);
+  }, [clipList]);
 
   useEffect(() => {
     const c = canvas.current;
@@ -118,23 +125,35 @@ export function Editor({ item }: { item: Item }) {
     const ending = endsWithCard(doc);
     if (!playing) {
       if (ending && seeEnd) draw(pen, w, asEndCard(doc), size, assets);
-      setPlan(ending && seeEnd ? null : draw(pen, w, doc, size, assets, { hide: typing ? (picked ?? undefined) : undefined }));
+      // A product video's design words wait for its end card, so its first frame shows the first caption.
+      else if (shots) draw(pen, w, doc, size, assets, { caption: shots[0].words });
+      setPlan((ending && seeEnd) || shots ? null : draw(pen, w, doc, size, assets, { hide: typing ? (picked ?? undefined) : undefined }));
       return;
     }
     const v = clipId ? clip.current : null;
     let frame = 0;
     let began = 0;
-    // When the clip ends, its last frame fades into the end card.
+    let at = 0;
+    // When the last clip ends, its last frame fades into the end card.
     let ended = 0;
     const stop = () => setPlaying(false);
-    const close = () => (ending ? (ended = performance.now()) : stop());
-    if (v) {
-      v.currentTime = 0;
-      v.addEventListener("ended", close);
-      v.play().catch(() => {
+    const play = () =>
+      v!.play().catch(() => {
         say("This browser couldn't play the clip.");
         stop();
       });
+    const close = () => {
+      if (at < clipUrls.length - 1 && clipUrls[at + 1]) {
+        v!.src = clipUrls[++at];
+        play();
+      } else if (ending) ended = performance.now();
+      else stop();
+    };
+    if (v) {
+      if (clipUrls[0] && at === 0 && !v.src.endsWith(clipUrls[0])) v.src = clipUrls[0];
+      v.currentTime = 0;
+      v.addEventListener("ended", close);
+      play();
     }
     const tick = (now: number) => {
       began ||= now;
@@ -143,11 +162,11 @@ export function Editor({ item }: { item: Item }) {
       if (ended) {
         const t = (now - ended) / 1000;
         if (t > END_SECONDS) return stop();
-        drawEnding(pen, w, doc, size, { ...assets, media }, assets, t);
+        drawEnding(pen, w, doc, size, { ...assets, media }, assets, t, shots?.at(-1)?.words);
         frame = requestAnimationFrame(tick);
         return;
       }
-      draw(pen, w, doc, size, { ...assets, media }, { time, zoom: !v });
+      draw(pen, w, doc, size, { ...assets, media }, { time, zoom: !v, caption: shots?.[at]?.words });
       if (!v && time > MOTION_SECONDS) return stop();
       frame = requestAnimationFrame(tick);
     };
@@ -156,8 +175,9 @@ export function Editor({ item }: { item: Item }) {
       cancelAnimationFrame(frame);
       v?.removeEventListener("ended", close);
       v?.pause();
+      if (v && clipUrls[0]) v.src = clipUrls[0];
     };
-  }, [doc, size, assets, width, playing, typing, picked, clipId, say, seeEnd]);
+  }, [doc, size, assets, width, playing, typing, picked, clipId, say, seeEnd, shots, clipUrls]);
 
   useEffect(() => {
     const keys = (e: KeyboardEvent) => {
@@ -463,11 +483,19 @@ export function Editor({ item }: { item: Item }) {
                 {(doc.main !== brand.main || doc.on !== brand.on) && <button type="button" className="link" onClick={() => change((d) => ({ ...d, main: brand.main, on: brand.on }))}>Use brand colours</button>}
               </div>
             </div>
-            </> : doc.texts.filter((t) => t.role !== "extra" && !(t.role === "name" && doc.logo)).map((t) => (
-              <label className="field" key={t.id}><span>{roleNames[t.role]}</span>
-                <input value={t.text} maxLength={120} onChange={(e) => setText(t.id, { text: e.target.value }, `type-${t.id}`)} />
-              </label>
-            ))}
+            </> : <>
+              {shots && <p className="hint">Captions on each shot. The words below them go on the end card.</p>}
+              {shots?.map((sh, i) => (
+                <label className="field" key={`shot-${i}`}><span>Shot {i + 1} caption <small>{sh.seconds} s</small></span>
+                  <input value={sh.words} maxLength={70} onChange={(e) => { const words = e.target.value; change((d) => ({ ...d, shots: d.shots?.map((x, n) => (n === i ? { ...x, words } : x)) }), `shot-${i}`); }} />
+                </label>
+              ))}
+              {doc.texts.filter((t) => t.role !== "extra" && !(t.role === "name" && doc.logo)).map((t) => (
+                <label className="field" key={t.id}><span>{roleNames[t.role]}</span>
+                  <input value={t.text} maxLength={120} onChange={(e) => setText(t.id, { text: e.target.value }, `type-${t.id}`)} />
+                </label>
+              ))}
+            </>}
             <div className="line">
               <button type="button" className="btn" onClick={() => { const id = newId(); change((d) => ({ ...d, texts: [...d.texts, { id, role: "extra", text: "Your text", color: d.layout === "overlay" ? "#ffffff" : undefined, align: "center" }] })); pick(id); }}>Add text</button>
               {!doc.logo && brand.logo && <button type="button" className="btn" onClick={() => change((d) => ({ ...d, logo: brand.logo }))}>Use my logo</button>}

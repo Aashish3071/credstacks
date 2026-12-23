@@ -8,6 +8,8 @@ import { lookAt, type Look } from "@/lib/studio/look";
 import { goals, langs, motions, PACK_IMAGES, scenes, type Brief, type GoalId, type Lang, type MotionId, type SceneId } from "@/lib/studio/recipes";
 import { pictureOf, shrink } from "@/lib/studio/media";
 import { saveBlob } from "@/lib/studio/store";
+import type { Concept } from "@/lib/studio/story";
+import * as api from "@/lib/studio/api";
 import { Ad } from "@/components/Ad";
 import { AdCanvas } from "./AdCanvas";
 import { BlobImg } from "./BrandPage";
@@ -20,7 +22,8 @@ export function usePhotos() {
   return [...new Set([...brand.photos, ...made])];
 }
 
-type Format = "image" | "video" | "pack";
+// story: a product video of several AI shots, planned first as three concepts to choose from.
+type Format = "image" | "video" | "pack" | "story";
 export type Draft = {
   subject: string;
   detail: string;
@@ -64,17 +67,22 @@ export function Create() {
   // AI pictures and clips come out of the account's allowance.
   const covers = (clip: boolean) => !!left?.on && left.image >= PACK_IMAGES && (!clip || left.clip >= 1);
   // Nothing that costs money is chosen for them.
-  const format = d.format === "pack" && !left ? "image" : (d.format ?? (covers(false) ? "pack" : "image"));
+  const format = (d.format === "pack" || d.format === "story") && !left ? "image" : (d.format ?? (covers(false) ? "pack" : "image"));
   const pack = format === "pack";
+  const story = format === "story";
   const video = format === "video";
   const covered = covers(d.clip);
   const look = video ? d.motion : d.scene;
-  const ai = !pack && look !== "own";
+  const ai = story || (!pack && look !== "own");
   const photo = d.photo === undefined ? (photos[0] ?? null) : d.photo;
-  const total = video || pack ? 1 : Number(d.count);
+  const total = video || pack || story ? 1 : Number(d.count);
   const paid = pack || ai;
+  // The concepts for a product video, once asked for. They are for this photo and these words only.
+  const [ideas, setIdeas] = useState<{ key: string; list: Concept[] } | null>(null);
+  const ideasKey = JSON.stringify([photo, d.subject.trim(), d.detail, goal.id, d.lang]);
+  const concepts = ideas?.key === ideasKey ? ideas.list : null;
   // What this ad takes from the allowance, and whether there is enough.
-  const need = pack ? { image: PACK_IMAGES, clip: d.clip ? 1 : 0 } : ai ? { image: video ? 0 : total, clip: video ? 1 : 0 } : { image: 0, clip: 0 };
+  const need = story ? { image: 0, clip: 3 } : pack ? { image: PACK_IMAGES, clip: d.clip ? 1 : 0 } : ai ? { image: video ? 0 : total, clip: video ? 1 : 0 } : { image: 0, clip: 0 };
   const afford = !!left?.on && left.image >= need.image && left.clip >= need.clip;
   const count = (n: number, one: string) => (n >= 100_000 ? `unlimited ${one}s` : `${n} ${n === 1 ? one : `${one}s`}`);
   const headline = d.own ?? fillLine(goal.lines[d.lang][d.line], d.subject, d.lang);
@@ -132,6 +140,7 @@ export function Create() {
       words.current?.focus();
       return setProblem("Type the name of what you’re promoting.");
     }
+    if (story) return plan();
     if (!photo && (!ai || video)) return setProblem(pack ? "Add a photo. Every ad in the set starts from it." : ai ? "Add a photo. An AI clip starts from one." : "Add a photo, or choose an AI picture.");
     if (paid && !afford) return;
     setProblem("");
@@ -165,6 +174,34 @@ export function Create() {
     }
   }
 
+  // Asks for three concepts for a product video. Nothing is made or counted until they pick one.
+  async function plan() {
+    if (!photo) return setProblem("Add a photo. Every shot starts from it.");
+    if (!afford) return;
+    setProblem("");
+    setBusy(true);
+    try {
+      const list = await api.concepts({ goal: goal.id, lang: d.lang, subject: d.subject, detail: d.detail, photo, clip: false });
+      setIdeas({ key: ideasKey, list });
+    } catch (err) {
+      setProblem(err instanceof Error ? err.message : "That didn't work. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function film(c: Concept) {
+    setBusy(true);
+    try {
+      await addPack({ goal: goal.id, lang: d.lang, subject: d.subject, detail: d.detail, photo: photo!, clip: false, story: c });
+      setIdeas(null);
+      setDraft((was) => (draft.current = { ...was, subject: "", detail: "", goal: null, line: 0, own: null }));
+      go("library");
+    } catch (err) {
+      setProblem(err instanceof Error ? err.message : "That didn't work. Please try again.");
+      setBusy(false);
+    }
+  }
+
   // Opens the editor on a design of their own: just the photo, or nothing at all.
   async function open(name: string, from: string | null, line: string) {
     try {
@@ -182,6 +219,7 @@ export function Create() {
     { id: "image", label: "Image", about: "For posts, stories and WhatsApp." },
     { id: "video", label: "Video", about: "A short clip for Reels and Shorts." },
     ...(left ? [{ id: "pack" as const, label: "Set of 3 images", about: "AI makes three different ads from one photo and writes the words." }] : []),
+    ...(left ? [{ id: "story" as const, label: "Product video", about: "AI plans three ideas, then films 3 to 5 shots from your photo, with captions and your end card." }] : []),
   ];
   const looks: Option<SceneId | MotionId | "own">[] = video
     ? [{ id: "own", label: "Gentle movement", about: "Your photo zooms slowly. Free." }, ...motions.map((m) => ({ id: m.id, label: m.label, about: `AI clip. ${m.about}.` }))]
@@ -257,7 +295,7 @@ export function Create() {
               <Chip label="Format" value={formats.find((f) => f.id === format)!.label}>
                 {(close) => <Options legend="Format" list={formats} value={format} set={(v) => set({ format: v })} close={close} />}
               </Chip>
-              {pack ? (
+              {story ? null : pack ? (
                 <Chip label="Video clip" value={d.clip ? "With a clip" : "No clip"}>
                   {(close) => <Options legend="Video clip" list={[{ id: "no", label: "No clip" }, { id: "yes", label: "With a clip", about: "Adds one AI video to the set." }]} value={d.clip ? "yes" : "no"} set={(v) => set({ clip: v === "yes" })} close={close} />}
                 </Chip>
@@ -269,7 +307,7 @@ export function Create() {
               <Chip label="Language" value={langs.find((l) => l.id === d.lang)!.label}>
                 {(close) => <Options legend="Language" list={langs} value={d.lang} set={(lang) => set({ lang, own: null })} close={close} />}
               </Chip>
-              {!pack && (
+              {!pack && !story && (
                 <Chip label="More options" value="More">
                   {() => (
                     <>
@@ -284,7 +322,7 @@ export function Create() {
                   )}
                 </Chip>
               )}
-              <button className="btn main" disabled={busy || (paid && !afford)}>{busy ? "Starting…" : pack ? "Make my set" : total > 1 ? `Make ${total} images` : video ? "Make video" : "Make image"}</button>
+              <button className="btn main" disabled={busy || (paid && !afford)}>{busy ? (story ? "Planning…" : "Starting…") : story ? (concepts ? "New ideas" : "Show me 3 ideas") : pack ? "Make my set" : total > 1 ? `Make ${total} images` : video ? "Make video" : "Make image"}</button>
             </div>
           </form>
           <div className="aside">
@@ -292,11 +330,34 @@ export function Create() {
             <p>
               {paid && !left ? "AI pictures and clips need an account. Log in to use them."
                 : paid && !left!.on ? "AI pictures and clips aren’t available right now. Ads from your own photo still work."
+                : story ? `Planning is free. Each shot uses 1 AI clip, so a video uses 3 to 5. You have ${count(left!.clip, "clip")} left.`
                 : paid ? `Uses ${[need.image && count(need.image, "AI image"), need.clip && count(need.clip, "AI clip")].filter(Boolean).join(" and ")}. ${afford ? "You have" : "You don’t have enough left. You have"} ${count(left!.image, "image")} and ${count(left!.clip, "clip")} left.`
                 : "Free. You can change everything afterwards, and every size is included."}
               {!brand.name && <> <a href="#brand">Add your logo and colours</a> to make ads look like yours.</>}
             </p>
           </div>
+
+          {story && concepts && (
+            <section className="concepts" aria-labelledby="concepts">
+              <h2 id="concepts">Pick one to film</h2>
+              <ul>
+                {concepts.map((c, i) => {
+                  const secs = c.shots.reduce((t, s) => t + s.seconds, 0);
+                  const enough = !!left && left.clip >= c.shots.length;
+                  return (
+                    <li key={i}>
+                      <p className="title">{i + 1} · {c.title}</p>
+                      <p className="hook">“{c.hook}”</p>
+                      <p>{c.plot}</p>
+                      <ol>{c.shots.map((s, n) => <li key={n}>{s.words || "No caption"} <small>{s.seconds} s</small></li>)}</ol>
+                      <p className="cost">{c.shots.length} shots · {secs} s · uses {c.shots.length} AI clips, plus your end card</p>
+                      <button type="button" className="btn main" disabled={busy || !enough} onClick={() => film(c)}>{enough ? "Film this one" : "Not enough clips left"}</button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
 
           <section className="gallery" aria-labelledby="ideas">
             <h2 id="ideas">Start from an idea</h2>
@@ -317,8 +378,8 @@ export function Create() {
                 );
               })}
               <li>
-                <button type="button" className="idea" aria-pressed={video && d.motion !== "own"} onClick={() => {
-                  set({ format: "video", motion: d.motion === "own" ? motions[0].id : d.motion });
+                <button type="button" className="idea" aria-pressed={story || (video && d.motion !== "own")} onClick={() => {
+                  set(left ? { format: "story" } : { format: "video", motion: d.motion === "own" ? motions[0].id : d.motion });
                   scrollTo({ top: 0 });
                   words.current?.focus({ preventScroll: true });
                 }}>

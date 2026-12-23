@@ -1,5 +1,6 @@
 // The studio's calls to our own server.
 import type { Brief, Pack } from "./recipes";
+import type { Concept } from "./story";
 import type { Item } from "./store";
 
 
@@ -42,6 +43,8 @@ const ask = async (body: object): Promise<Item[]> =>
 // The request id lets the server spot the same request sent twice, for example after a dropped connection.
 const requestId = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, "0")).join("");
 export const startPack = (pack: Pack) => ask({ ...pack, request: requestId() });
+export const concepts = async (pack: Pack): Promise<Concept[]> =>
+  (await (await reach("/api/studio/concepts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(pack) })).json()).concepts;
 export const makeAgain = (id: string) => ask({ again: id });
 export const packNews = async (ids: string[]): Promise<{ items: Item[]; left: Left }> => (await reach(`/api/studio/packs?ids=${ids.join(",")}`)).json();
 

@@ -51,6 +51,8 @@ export type Doc = {
   focus?: Focus;
   // Videos close on an end card with the same words (layout "end"). Off only when the person turns it off.
   ending?: boolean;
+  // A product video of several shots, played in order. Each has its own caption. blob is missing until it is made.
+  shots?: { blob?: string; seconds: number; words: string }[];
 };
 export const endsWithCard = (doc: Doc) => doc.media?.kind === "video" && doc.ending !== false;
 export const asEndCard = (doc: Doc): Doc => ({ ...doc, layout: "end", nudge: {}, crop: {} });
@@ -133,6 +135,28 @@ function wrap(pen: Pen, text: string, max: number): string[] {
     lines.push(line);
   }
   return balance(pen, lines, max);
+}
+
+// The caption on one shot of a product video: big, centred, above the bottom area that Stories and Reels cover.
+export function captionBox(pen: Pen, doc: Doc, size: Size, text: string): Box | null {
+  const words = text.trim();
+  if (!words) return null;
+  const h = heightOf(size);
+  const font: Font = doc.font === "serif" ? "serif" : doc.font;
+  const weight = font === "serif" ? 600 : 700;
+  let px = size === "1:1" ? 6.4 : 7.4;
+  let lines: string[] = [];
+  for (; px > 4; px *= 0.92) {
+    pen.font = fontCss(font, weight, px * 10);
+    lines = wrap(pen, words, 80 * 10);
+    if (lines.length <= 2) break;
+  }
+  pen.font = fontCss(font, weight, px * 10);
+  const w = Math.min(84, Math.max(...lines.map((l) => pen.measureText(l).width)) / 10 + 2);
+  const lead = 1.12;
+  const boxH = px * lead * lines.length;
+  const y = (size === "9:16" ? h - 17 - 14 : h * 0.72) - boxH;
+  return { id: "caption", x: (100 - w) / 2, y, w, h: boxH, px, lead, lines, font, weight, color: "#ffffff", align: "center" };
 }
 
 // Evens out a headline's lines, so the last line isn't a single short word.

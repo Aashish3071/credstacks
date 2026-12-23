@@ -2,6 +2,7 @@ import { after } from "next/server";
 import { allowance, keepWorking, stalled, startPack, tryAgain } from "@/lib/studio/engine";
 import { answerError, Shown } from "@/lib/studio/providers";
 import { readPack } from "@/lib/studio/recipes";
+import { readConcept } from "@/lib/studio/story";
 import { isId, readData, whoIs } from "@/lib/studio/server";
 
 // The work goes on after the answer is sent, for as long as Vercel allows one request to run.
@@ -18,6 +19,12 @@ export async function POST(req: Request) {
     else {
       const pack = readPack(body);
       if (!pack || !isId(pack.photo)) throw new Shown("Some choices are missing. Please check the form.", 400);
+      // A product video: the concept they chose, checked again here because it came back from the browser.
+      if (body.story !== undefined) {
+        const story = readConcept(body.story, pack);
+        if (!story) throw new Shown("That video plan couldn’t be read. Choose a concept again.", 400);
+        pack.story = story;
+      }
       items = await startPack(who, pack, typeof body.request === "string" && /^[0-9a-f]{24}$/.test(body.request) ? body.request : null);
     }
     after(() => keepWorking(who));
