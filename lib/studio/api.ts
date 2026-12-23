@@ -16,37 +16,48 @@ const reach = (url: string, init?: RequestInit) =>
     throw new Error("Couldn't reach Credstacks. Check your connection and try again.");
   });
 
-function form(provider: ProviderId, brief: Brief, photo: Blob | null) {
+function form(brief: Brief, photo: Blob | null) {
   const f = new FormData();
-  f.set("provider", provider);
   f.set("brief", JSON.stringify(brief));
   if (photo) f.set("photo", photo, "photo.jpg");
   return f;
 }
 
-export const getKeys = async (): Promise<Keys> => (await reach("/api/studio/keys")).json();
-export const saveKey = (provider: ProviderId, key: string) =>
-  reach("/api/studio/keys", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ provider, key }) });
-export const removeKey = (provider: ProviderId) => reach(`/api/studio/keys?provider=${provider}`, { method: "DELETE" });
+// Every ad is made with Credstacks' own AI keys and taken from the account's allowance (see packNews' left).
+// The calls still accept an AI service first, from when people brought their own keys; it is ignored. Drop it, and
+// getKeys / saveKey / removeKey, once the studio no longer uses them.
+type Old<T extends unknown[]> = T | [ProviderId, ...T];
+const strip = <T extends unknown[]>(args: Old<T>): T => (typeof args[0] === "string" && ["freemodel", "fal"].includes(args[0] as string) ? args.slice(1) : args) as T;
+export const getKeys = async (): Promise<Keys> => ({ freemodel: false, fal: false });
+export const saveKey = async (..._: unknown[]): Promise<void> => {
+  throw new Error("Credstacks uses its own AI keys now, so there is nothing to connect.");
+};
+// Clears any key cookie left from before.
+export const removeKey = async (..._: unknown[]) => void (await fetch("/api/studio/keys", { method: "DELETE" }).catch(() => {}));
 
-export const makeImage = async (provider: ProviderId, brief: Brief, photo: Blob | null): Promise<Blob> =>
-  (await reach("/api/studio/image", { method: "POST", body: form(provider, brief, photo) })).blob();
+export const makeImage = async (...args: Old<[Brief, Blob | null]>): Promise<Blob> => {
+  const [brief, photo] = strip(args);
+  return (await reach("/api/studio/image", { method: "POST", body: form(brief, photo) })).blob();
+};
 
-export const startVideo = async (provider: ProviderId, brief: Brief, photo: Blob): Promise<string> =>
-  (await (await reach("/api/studio/video", { method: "POST", body: form(provider, brief, photo) })).json()).job;
+export const startVideo = async (...args: Old<[Brief, Blob]>): Promise<string> => {
+  const [brief, photo] = strip(args);
+  return (await (await reach("/api/studio/video", { method: "POST", body: form(brief, photo) })).json()).job;
+};
 
 // Packs are made by the engine on our server, so they carry on after this page closes.
 export type Left = { on: boolean; image: number; clip: number };
 const ask = async (body: object): Promise<Item[]> =>
   (await reach("/api/studio/packs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })).json();
-export const startPack = (pack: Pack, source: ProviderId | "ours") => ask({ ...pack, source });
+// The request id lets the server spot the same request sent twice, for example after a dropped connection.
+const requestId = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, "0")).join("");
+export const startPack = (pack: Pack, _source?: ProviderId | "ours") => ask({ ...pack, request: requestId() });
 export const makeAgain = (id: string) => ask({ again: id });
 export const packNews = async (ids: string[]): Promise<{ items: Item[]; left: Left }> => (await reach(`/api/studio/packs?ids=${ids.join(",")}`)).json();
 
-const at = (provider: ProviderId, job: string) => `provider=${provider}&job=${encodeURIComponent(job)}`;
-export const videoState = async (provider: ProviderId, job: string): Promise<{ status: "working" | "ready" | "failed"; error?: string }> =>
-  (await reach(`/api/studio/video?${at(provider, job)}`)).json();
-export const videoFile = async (provider: ProviderId, job: string): Promise<Blob> => {
-  const blob = await (await reach(`/api/studio/video/file?${at(provider, job)}`)).blob();
+export const videoState = async (...args: Old<[string]>): Promise<{ status: "working" | "ready" | "failed"; error?: string }> =>
+  (await reach(`/api/studio/video?job=${encodeURIComponent(strip(args)[0])}`)).json();
+export const videoFile = async (...args: Old<[string]>): Promise<Blob> => {
+  const blob = await (await reach(`/api/studio/video/file?job=${encodeURIComponent(strip(args)[0])}`)).blob();
   return new Blob([blob], { type: "video/mp4" });
 };

@@ -1,6 +1,6 @@
 // The AI services behind the studio. Each one has the same jobs, so a service can be swapped
-// without touching the rest of the app. Runs on the server only.
-import { cookies } from "next/headers";
+// without touching the rest of the app. Runs on the server only. Credstacks pays for every request with its own keys,
+// which are set in Vercel. People never bring their own.
 
 export type ProviderId = "freemodel" | "fal";
 export type JobState = { status: "working" | "ready" } | { status: "failed"; error: string };
@@ -26,22 +26,10 @@ export class Shown extends Error {
 
 const providerIds: ProviderId[] = ["freemodel", "fal"];
 export const isProvider = (v: unknown): v is ProviderId => providerIds.includes(v as ProviderId);
-export const cookieName = (id: ProviderId) => `cs_key_${id}`;
+export const notAvailable = () => new Shown("AI ads aren’t available right now. Please try again later.", 503);
 
-export async function pick(id: unknown): Promise<{ provider: Provider; key: string }> {
-  if (!isProvider(id)) throw new Shown("Choose an AI service.", 400);
-  const key = (await cookies()).get(cookieName(id))?.value;
-  if (!key) throw new Shown("Connect a key for this AI service first.", 401);
-  return { provider: providers[id], key };
-}
-
-// The keys this person has connected, for the engine. They stay in memory and are never saved or logged.
+// Our keys, from FREEMODEL_API_KEY and FAL_KEY. The first one set is tried first.
 export type Keys = Partial<Record<ProviderId, string>>;
-export async function theirKeys(): Promise<Keys> {
-  const jar = await cookies();
-  return Object.fromEntries(providerIds.flatMap((id) => (jar.get(cookieName(id))?.value ? [[id, jar.get(cookieName(id))!.value]] : [])));
-}
-// Our own keys, used when an ad comes out of the account's allowance. The first one set is tried first.
 export function ourKeys(): Keys {
   const { FREEMODEL_API_KEY: freemodel, FAL_KEY: fal } = process.env;
   return { ...(freemodel && { freemodel }), ...(fal && { fal }) };
@@ -63,10 +51,10 @@ async function explain(res: Response, name: string): Promise<never> {
     if (typeof found === "string") said = found.slice(0, 200);
   } catch {}
   console.error(`${name} answered ${res.status}: ${said}`);
-  if (res.status === 401) throw new Shown(`${name} didn't accept the key. Check it and connect it again.`, 401);
-  if (res.status === 402) throw new Shown(`Your ${name} balance is too low. Add credit there, then try again.`, 402);
-  if (res.status === 429) throw new Shown(`${name} is limiting requests right now. Wait a minute, then try again.`, 429);
-  if (res.status >= 500) throw new Shown(`${name} had a problem (${res.status}). Please try again.`, 503);
+  // A refused key or an empty balance is ours to fix, so the person only hears that it isn't available.
+  if (res.status === 401 || res.status === 402) throw new Shown("AI ads aren’t available right now. Please try again later.", res.status);
+  if (res.status === 429) throw new Shown("The AI service is busy right now. Wait a minute, then try again.", 429);
+  if (res.status >= 500) throw new Shown(`The AI service had a problem (${res.status}). Please try again.`, 503);
   throw new Shown(said ? `${name} couldn't make this: ${said}` : `${name} had a problem (${res.status}). Please try again.`);
 }
 

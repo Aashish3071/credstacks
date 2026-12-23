@@ -3,9 +3,9 @@ export const site = {
   name: "Credstacks",
   email: "info@credstacks.com",
   url: "https://www.credstacks.com",
-  title: "Ads that look like your business",
+  title: "Turn a phone photo into ads ready to post",
   description:
-    "Add your logo, colours and photos once. Pick what to promote and get image and video ads, ready to edit and post.",
+    "Add a photo of your product, its name and its price. Get story, feed and square ads in your brand's colours, ready to change and post.",
 };
 
 // Planned prices. Keep in step with the plan before launch.

@@ -5,7 +5,7 @@ import { heightOf, type Doc, type Size } from "@/lib/studio/doc";
 import { draw, loadFonts } from "@/lib/studio/draw";
 import { stillAssets } from "@/lib/studio/media";
 
-// A still picture of an ad, sharp at whatever size it is shown.
+// A still picture of an ad, sharp at whatever size it is shown. Leave the label empty where nearby text already names the ad.
 export function AdCanvas({ doc, size, label }: { doc: Doc; size: Size; label: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [width, setWidth] = useState(0);
@@ -29,5 +29,5 @@ export function AdCanvas({ doc, size, label }: { doc: Doc; size: Size; label: st
       old = true;
     };
   }, [doc, size, width]);
-  return <canvas ref={ref} role="img" aria-label={label} style={{ aspectRatio: `100 / ${heightOf(size)}` }} />;
+  return <canvas ref={ref} {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })} style={{ aspectRatio: `100 / ${heightOf(size)}` }} />;
 }

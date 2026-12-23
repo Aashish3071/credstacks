@@ -28,6 +28,7 @@ export function Editor({ item }: { item: Item }) {
   const [width, setWidth] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [looks, setLooks] = useState(false);
 
   const stage = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -265,7 +266,7 @@ export function Editor({ item }: { item: Item }) {
   }
   async function toVideo() {
     const made = await add({ name: `${item.name} video`, kind: "video", status: "ready", doc: latest.current, size: "9:16" });
-    say("Made a video copy with gentle movement. The image is still in your library.");
+    say("Made a video copy with gentle movement. The image is still in My ads.");
     go(`edit-${made.id}`);
   }
 
@@ -279,7 +280,7 @@ export function Editor({ item }: { item: Item }) {
   return (
     <div className="editor">
       <div className="edit-bar">
-        <a href="#library" className="icon" aria-label="Back to library"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg></a>
+        <a href="#library" className="icon" aria-label="Back to my ads"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg></a>
         <input aria-label="Name" defaultValue={item.name} maxLength={60} onBlur={(e) => {
           const name = e.target.value.trim();
           if (name) patch(item.id, { name });
@@ -413,6 +414,11 @@ export function Editor({ item }: { item: Item }) {
         ) : (
           <>
             <p>Tap anything on the ad to change it. Drag it to move it.</p>
+            <div className="switch" role="group" aria-label="What to change">
+              <button type="button" aria-pressed={!looks} onClick={() => setLooks(false)}>Words</button>
+              <button type="button" aria-pressed={looks} onClick={() => setLooks(true)}>Look</button>
+            </div>
+            {looks ? <>
             <div className="field"><span>Layout</span>
               <div className="pills">{layouts.map((l) => <button key={l.id} type="button" aria-pressed={doc.layout === l.id} onClick={() => change((d) => ({ ...d, layout: l.id, nudge: {} }))}>{l.label}</button>)}</div>
             </div>
@@ -426,7 +432,7 @@ export function Editor({ item }: { item: Item }) {
                 {(doc.main !== brand.main || doc.on !== brand.on) && <button type="button" className="link" onClick={() => change((d) => ({ ...d, main: brand.main, on: brand.on }))}>Use brand colours</button>}
               </div>
             </div>
-            {doc.texts.filter((t) => t.role !== "extra" && !(t.role === "name" && doc.logo)).map((t) => (
+            </> : doc.texts.filter((t) => t.role !== "extra" && !(t.role === "name" && doc.logo)).map((t) => (
               <label className="field" key={t.id}><span>{roleNames[t.role]}</span>
                 <input value={t.text} maxLength={120} onChange={(e) => setText(t.id, { text: e.target.value }, `type-${t.id}`)} />
               </label>
