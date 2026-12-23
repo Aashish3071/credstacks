@@ -160,13 +160,16 @@ export async function tryAgain(who: Who, itemId: string): Promise<Item> {
   const { pool } = backend();
   return together(pool, async (db) => {
     await queueUp(db, who.user);
-    const { rows } = await db.query<Job>("select * from studio_jobs where user_id = $1 and item_id = $2 and state = 'failed'", [who.user, itemId]);
+    // Every failed part goes again: a product video can have more than one failed shot.
+    const { rows } = await db.query<Job>("select * from studio_jobs where user_id = $1 and item_id = $2 and state = 'failed' order by created_at", [who.user, itemId]);
     const job = rows[0];
     if (!job) throw new Shown("This ad can’t be tried again. Make a new one instead.", 409);
-    await afford(db, who.user, { image: job.kind === "image" ? 1 : 0, clip: job.kind === "clip" ? 1 : 0 });
-    await count(db, job, -1, "made again");
-    const { pack, idea, shot, key } = job.input;
-    await db.query("update studio_jobs set state = 'queued', input = $2, outside_id = null, own_key = false, provider = null, tries = 0, due = now(), held_until = null, updated_at = now() where id = $1", [job.id, { pack, idea, shot, key }]);
+    await afford(db, who.user, { image: rows.filter((j) => j.kind === "image").length, clip: rows.filter((j) => j.kind === "clip").length });
+    for (const one of rows) {
+      await count(db, one, -1, "made again");
+      const { pack, idea, shot, key } = one.input;
+      await db.query("update studio_jobs set state = 'queued', input = $2, outside_id = null, own_key = false, provider = null, tries = 0, due = now(), held_until = null, updated_at = now() where id = $1", [one.id, { pack, idea, shot, key }]);
+    }
     const item = await changeItem(db, job, () => ({ status: "working", error: undefined, note: undefined }));
     if (!item) throw new Shown("That ad was deleted.", 404);
     return item;
@@ -450,6 +453,8 @@ async function makeShot(pool: Pool, who: Who, job: Job & { was: string }) {
   if (!shot) return end(pool, job, "This shot is missing from the plan. Please make the video again.", true);
   const brand = await brandOf(pool, job.user_id);
   if (!job.outside_id && !key) {
+    // As with a picture: a request that stopped while the first frame was being made may already have been paid for.
+    if (job.was === "running") throw new Shown("This stopped before it finished. Please try again.");
     // The first frame: the real product in this shot's scene, checked against the photo. One more go if it drifted.
     const original = await jpeg(await readFile(job), 1024);
     const prompt = keyPrompt(shot, pack.subject) + (fix ? ` ${fixes[fix]}` : "");
