@@ -112,9 +112,9 @@ input[type="color"]::-moz-color-swatch { border: 0; }
 .options b { display: block; font-weight: 500; }
 .options small { display: block; }
 .options input:checked + span b { font-weight: 600; }
-.options.row { display: flex; flex-wrap: wrap; }
-.options.row legend { float: left; width: 100%; }
-.options.row label { padding-right: 18px; }
+.options.across { display: flex; flex-wrap: wrap; }
+.options.across legend { float: left; width: 100%; }
+.options.across label { padding-right: 18px; }
 .drop .field { padding-inline: 10px; }
 .aside { margin-top: 14px; text-align: center; font-size: 15px; color: var(--soft); }
 .aside a { color: var(--ink); font-weight: 500; text-underline-offset: 3px; }

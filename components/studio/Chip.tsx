@@ -55,7 +55,7 @@ export function Options<T extends string>({ legend, list, value, set, close, row
   const name = useId();
   const tapped = useRef(false);
   return (
-    <fieldset className={row ? "options row" : "options"}>
+    <fieldset className={row ? "options across" : "options"}>
       <legend className={close ? "unseen" : undefined}>{legend}</legend>
       {list.map((o) => (
         <label key={o.id} onPointerDown={() => (tapped.current = true)}>
