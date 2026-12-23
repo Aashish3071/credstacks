@@ -1,3 +1,5 @@
+import { imageRoute, videoRoute } from "./routing";
+import { openRouterVision } from "./providers";
 // The engine: turns one request into a pack of finished ads. Each step is a row in studio_jobs, so work survives a
 // closed page or a stopped server. There is no separate worker. Requests to the studio do the work after they answer.
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
@@ -307,7 +309,7 @@ async function stumble(pool: Pool, job: Job, err: unknown) {
     // The clip is being made and already paid for, so a few failed looks at it don't matter.
     const misses = (job.input.misses ?? 0) + 1;
     if (misses < 8) return void (await later(pool, job, "waiting", 10 * misses, { misses }));
-  } else if (job.kind === "image" && job.tries < 3 && (shown?.status === 429 || shown?.status === 503)) {
+  } else if (job.kind === "image" && job.tries < 3 && shown?.status === 429) {
     return void (await later(pool, job, "queued", 15 * job.tries));
   }
   const ours = !shown || [401, 402, 429].includes(shown.status);
@@ -330,29 +332,28 @@ async function finish(pool: Pool, job: Job, change: (item: Item) => Partial<Item
   });
 }
 
-// The services this job may use, in order. A second service takes over only when the first turns the request away.
+// Keep submitted jobs pinned to their original service.
 function servicesFor(job: Pick<Job, "provider">): [ProviderId, string][] {
-  return (Object.entries(ourKeys()) as [ProviderId, string][]).filter(([id]) => !job.provider || id === job.provider);
+  const keys = ourKeys();
+  // Old jobs remain readable. Never send a failed fal request to a different media vendor.
+  const id = job.provider ?? (keys.fal ? "fal" : "freemodel");
+  const key = keys[id];
+  return key ? [[id, key]] : [];
 }
 
-// Moves to the next service only when the first one turned the request away before taking it: a refused key, no
-// balance, or too many requests. After a timeout or any other error the first request may already be paid for, so
-// it never goes to a second service.
-const turnedAway = (err: unknown) => err instanceof Shown && [401, 402, 429].includes(err.status);
-async function firstAnswer<T>(services: [ProviderId, string][], ask: (id: ProviderId, key: string) => Promise<T>): Promise<{ answer: T; by: ProviderId }> {
-  let last: unknown = notAvailable();
-  for (const [id, key] of services) {
-    try {
-      return { answer: await ask(id, key), by: id };
-    } catch (err) {
-      last = err;
-      if (!turnedAway(err)) break;
-    }
-  }
-  throw last;
+// One submission per attempt. A timeout can mean the vendor has already billed us.
+async function firstAnswer<T>(services: [ProviderId, string][], ask: (id: ProviderId, key: string) => Promise<T>) {
+  const service = services[0];
+  if (!service) throw notAvailable();
+  const [by, key] = service;
+  return { by, answer: await ask(by, key) };
 }
-const thinker = (who: Who, job: Job): Think => (rules, ask, photos) =>
-  firstAnswer(servicesFor(job), (id, key) => providers[id].think(key, rules, ask, photos)).then((r) => r.answer);
+
+const thinker = (_who: Who, job: Job): Think => (rules, ask, photos) => {
+  const token = process.env.OPENROUTER_API_KEY?.trim();
+  if (token) return openRouterVision(token, rules, ask, photos);
+  return firstAnswer(servicesFor(job), (id, key) => providers[id].think(key, rules, ask, photos)).then(r => r.answer);
+};
 
 // ---- Files
 
@@ -417,15 +418,16 @@ async function makeImage(pool: Pool, who: Who, job: Job & { was: string }) {
   const prompt = [writePrompt(briefOf("image", pack, await brandOf(pool, job.user_id)), idea?.look), fix && fixes[fix]].filter(Boolean).join(" ");
   const signal = AbortSignal.timeout(PICTURE_TIME);
   const { answer: raw, by } = await firstAnswer(servicesFor(job), async (id, key) => {
-    const made = await providers[id].image(key, prompt, photo, signal);
+    const made = await providers[id].image(key, prompt, photo, signal, imageRoute(pack.subject, idea?.look ?? "", !!fix));
     if (made instanceof Response && !made.ok) throw new Shown("The finished picture couldn’t be downloaded. Please try again.", 502);
     return made instanceof Response ? new Uint8Array(await made.arrayBuffer()) : made;
   });
   const picture = await jpeg(raw, 2000);
   const small = asPhoto(await jpeg(picture, 1024));
   const check = await findFault(asPhoto(await jpeg(original, 1024)), small, thinker(who, job));
-  // One more go, on us. After that the person sees it with a warning.
+  // One corrective generation. Never deliver a known mismatch.
   if (check !== "passed" && check !== "unchecked" && !fix) return void (await later(pool, job, "queued", 0, { fix: check }));
+  if (check !== "passed" && (check !== "unchecked" || process.env.OPENROUTER_API_KEY?.trim())) throw new Shown("We couldn’t verify this image. Please try another photo.");
   const blob = await keep(pool, job, picture, "image/jpeg");
   // Where the subject sits in the new picture, so the design keeps words off it.
   const focus = (await lookOf(small.bytes ? Buffer.from(small.bytes) : picture))?.focus;
@@ -536,7 +538,7 @@ async function makeCast(pool: Pool, who: Who, job: Job, presenter: string, setti
   const raw = made.answer instanceof Response ? Buffer.from(await made.answer.arrayBuffer()) : Buffer.from(made.answer);
   const picture = await jpeg(raw, 1600);
   const check = await findFault(asPhoto(original), asPhoto(await jpeg(picture, 1024)), thinker(who, job));
-  if (check === "subject") throw new Shown("The presenter picture changed the product. Trying again.");
+  if (check !== "passed") throw new Shown("The presenter picture could not be verified.");
   return keep(pool, job, picture, "image/jpeg");
 }
 
@@ -558,11 +560,12 @@ async function makeShot(pool: Pool, who: Who, job: Job & { was: string }) {
     const original = await jpeg(await readFile(job), 1024);
     const from = shot.presenter ? await jpeg(await readBlob(job.user_id, cast!), 1024) : original;
     const prompt = (shot.presenter ? presenterKeyPrompt(shot, pack.subject) : keyPrompt(shot, pack.subject)) + (fix ? ` ${fixes[fix]}` : "");
-    const made = await firstAnswer(servicesFor(job), (id, k) => providers[id].image(k, prompt, asPhoto(from), AbortSignal.timeout(PICTURE_TIME)));
+    const made = await firstAnswer(servicesFor(job), (id, k) => providers[id].image(k, prompt, asPhoto(from), AbortSignal.timeout(PICTURE_TIME), imageRoute(pack.subject, shot.setting + " " + shot.action, !!fix || !!shot.presenter)));
     const raw = made.answer instanceof Response ? Buffer.from(await made.answer.arrayBuffer()) : Buffer.from(made.answer);
     const picture = await jpeg(raw, 1600);
     const check = await findFault(asPhoto(original), asPhoto(await jpeg(picture, 1024)), thinker(who, job));
     if (check !== "passed" && check !== "unchecked" && !fix) return void (await later(pool, job, "queued", 0, { fix: check }));
+    if (check !== "passed") throw new Shown("The first frame could not be verified. Try another photo before generating a video.");
     const blob = await keep(pool, job, picture, "image/jpeg");
     job.provider = made.by;
     return void (await later(pool, job, "queued", 0, { key: blob, fix: undefined }));
@@ -576,8 +579,9 @@ async function makeShot(pool: Pool, who: Who, job: Job & { was: string }) {
     const talkers = shot.talk && voice ? servicesFor({ provider: null }).filter(([id]) => providers[id].talk) : [];
     const speech = talkers.length ? { type: "audio/mpeg", bytes: new Uint8Array(await readBlob(job.user_id, voice!)).buffer } : undefined;
     const filmed = speech ? shot : { ...shot, talk: false };
+    const route = videoRoute(pack.subject, shot.action, !!shot.presenter, !!speech, final);
     const started = await firstAnswer(speech ? talkers : servicesFor(job), (id, k) =>
-      providers[id].startVideo(k, shotPrompt(filmed, pack.subject, story?.presenter), first, final ? last : undefined, seconds, speech));
+      providers[id].startVideo(k, shotPrompt(filmed, pack.subject, story?.presenter), first, final ? last : undefined, seconds, speech, route));
     job.outside_id = started.answer;
     job.provider = started.by;
     return void (await later(pool, job, "waiting", 20, { began: Date.now() }));

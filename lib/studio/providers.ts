@@ -1,3 +1,5 @@
+import { videoModels, visionModel, type ImageRoute, type VideoRoute } from "./routing";
+
 // The AI services behind the studio. Each one has the same jobs, so a service can be swapped
 // without touching the rest of the app. Runs on the server only. Credstacks pays for every request with its own keys,
 // which are set in Vercel. People never bring their own.
@@ -15,10 +17,10 @@ type Provider = {
   check(key: string): Promise<void>;
   // Reads pictures and answers in words. The engine asks for JSON and checks what comes back.
   think(key: string, rules: string, ask: string, photos: Photo[]): Promise<string>;
-  image(key: string, prompt: string, photo: Photo | null, signal?: AbortSignal): Promise<Response | Uint8Array<ArrayBuffer>>;
+  image(key: string, prompt: string, photo: Photo | null, signal?: AbortSignal, route?: ImageRoute): Promise<Response | Uint8Array<ArrayBuffer>>;
   // first is the opening frame. Services that can also take a last frame end the clip on it.
   // speech: a spoken line the person on screen says, lips in time with it. Only services with talk can take it.
-  startVideo(key: string, prompt: string, first: Photo, last?: Photo, seconds?: number, speech?: Sound): Promise<string>;
+  startVideo(key: string, prompt: string, first: Photo, last?: Photo, seconds?: number, speech?: Sound, route?: VideoRoute): Promise<string>;
   // Voices and music. Services without them leave them out.
   speak?(key: string, text: string, voice: string, lang: string): Promise<{ audio: Uint8Array; words: Word[] }>;
   music?(key: string, prompt: string, seconds: number): Promise<Uint8Array>;
@@ -38,11 +40,12 @@ const providerIds: ProviderId[] = ["freemodel", "fal"];
 export const isProvider = (v: unknown): v is ProviderId => providerIds.includes(v as ProviderId);
 export const notAvailable = () => new Shown("AI ads aren’t available right now. Please try again later.", 503);
 
-// Our keys, from FREEMODEL_API_KEY and FAL_KEY. The first one set is tried first.
+// Keep legacy keys available to poll previously submitted jobs.
 export type Keys = Partial<Record<ProviderId, string>>;
 export function ourKeys(): Keys {
-  const { FREEMODEL_API_KEY: freemodel, FAL_KEY: fal } = process.env;
-  return { ...(freemodel && { freemodel }), ...(fal && { fal }) };
+  const freemodel = process.env.FREEMODEL_API_KEY?.trim();
+  const fal = process.env.FAL_KEY?.trim() || process.env.FAL_API_KEY?.trim();
+  return { ...(fal && { fal }), ...(freemodel && { freemodel }) };
 }
 
 export function answerError(err: unknown) {
@@ -151,7 +154,32 @@ const freemodel: Provider = {
 };
 
 // fal keeps the job's address under the model's first two path parts.
-const FAL_VIDEO = "minimax/h3-max";
+function queueJob(job: string) {
+  const route = job.startsWith("lc_") ? "longcat" : job.startsWith("av_") ? "avatar" : "h3";
+  const id = safeJob(route === "h3" ? job : job.slice(3));
+  return "https://queue.fal.run/" + videoModels[route].split("/").slice(0,2).join("/") + "/requests/" + id;
+}
+
+export async function openRouterVision(key: string, rules: string, ask: string, photos: Photo[]) {
+  const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: visionModel, response_format: { type: "json_object" },
+      max_tokens: photos.length > 1 ? 512 : 4096, temperature: photos.length > 1 ? 0 : 0.4,
+      messages: [
+        { role: "system", content: rules },
+        { role: "user", content: [{ type: "text", text: ask }, ...photos.map(p => ({ type: "image_url", image_url: { url: dataUrl(p) } }))] },
+      ],
+    }),
+    signal: reading(),
+  });
+  if (!response.ok) throw new Shown("The planning service is unavailable.", response.status);
+  const result = await response.json();
+  const content = result?.choices?.[0]?.message?.content;
+  if (typeof content !== "string" || !content.trim()) throw new Shown("The planning service returned no answer.");
+  return content;
+}
 const falFile = async (url: unknown) => {
   const at = new URL(String(url));
   if (at.protocol !== "https:" || !/(^|\.)fal\.(media|ai|run)$/.test(at.hostname)) throw new Shown("fal.ai sent back an unexpected file address.");
@@ -184,42 +212,55 @@ const fal: Provider = {
     const res = await fetch("https://fal.run/openrouter/router/vision", {
       method: "POST",
       headers: { Authorization: `Key ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ model: "google/gemini-3.8-flash", system_prompt: rules, prompt: ask, image_urls: photos.map(dataUrl) }),
+      body: JSON.stringify({ model: visionModel, system_prompt: rules, prompt: ask, image_urls: photos.map(dataUrl) }),
       signal: reading(),
     });
     if (!res.ok) await explain(res, "fal.ai");
     return String((await res.json())?.output ?? "");
   },
-  async image(key, prompt, photo, signal = slow()) {
-    const res = await fetch(`https://fal.run/google/nano-banana-2.1${photo ? "/edit" : ""}`, {
+  async image(key, prompt, photo, signal = slow(), route = "nano") {
+    const flux = !photo || route === "flux";
+    const model = flux ? "fal-ai/flux-2/klein/9b" : "google/nano-banana-2.1";
+    const res = await fetch("https://fal.run/" + model + (photo ? "/edit" : ""), {
       method: "POST",
-      headers: { Authorization: `Key ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ prompt, aspect_ratio: "2:3", output_format: "jpeg", ...(photo && { image_urls: [dataUrl(photo)] }) }),
+      headers: { Authorization: "Key " + key, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        prompt, output_format: "jpeg",
+        ...(flux ? { image_size: { width: 800, height: 1200 } } : { aspect_ratio: "2:3" }),
+        ...(photo && { image_urls: [dataUrl(photo)] }),
+      }),
       signal,
     });
     if (!res.ok) await explain(res, "fal.ai");
     return falFile((await res.json())?.images?.[0]?.url);
   },
-  async startVideo(key, prompt, first, last, seconds = 6, speech) {
-    const ending = last ? " In the final second the camera settles so the shot ends exactly on the given last frame: the same product in a rounded square on a plain background." : "";
-    const res = await fetch(`https://queue.fal.run/${FAL_VIDEO}/image-to-video`, {
-      method: "POST",
-      headers: { Authorization: `Key ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ prompt: prompt + ending, image_url: dataUrl(first), ...(last && { end_image_url: dataUrl(last) }), duration: seconds, resolution: "768P", ...(speech && { target_audio_url: dataUrl(speech) }) }),
-      signal: slow(),
+  async startVideo(key, prompt, first, last, seconds = 6, speech, route = "h3") {
+    const model = last || (speech && route !== "avatar") || (!speech && route === "avatar") ? "h3" : route;
+    const image_url = dataUrl(first);
+    const ending = last ? " In the final second settle on the supplied end frame." : "";
+    const input = model === "longcat"
+      ? { prompt, image_url, num_frames: Math.round(seconds * 30), fps: 30 }
+      : model === "avatar"
+        ? { prompt, image_url, audio_url: dataUrl(speech!) }
+        : { prompt: prompt + ending, image_url, ...(last && { end_image_url: dataUrl(last) }), duration: seconds, resolution: "768P", ...(speech && { target_audio_url: dataUrl(speech) }) };
+    const res = await fetch("https://queue.fal.run/" + videoModels[model], {
+      method: "POST", headers: { Authorization: "Key " + key, "Content-Type": "application/json" },
+      body: JSON.stringify(input), signal: slow(),
     });
     if (!res.ok) await explain(res, "fal.ai");
-    return safeJob(String((await res.json())?.request_id));
+    const id = safeJob(String((await res.json())?.request_id ?? ""));
+    // Existing untagged job IDs refer to H3. Use only fixed prefixes in persisted IDs.
+    return (model === "longcat" ? "lc_" : model === "avatar" ? "av_" : "") + id;
   },
   async videoState(key, job) {
-    const res = await fetch(`https://queue.fal.run/${FAL_VIDEO}/requests/${safeJob(job)}/status`, { headers: { Authorization: `Key ${key}` }, signal: quick() });
+    const res = await fetch(`${queueJob(job)}/status`, { headers: { Authorization: `Key ${key}` }, signal: quick() });
     if (!res.ok) await explain(res, "fal.ai");
     const body = await res.json();
     if (body?.error) return { status: "failed", error: String(body.error).slice(0, 200) };
     return { status: body?.status === "COMPLETED" ? "ready" : "working" };
   },
   async videoFile(key, job) {
-    const res = await fetch(`https://queue.fal.run/${FAL_VIDEO}/requests/${safeJob(job)}`, { headers: { Authorization: `Key ${key}` }, signal: quick() });
+    const res = await fetch(`${queueJob(job)}`, { headers: { Authorization: `Key ${key}` }, signal: quick() });
     if (!res.ok) await explain(res, "fal.ai");
     return falFile((await res.json())?.video?.url);
   },

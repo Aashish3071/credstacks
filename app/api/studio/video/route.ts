@@ -1,3 +1,4 @@
+import { videoRoute } from "@/lib/studio/routing";
 import { firstService, giveBackOne, spendOne } from "@/lib/studio/engine";
 import { clipFrames } from "@/lib/studio/frames";
 import { answerError, providers, readPhoto, Shown } from "@/lib/studio/providers";
@@ -23,7 +24,9 @@ export async function POST(req: Request) {
     await spendOne(user, "clip", ref);
     let outside: string;
     try {
-      outside = await providers[id].startVideo(key, writePrompt({ ...brief, hasPhoto: true }), first, last);
+      const route = videoRoute(brief.subject, brief.motion === "reveal" ? "slow zoom" : "hands");
+      // Simple reveals use the existing client-side end-card transition.
+      outside = await providers[id].startVideo(key, writePrompt({ ...brief, hasPhoto: true }), first, route === "h3" ? last : undefined, 6, undefined, route);
     } catch (err) {
       await giveBackOne(user, "clip", ref);
       throw err;

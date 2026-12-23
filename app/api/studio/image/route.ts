@@ -1,6 +1,7 @@
+import { makeSingleImage } from "@/lib/studio/single-image";
 import { firstService, giveBackOne, newRef, spendOne } from "@/lib/studio/engine";
-import { answerError, providers, readPhoto, Shown } from "@/lib/studio/providers";
-import { readBrief, writePrompt } from "@/lib/studio/recipes";
+import { answerError, readPhoto, Shown } from "@/lib/studio/providers";
+import { readBrief } from "@/lib/studio/recipes";
 import { whoIs } from "@/lib/studio/server";
 
 export const maxDuration = 300;
@@ -17,7 +18,7 @@ export async function POST(req: Request) {
     const ref = newRef();
     await spendOne(user, "image", ref);
     try {
-      const made = await providers[id].image(key, writePrompt({ ...brief, hasPhoto: !!photo }), photo);
+      const made = await makeSingleImage(id, key, brief, photo);
       if (made instanceof Response && !made.ok) throw new Shown("The finished picture couldn’t be downloaded. Please try again.");
       // Streamed, because Vercel caps ordinary answers at 4.5 MB.
       const body = made instanceof Response ? made.body : new Blob([made]).stream();
