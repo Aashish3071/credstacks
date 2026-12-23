@@ -28,7 +28,7 @@ npm run dev
 - `lib/studio/providers.ts`: FreeModel and fal.ai. Add or swap an AI service here.
 - `lib/studio/store.ts`: where work is kept: the person's account when signed in, otherwise their browser.
 
-People connect their own AI key at `/studio#plan`. It is kept in an HTTP-only cookie, so no key belongs in this repo. The studio asks search engines not to list it.
+Every ad is made with Credstacks' own AI keys, set in Vercel (`FREEMODEL_API_KEY`, `FAL_KEY`). People never bring their own, and no key belongs in this repo. The studio asks search engines not to list it.
 
 ## The engine
 
@@ -38,9 +38,8 @@ Makes a full pack (three image ads and an optional clip) from one photo, a name 
 - `lib/studio/engine.ts`: the jobs and the allowance. Jobs are rows in `studio_jobs`. The request that starts a pack keeps working after it answers, then hands over to a fresh one before Vercel's 300-second limit.
 - `app/api/studio/packs/route.ts`: starts packs, tries a failed ad again, and gives the studio news. `app/api/studio/engine/route.ts` is the handover.
 
-Packs use the account's allowance when `FREEMODEL_API_KEY` or `FAL_KEY` is set on the server, and otherwise the person's own key. `STUDIO_FREE_IMAGES` and `STUDIO_FREE_CLIPS` set how much each account gets. Extra allowance is a row in `studio_usage`. Failed ads are given back.
+Every picture and clip, in a pack or on its own, comes out of the account's allowance. `STUDIO_FREE_IMAGES` and `STUDIO_FREE_CLIPS` set how much each account gets (0 when unset), and accounts listed in `STUDIO_TEAM_EMAILS` (comma separated) have no limit. Extra allowance is a row in `studio_usage`. Failed ads are given back.
 
-People's own keys are never saved in the database. Packs on their own key pause if they need longer than one request, and carry on when the studio is open again.
 
 ## Studio accounts
 

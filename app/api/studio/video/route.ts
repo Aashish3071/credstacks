@@ -1,17 +1,33 @@
-import { answerError, pick, readPhoto, Shown } from "@/lib/studio/providers";
+import { firstService, giveBackOne, spendOne } from "@/lib/studio/engine";
+import { answerError, providers, readPhoto, Shown } from "@/lib/studio/providers";
 import { readBrief, writePrompt } from "@/lib/studio/recipes";
+import { whoIs } from "@/lib/studio/server";
+import { ownClip } from "./clip";
 
 export const maxDuration = 300;
 
+// Starts one clip on our key, taken from the account's allowance. The job name the page gets back carries the service.
 export async function POST(req: Request) {
   try {
+    const { user } = await whoIs(req);
     const form = await req.formData();
-    const { provider, key } = await pick(form.get("provider"));
     const photo = await readPhoto(form);
     const brief = readBrief(JSON.parse(String(form.get("brief"))));
     if (!brief || brief.kind !== "video") throw new Shown("Some choices are missing. Please check the form.", 400);
     if (!photo) throw new Shown("An AI video needs a photo to start from.", 400);
-    return Response.json({ job: await provider.startVideo(key, writePrompt({ ...brief, hasPhoto: true }), photo) });
+    const [id, key] = firstService();
+    const ref = `pending_${crypto.randomUUID()}`;
+    await spendOne(user, "clip", ref);
+    let outside: string;
+    try {
+      outside = await providers[id].startVideo(key, writePrompt({ ...brief, hasPhoto: true }), photo);
+    } catch (err) {
+      await giveBackOne(user, "clip", ref);
+      throw err;
+    }
+    const job = `${id}_${outside}`;
+    await ownClip.rename(user, ref, job);
+    return Response.json({ job });
   } catch (err) {
     return answerError(err);
   }
@@ -19,9 +35,11 @@ export async function POST(req: Request) {
 
 export async function GET(req: Request) {
   try {
-    const query = new URL(req.url).searchParams;
-    const { provider, key } = await pick(query.get("provider"));
-    return Response.json(await provider.videoState(key, query.get("job") ?? ""));
+    const { user } = await whoIs(req);
+    const { id, key, outside, job } = await ownClip.find(user, new URL(req.url).searchParams.get("job"));
+    const state = await providers[id].videoState(key, outside);
+    if (state.status === "failed") await giveBackOne(user, "clip", job);
+    return Response.json(state);
   } catch (err) {
     return answerError(err);
   }
