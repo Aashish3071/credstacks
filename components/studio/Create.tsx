@@ -317,6 +317,16 @@ export function Create() {
                 );
               })}
               <li>
+                <button type="button" className="idea" aria-pressed={video && d.motion !== "own"} onClick={() => {
+                  set({ format: "video", motion: d.motion === "own" ? motions[0].id : d.motion });
+                  scrollTo({ top: 0 });
+                  words.current?.focus({ preventScroll: true });
+                }}>
+                  <span className="face play" aria-hidden="true">{photo ? <AdCanvas doc={previews[0]} size="4:5" label="" /> : <Ad business={businesses[3]} goal={0} size="4:5" />}</span>
+                  <b>Product video</b>
+                </button>
+              </li>
+              <li>
                 <button type="button" className="idea add-idea" onClick={() => open("New design", photo, "Your headline")}>
                   <span className="face"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></span>
                   <b>Start blank</b>
