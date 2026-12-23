@@ -6,11 +6,17 @@ import { useEffect, useRef, useState } from "react";
 const COUNT = 34;
 const STEP = 0.4;
 
-export function HeroStack() {
+type Control = { setPaused: (p: boolean) => void; setRamp: (r: string[]) => void };
+
+export function HeroStack({ ramp, paused = false }: { ramp: string[]; paused?: boolean }) {
   const holder = useRef<HTMLDivElement>(null);
-  const control = useRef<{ setPaused: (p: boolean) => void } | null>(null);
+  const control = useRef<Control | null>(null);
+  const now = useRef({ ramp, paused });
+  now.current = { ramp, paused };
   const [ready, setReady] = useState(false);
-  const [paused, setPaused] = useState(false);
+
+  useEffect(() => control.current?.setRamp(ramp), [ramp]);
+  useEffect(() => control.current?.setPaused(paused), [paused]);
 
   useEffect(() => {
     const el = holder.current!;
@@ -62,19 +68,24 @@ export function HeroStack() {
       stack.add(slabs);
       scene.add(stack);
 
-      const ramp = ["#e8edff", "#8ea4ff", "#1f46e5", "#1330b0"].map((c) => new THREE.Color(c));
-      const color = new THREE.Color();
-      for (let i = 0; i < COUNT; i++) {
-        // The ends are cropped, so the full range of blues sits in the middle.
-        const at = THREE.MathUtils.clamp((i - 6) / (COUNT - 13), 0, 1) * (ramp.length - 1);
-        const k = Math.min(Math.floor(at), ramp.length - 2);
-        slabs.setColorAt(i, color.lerpColors(ramp[k], ramp[k + 1], at - k));
-      }
+      const shown = Array.from({ length: COUNT }, () => new THREE.Color());
+      const wanted = shown.map(() => new THREE.Color());
+      const aim = (list: string[]) => {
+        const ramp = list.map((c) => new THREE.Color(c));
+        wanted.forEach((c, i) => {
+          // The ends are cropped, so the full range of colours sits in the middle.
+          const at = THREE.MathUtils.clamp((i - 6) / (COUNT - 13), 0, 1) * (ramp.length - 1);
+          const k = Math.min(Math.floor(at), ramp.length - 2);
+          c.lerpColors(ramp[k], ramp[k + 1], at - k);
+        });
+      };
+      aim(now.current.ramp);
+      shown.forEach((c, i) => slabs.setColorAt(i, c.copy(wanted[i])));
 
       const slab = new THREE.Object3D();
       const pointer = { x: 0, y: 0 };
       const lean = { x: 0, y: 0 };
-      function draw(t: number) {
+      function draw(t: number, mix = 1) {
         for (let i = 0; i < COUNT; i++) {
           const y = i - (COUNT - 1) / 2;
           slab.position.set(Math.sin(t * 0.32 + i * 0.21) * 0.5, y * STEP, Math.cos(t * 0.27 + i * 0.17) * 0.3);
@@ -83,11 +94,13 @@ export function HeroStack() {
           slab.scale.set(s, 1, s);
           slab.updateMatrix();
           slabs.setMatrixAt(i, slab.matrix);
+          slabs.setColorAt(i, shown[i].lerp(wanted[i], mix));
         }
         slabs.instanceMatrix.needsUpdate = true;
+        slabs.instanceColor!.needsUpdate = true;
         lean.x += (pointer.x - lean.x) * 0.04;
         lean.y += (pointer.y - lean.y) * 0.04;
-        stack.rotation.set(0.34 + lean.y * 0.08, lean.x * 0.22, -0.42);
+        stack.rotation.set(0.34 + lean.y * 0.08, lean.x * 0.1, -0.1);
         renderer.render(scene, camera);
       }
 
@@ -96,12 +109,13 @@ export function HeroStack() {
       let frame = 0;
       let visible = true;
       const still = matchMedia("(prefers-reduced-motion: reduce)");
-      let userPaused = false;
+      let userPaused = now.current.paused;
 
-      const loop = (now: number) => {
-        clock += Math.min((now - last) / 1000, 0.05);
-        last = now;
-        draw(clock);
+      const loop = (time: number) => {
+        const dt = Math.min((time - last) / 1000, 0.05);
+        clock += dt;
+        last = time;
+        draw(clock, 1 - Math.exp(-dt * 3));
         frame = requestAnimationFrame(loop);
       };
       const sync = () => {
@@ -118,10 +132,10 @@ export function HeroStack() {
         renderer.setSize(width, height);
         camera.aspect = width / height;
         // Wide screens: the stack stands to the right of the text. Phones: centred in its own space.
-        const wide = width > 760;
-        camera.position.set(0, 0, wide ? 19 : 17);
+        const wide = width > 800;
+        camera.position.set(0, 0, wide ? 17 : 19);
         const half = Math.tan((camera.fov * Math.PI) / 360) * camera.position.z * camera.aspect;
-        stack.position.x = wide ? half * 0.52 : 0;
+        stack.position.x = wide ? half * 0.58 : half * 0.15;
         camera.updateProjectionMatrix();
         draw(clock);
       };
@@ -145,6 +159,10 @@ export function HeroStack() {
         setPaused(p) {
           userPaused = p;
           sync();
+        },
+        setRamp(r) {
+          aim(r);
+          if (userPaused || still.matches) draw(clock);
         },
       };
       size();
@@ -176,21 +194,5 @@ export function HeroStack() {
     };
   }, []);
 
-  return (
-    <>
-      <div className={ready ? "stack3d on" : "stack3d"} ref={holder} aria-hidden="true" />
-      {ready && (
-        <button
-          type="button"
-          className="pause"
-          onClick={() => {
-            control.current?.setPaused(!paused);
-            setPaused(!paused);
-          }}
-        >
-          {paused ? "Play motion" : "Pause motion"}
-        </button>
-      )}
-    </>
-  );
+  return <div className={ready ? "stack3d on" : "stack3d"} ref={holder} aria-hidden="true" />;
 }

@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { sizes } from "@/lib/studio/doc";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { layouts, newDoc, sizes } from "@/lib/studio/doc";
+import { goals } from "@/lib/studio/recipes";
 import type { Item } from "@/lib/studio/store";
 import { AdCanvas } from "./AdCanvas";
 import { Download } from "./Download";
@@ -29,12 +30,12 @@ export function Library() {
         {brand.name ? (
           <>
             <p>Choose what to promote and add a photo. Everything you make is kept here, ready to edit.</p>
-            <a className="btn blue" href="#new">New ad</a>
+            <a className="btn main" href="#new">New ad</a>
           </>
         ) : (
           <>
             <p>Add your logo, colours and photos once, and every ad will use them.</p>
-            <a className="btn blue" href="#brand">Set up your brand</a>
+            <a className="btn main" href="#brand">Set up your brand</a>
             <SampleBusinesses title="Or look around with a made-up business" then="new" />
           </>
         )}
@@ -45,8 +46,9 @@ export function Library() {
   const shown = items.filter((i) => (filter === "all" || i.kind === filter) && i.name.toLowerCase().includes(find.trim().toLowerCase()));
   return (
     <>
+      <h1>{brand.name || "Library"}</h1>
+      <Next />
       <div className="head">
-        <h1>Library</h1>
         <div className="pills" role="group" aria-label="Show">
           {filters.map((f) => (
             <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}>{f.label}</button>
@@ -63,6 +65,28 @@ export function Library() {
       )}
       {saving && <Download item={saving} onClose={() => setSaving(null)} />}
     </>
+  );
+}
+
+// Starts a new ad from a goal, with the brand's own photo and colours showing.
+function Next() {
+  const { brand } = useStudio();
+  const photo = brand.photos[0];
+  const looks = useMemo(
+    () => goals.slice(0, 3).map((g, i) => newDoc({
+      layout: layouts[i].id, font: brand.font, main: brand.main, on: brand.on, logo: brand.logo,
+      media: photo ? { blob: photo, kind: "image" } : null, name: brand.name, headline: g.label, detail: "", cta: g.cta.en,
+    })),
+    [brand, photo],
+  );
+  return (
+    <section className="next" style={{ "--c": brand.main } as CSSProperties}>
+      <div>
+        <h2>What are you promoting next?</h2>
+        <div className="pills">{goals.map((g) => <a key={g.id} href={`#new-${g.id}`}>{g.label}</a>)}</div>
+      </div>
+      {photo && <div className="fan" aria-hidden="true">{looks.map((d) => <AdCanvas key={d.layout} doc={d} size="4:5" label="" />)}</div>}
+    </section>
   );
 }
 

@@ -1,7 +1,7 @@
 import { businesses } from "@/lib/samples";
 import { packs } from "@/lib/site";
 import { Ad } from "./Ad";
-import { Footer, JoinBand, Nav, Questions } from "./Chrome";
+import { Footer, Nav, Page, Questions, StartBand } from "./Chrome";
 
 const spa = businesses.find((b) => b.id === "spa")!;
 
@@ -16,24 +16,27 @@ const rows: [string, string, string][] = [
 ];
 
 const faqs = [
-  { q: "Which pack should I start with?", a: "Starter, if you want to see how the ads do for one product or service. Monthly, if you promote several things or need new ads through the month." },
-  { q: "Is GST included?", a: "Yes. The prices on this page include GST." },
-  { q: "Does the Starter pack renew?", a: "No. You pay once for one pack. The Monthly pack is the one that repeats." },
-  { q: "Do edits use up my pack?", a: "No. Changing the words, colours, photo or position of things in an ad is free, because nothing new is generated." },
-  { q: "What is AI footage?", a: "Most videos bring your own photos to life with movement, captions and a voiceover. Videos with AI footage also include short generated scenes, which cost more to make." },
-  { q: "How will I pay?", a: "Payments aren't open yet. We plan to take them in rupees through Razorpay. Join the early access list and we'll email you when packs go on sale." },
+  { q: "What can I do for free today?", a: "Make, edit and download image ads and gently moving videos from your own photos, in every size and language." },
+  { q: "What do AI pictures and clips cost?", a: "For now, you connect your own key from an AI service in the studio, and that service charges you directly. The studio shows a rough price before you make anything." },
+  { q: "Which pack will suit me?", a: "Starter, if you want to see how the ads do for one product or service. Monthly, if you promote several things or need new ads through the month." },
+  { q: "Will edits use up my pack?", a: "No. Changing the words, colours, photo or position of things in an ad is free, because nothing new is generated." },
+  { q: "When do packs go on sale?", a: "We don't have a date yet. We plan to take payments in rupees through Razorpay, with GST included in the price." },
 ];
 
 export function Pricing() {
   return (
-    <>
-      <header className="band page-top">
-        <Nav current="/pricing" />
-        <h1>Pay per pack, in rupees</h1>
-        <p>These are our planned launch prices, with GST included. They may change before we open.</p>
-      </header>
+    <Page color={spa.color}>
+      <Nav current="/pricing" />
       <main>
-        <section className="compare band" aria-label="Compare the packs">
+        <header className="intro band">
+          <h1>Free with your own photos</h1>
+          <p>Create an account and make image ads and short videos from photos you already have. Packs that include AI pictures and clips come later.</p>
+          <a className="btn main big" href="/signup">Create your account</a>
+        </header>
+
+        <section className="compare band">
+          <h2>Planned packs</h2>
+          <p>Not on sale yet. Prices include GST and may change before we open.</p>
           <table>
             <thead>
               <tr>
@@ -58,7 +61,7 @@ export function Pricing() {
           </table>
         </section>
 
-        <section className="counts band">
+        <section className="counts band dark">
           <div className="set">
             <figure><Ad business={spa} goal={0} size="9:16" /><figcaption>Story</figcaption></figure>
             <figure><Ad business={spa} goal={0} size="4:5" /><figcaption>Feed</figcaption></figure>
@@ -66,21 +69,14 @@ export function Pricing() {
           </div>
           <div>
             <h2>This counts as one image</h2>
-            <dl>
-              <dt>One image</dt>
-              <dd>One ad idea, in all three sizes.</dd>
-              <dt>One video</dt>
-              <dd>One intro video of about 15 seconds, or one demo cut from your own clip.</dd>
-              <dt>An edit</dt>
-              <dd>Free, as many times as you like.</dd>
-            </dl>
+            <p>One ad idea comes in all three sizes. You can edit it as many times as you like.</p>
           </div>
         </section>
 
-        <Questions items={faqs} />
-        <JoinBand />
+        <div className="dark"><Questions items={faqs} /></div>
+        <StartBand />
       </main>
       <Footer />
-    </>
+    </Page>
   );
 }

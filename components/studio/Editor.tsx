@@ -288,7 +288,7 @@ export function Editor({ item }: { item: Item }) {
         <div>
           <button type="button" className="icon" aria-label="Undo" disabled={!past.length} onClick={undo}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7 4 12l5 5M4 12h10a6 6 0 0 1 0 12" transform="translate(0 -3)" /></svg></button>
           <button type="button" className="icon" aria-label="Redo" disabled={!next.length} onClick={redo}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7 4 12l5 5M4 12h10a6 6 0 0 1 0 12" transform="matrix(-1 0 0 1 24 -3)" /></svg></button>
-          <button type="button" className="btn blue" onClick={() => { pick(null); setSaving(true); }}>Download</button>
+          <button type="button" className="btn main" onClick={() => { pick(null); setSaving(true); }}>Download</button>
         </div>
       </div>
 
