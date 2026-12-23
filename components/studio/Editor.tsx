@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type PointerEvent as Press } from "react";
-import { centred, fontCss, fonts, heightOf, layouts, readableOn, roleNames, sizes, still, type Box, type Crop, type Doc, type Nudge, type Plan, type Size, type Text } from "@/lib/studio/doc";
+import { centred, cropOf, fontCss, fonts, heightOf, layouts, readableOn, roleNames, sizes, still, type Box, type Crop, type Doc, type Nudge, type Plan, type Size, type Text } from "@/lib/studio/doc";
 import { draw, loadFonts, MOTION_SECONDS, type Assets } from "@/lib/studio/draw";
 import { shrink, stillAssets } from "@/lib/studio/media";
 import { getBlob, newId, saveBlob, type Item } from "@/lib/studio/store";
@@ -168,7 +168,9 @@ export function Editor({ item }: { item: Item }) {
   const setText = (id: string, to: Partial<Text>, key?: string) => change((d) => ({ ...d, texts: d.texts.map((t) => (t.id === id ? { ...t, ...to } : t)) }), key);
   const nudgeOf = (d: Doc, id: string) => d.nudge[size]?.[id] ?? still;
   const setNudge = (id: string, to: (n: Nudge) => Nudge) => (d: Doc): Doc => ({ ...d, nudge: { ...d.nudge, [size]: { ...d.nudge[size], [id]: to(nudgeOf(d, id)) } } });
-  const setCrop = (to: (c: Crop) => Crop) => (d: Doc): Doc => ({ ...d, crop: { ...d.crop, [size]: to(d.crop[size] ?? centred) } });
+  // Starts from the crop in use, which keeps the subject in view until the person moves the photo.
+  const cropNow = (d: Doc) => d.crop[size] ?? (plan && assets?.media ? cropOf(plan.photo, assets.media.w / assets.media.h, undefined, d.focus, plan.aim) : centred);
+  const setCrop = (to: (c: Crop) => Crop) => (d: Doc): Doc => ({ ...d, crop: { ...d.crop, [size]: to(cropNow(d)) } });
   const setSize = (s: Size) => {
     pick(null);
     setSizeState(s);
@@ -240,10 +242,10 @@ export function Editor({ item }: { item: Item }) {
   }
   function dragPhoto(e: Press) {
     if (picked !== "photo") return track(e, () => {}, () => pick("photo"));
-    const from = doc.crop[size] ?? centred;
     const pic = assets?.media;
     if (!plan || !pic) return;
     const { w, h } = plan.photo;
+    const from = cropOf(plan.photo, pic.w / pic.h, doc.crop[size], doc.focus, plan.aim);
     const fit = Math.max(w / pic.w, h / pic.h) * from.zoom;
     const spare = { x: pic.w * fit - w, y: pic.h * fit - h };
     track(e, (dx, dy) =>
@@ -357,6 +359,7 @@ export function Editor({ item }: { item: Item }) {
           )}
           {guide && <i className="guide" />}
         </div>
+        {plan && !playing && plan.warnings.length > 0 && <ul className="warnings" role="status">{plan.warnings.map((w) => <li key={w}>{w}</li>)}</ul>}
         {video && <button type="button" className="btn" onClick={() => { if (!playing) pick(null); setPlaying(!playing); }}>{playing ? "Stop" : "Play"}</button>}
       </div>
 
@@ -366,7 +369,7 @@ export function Editor({ item }: { item: Item }) {
             <Head title="Photo" onDone={() => pick(null)} />
             <p>Drag the photo to move it inside the ad.</p>
             <label className="field"><span>Zoom</span>
-              <input type="range" min="1" max="3" step="0.02" value={(doc.crop[size] ?? centred).zoom} onChange={(e) => { const zoom = +e.target.value; change(setCrop((c) => ({ ...c, zoom })), "zoom"); }} />
+              <input type="range" min="1" max="3" step="0.02" value={cropNow(doc).zoom} onChange={(e) => { const zoom = +e.target.value; change(setCrop((c) => ({ ...c, zoom })), "zoom"); }} />
             </label>
             <div className="field"><span>Replace with</span>
               <ul className="strip">

@@ -2,9 +2,11 @@
 
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { businesses } from "@/lib/samples";
-import { fillLine, layouts, newDoc } from "@/lib/studio/doc";
+import { fillLine, newDoc, readFacts } from "@/lib/studio/doc";
+import { chooseLayouts } from "@/lib/studio/choose";
+import { lookAt, type Look } from "@/lib/studio/look";
 import { goals, langs, motions, PACK_IMAGES, scenes, type Brief, type GoalId, type Lang, type MotionId, type SceneId } from "@/lib/studio/recipes";
-import { shrink } from "@/lib/studio/media";
+import { pictureOf, shrink } from "@/lib/studio/media";
 import { saveBlob } from "@/lib/studio/store";
 import { Ad } from "@/components/Ad";
 import { AdCanvas } from "./AdCanvas";
@@ -77,10 +79,21 @@ export function Create() {
   const count = (n: number, one: string) => (n >= 100_000 ? `unlimited ${one}s` : `${n} ${n === 1 ? one : `${one}s`}`);
   const headline = d.own ?? fillLine(goal.lines[d.lang][d.line], d.subject, d.lang);
 
+  // Where the subject is in the chosen photo, and how busy it is, so each design suits it.
+  const [photoLook, setLook] = useState<{ photo: string; look: Look } | null>(null);
+  useEffect(() => {
+    let old = false;
+    if (photo) pictureOf(photo).then((p) => !old && p && setLook({ photo, look: lookAt(p.source, p.w, p.h) })).catch(() => {});
+    return () => {
+      old = true;
+    };
+  }, [photo]);
+  const seen = photoLook && photoLook.photo === photo ? photoLook.look : null;
+  const facts = readFacts(d.detail);
   const build = (n: number, g = goal, line = headline) =>
     newDoc({
-      layout: layouts[n % layouts.length].id, font: brand.font, main: brand.main, on: brand.on, logo: brand.logo,
-      media: photo ? { blob: photo, kind: "image" } : null,
+      layout: chooseLayouts(g.id, { price: !!facts.price, badge: !!facts.badge }, seen, 3)[n % 3], font: brand.font, main: brand.main, on: brand.on, logo: brand.logo,
+      media: photo ? { blob: photo, kind: "image" } : null, focus: seen?.focus,
       name: brand.name, headline: line, detail: d.detail, cta: g.cta[d.lang],
     });
 
@@ -89,7 +102,7 @@ export function Create() {
   const previews = useMemo(
     () => goals.map((g, i) => build(i, g, g === goal ? headline : fillLine(g.lines[shown.lang][0], shown.subject, shown.lang))),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [shown, brand, photo],
+    [shown, brand, photo, seen],
   );
 
   async function upload(f: File | undefined) {
@@ -133,7 +146,7 @@ export function Create() {
           subject: d.subject, business: brand.type, color: brand.main, hasPhoto: !!photo,
         };
         for (let n = 0; n < total; n++) {
-          const doc = build(d.goal ? goals.indexOf(goal) + n : n);
+          const doc = build(n);
           const item = await add({
             name: total > 1 ? `${subject} ${n + 1}` : subject,
             kind: format, size: video ? "9:16" : "4:5", status: ai ? "working" : "ready",

@@ -5,7 +5,9 @@ import { get, put } from "@vercel/blob";
 import type { Pool, PoolClient } from "pg";
 import sharp from "sharp";
 import { site } from "@/lib/site";
-import { layouts, newDoc, type Doc } from "./doc";
+import { newDoc, readFacts, type Doc, type Layout } from "./doc";
+import { chooseLayouts } from "./choose";
+import { readLook, type Look } from "./look";
 import { findFault, fixes, planPack, warnings, type Fault, type Idea, type Think } from "./planner";
 import { notAvailable, ourKeys, providers, Shown, type Photo, type ProviderId } from "./providers";
 import { clean, goals, PACK_IMAGES, writePrompt, type Pack } from "./recipes";
@@ -111,7 +113,7 @@ export async function startPack(who: Who, pack: Pack, request: string | null): P
     const items = kinds.map((kind, n): Item => ({
       id: newId(), pack: pack_id, from: pack.photo, kind: kind === "clip" ? "video" : "image", status: "working",
       name: kind === "clip" ? `${pack.subject} clip` : `${pack.subject} ${n + 1}`,
-      size: kind === "clip" ? "9:16" : "4:5", doc: design(brand, pack, "", n),
+      size: kind === "clip" ? "9:16" : "4:5", doc: design(brand, pack, "", n, kind),
       // A moment apart, so the library always lists them in this order.
       created: now - n, updated: now,
     }));
@@ -150,9 +152,24 @@ export async function tryAgain(who: Who, itemId: string): Promise<Item> {
 const brandOf = async (db: Pool | PoolClient, user: string): Promise<Partial<Brand>> =>
   (await db.query("select data from studio_brands where user_id = $1", [user])).rows[0]?.data ?? {};
 
-function design(brand: Partial<Brand>, pack: Pack, headline: string, n: number): Doc {
+// The designs for a pack: different ones for its pictures, and the minimal one for a clip, which keeps the footage clear.
+function packLayouts(pack: Pack, look: Look | null): Layout[] {
+  const facts = readFacts(pack.detail);
+  return chooseLayouts(pack.goal, { price: !!facts.price, badge: !!facts.badge }, look, PACK_IMAGES);
+}
+// Reads a photo on the server, the same way the studio does in the browser.
+async function lookOf(bytes: Buffer | Uint8Array): Promise<Look | null> {
+  try {
+    const { data, info } = await sharp(bytes).rotate().flatten({ background: "#ffffff" }).resize(96, 96, { fit: "inside" }).raw().toBuffer({ resolveWithObject: true });
+    return readLook(data, info.width, info.height, info.channels);
+  } catch {
+    return null;
+  }
+}
+
+function design(brand: Partial<Brand>, pack: Pack, headline: string, n: number, kind: Kind): Doc {
   return newDoc({
-    layout: layouts[n % layouts.length].id, font: brand.font ?? "sans", main: brand.main ?? "#121212", on: brand.on ?? "#ffffff", logo: brand.logo ?? null,
+    layout: kind === "clip" ? "minimal" : packLayouts(pack, null)[n % PACK_IMAGES], font: brand.font ?? "sans", main: brand.main ?? "#121212", on: brand.on ?? "#ffffff", logo: brand.logo ?? null,
     media: null, name: brand.name ?? "", headline, detail: pack.detail, cta: goals.find((g) => g.id === pack.goal)!.cta[pack.lang],
   });
 }
@@ -327,15 +344,19 @@ async function plan(pool: Pool, who: Who, job: Job) {
   const photo = await readFile(job).then((b) => jpeg(b, 1024)).catch(() => null);
   const think: Think = photo && job.tries < 3 ? thinker(who, job) : async () => "";
   const { ideas, clip } = await planPack(pack, clean(String(brand.type ?? ""), 60), PACK_IMAGES, asPhoto(photo ?? Buffer.alloc(0)), think);
+  const designs = packLayouts(pack, photo ? await lookOf(photo) : null);
   await together(pool, async (db) => {
     const { rowCount } = await db.query("update studio_jobs set state = 'done', held_until = null, updated_at = now() where id = $1 and state = 'running'", [job.id]);
     if (!rowCount) return;
     const { rows } = await db.query<Job>("select j.* from studio_jobs j left join studio_items i on i.user_id = j.user_id and i.id = j.item_id where j.pack_id = $1 and j.state = 'blocked' order by j.kind desc, (i.data->>'created')::bigint desc", [job.pack_id]);
     let n = 0;
     for (const next of rows) {
-      const idea = next.kind === "clip" ? clip : ideas[n++ % ideas.length];
+      const at = next.kind === "clip" ? -1 : n++;
+      const idea = at < 0 ? clip : ideas[at % ideas.length];
       await db.query("update studio_jobs set state = 'queued', due = now(), input = $2 where id = $1", [next.id, { ...next.input, idea }]);
-      await changeItem(db, next, (item) => ({ doc: { ...item.doc, texts: item.doc.texts.map((t) => (t.role === "headline" ? { ...t, text: idea.headline } : t)) } }));
+      await changeItem(db, next, (item) => ({
+        doc: { ...item.doc, layout: at < 0 ? item.doc.layout : designs[at % designs.length], texts: item.doc.texts.map((t) => (t.role === "headline" ? { ...t, text: idea.headline } : t)) },
+      }));
     }
   });
 }
@@ -362,7 +383,9 @@ async function makeImage(pool: Pool, who: Who, job: Job & { was: string }) {
   // One more go, on us. After that the person sees it with a warning.
   if (check !== "passed" && check !== "unchecked" && !fix) return void (await later(pool, job, "queued", 0, { fix: check }));
   const blob = await keep(pool, job, picture, "image/jpeg");
-  await finish(pool, job, (item) => ({ status: "ready", error: undefined, made: { by, check }, note: check === "passed" ? undefined : warnings[check], doc: { ...item.doc, media: { blob, kind: "image" } } }));
+  // Where the subject sits in the new picture, so the design keeps words off it.
+  const focus = (await lookOf(small.bytes ? Buffer.from(small.bytes) : picture))?.focus;
+  await finish(pool, job, (item) => ({ status: "ready", error: undefined, made: { by, check }, note: check === "passed" ? undefined : warnings[check], doc: { ...item.doc, ...(focus && { focus }), media: { blob, kind: "image" } } }));
 }
 
 async function makeClip(pool: Pool, who: Who, job: Job & { was: string }) {

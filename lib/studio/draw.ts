@@ -1,6 +1,6 @@
 // Draws an ad on a canvas. The editor, the library and the downloaded files all use this one function,
 // so what people see is what they get.
-import { centred, fontCss, plan, type Box, type Doc, type Pen, type Plan, type Size } from "./doc";
+import { coverOf, fontCss, plan, type Box, type Doc, type Pen, type Plan, type Shape, type Size } from "./doc";
 
 export type Picture = { source: CanvasImageSource; w: number; h: number };
 export type Assets = { media: Picture | null; logo: Picture | null };
@@ -19,17 +19,18 @@ export const loadFonts = () =>
     document.fonts.load(`600 20px "Anek Devanagari Variable"`, "अ"),
   ]));
 
-function cover(pen: Pen, pic: Picture, to: Plan["photo"], crop: { x: number; y: number; zoom: number }, zoom: number) {
-  const fit = Math.max(to.w / pic.w, to.h / pic.h) * crop.zoom * zoom;
-  const w = pic.w * fit;
-  const h = pic.h * fit;
-  pen.save();
+function shape(pen: Pen, r: { x: number; y: number; w: number; h: number; r?: number }) {
   pen.beginPath();
-  pen.rect(to.x, to.y, to.w, to.h);
-  pen.clip();
-  pen.drawImage(pic.source, to.x - (w - to.w) * (crop.x / 100), to.y - (h - to.h) * (crop.y / 100), w, h);
-  pen.restore();
+  if (r.r) pen.roundRect(r.x, r.y, r.w, r.h, Math.min(r.r, r.w / 2, r.h / 2));
+  else pen.rect(r.x, r.y, r.w, r.h);
 }
+const fill = (pen: Pen, list: Shape[]) => {
+  for (const s of list) {
+    pen.fillStyle = s.fill;
+    shape(pen, s);
+    pen.fill();
+  }
+};
 
 const ease = (n: number) => 1 - (1 - Math.min(1, Math.max(0, n))) ** 3;
 const withAlpha = (hex: string, a: number) => hex + Math.round(a * 255).toString(16).padStart(2, "0");
@@ -38,28 +39,40 @@ const withAlpha = (hex: string, a: number) => hex + Math.round(a * 255).toString
 export function draw(pen: Pen, width: number, doc: Doc, size: Size, assets: Assets, opts: { time?: number; hide?: string; zoom?: boolean } = {}): Plan {
   const { time, hide } = opts;
   const unit = width / 100;
-  const p = plan(pen, doc, size, assets.logo ? assets.logo.w / assets.logo.h : null);
+  const media = assets.media;
+  const p = plan(pen, doc, size, assets.logo ? assets.logo.w / assets.logo.h : null, media ? media.w / media.h : undefined);
   pen.setTransform(unit, 0, 0, unit, 0, 0);
   pen.fillStyle = p.ground;
   pen.fillRect(0, 0, 100, p.h + 1);
+  fill(pen, p.shapes);
 
-  if (assets.media) {
-    const push = time !== undefined && opts.zoom ? 1.14 - 0.14 * Math.min(1, time / MOTION_SECONDS) : 1;
-    cover(pen, assets.media, p.photo, doc.crop[size] ?? centred, push);
-  } else {
-    pen.fillStyle = "#8a8a8a";
-    pen.globalAlpha = 0.35;
-    pen.fillRect(p.photo.x, p.photo.y, p.photo.w, p.photo.h);
-    pen.globalAlpha = 1;
+  if (p.photo.w > 0 && p.photo.h > 0) {
+    pen.save();
+    shape(pen, p.photo);
+    pen.clip();
+    if (media) {
+      const push = time !== undefined && opts.zoom ? 1.14 - 0.14 * Math.min(1, time / MOTION_SECONDS) : 1;
+      const c = coverOf(p.photo, media.w / media.h, doc.crop[size], doc.focus, p.aim);
+      const cx = p.photo.x + p.photo.w / 2;
+      const cy = p.photo.y + p.photo.h / 2;
+      pen.drawImage(media.source, cx + (c.x - cx) * push, cy + (c.y - cy) * push, c.w * push, c.h * push);
+    } else {
+      pen.fillStyle = "#8a8a8a";
+      pen.globalAlpha = 0.35;
+      pen.fillRect(p.photo.x, p.photo.y, p.photo.w, p.photo.h);
+      pen.globalAlpha = 1;
+    }
+    pen.restore();
   }
-  if (p.fade) {
-    const { solid, clear } = p.fade;
+  for (const { solid, clear, color, strength = 1 } of p.fades) {
     const g = pen.createLinearGradient(0, clear, 0, solid);
     // Eased stops, so no hard edge shows where the fade begins.
-    for (const [at, a] of [[0, 0], [0.3, 0.16], [0.6, 0.62], [0.82, 0.93], [1, 1]]) g.addColorStop(at, withAlpha(doc.main, a));
+    for (const [at, a] of [[0, 0], [0.3, 0.16], [0.6, 0.62], [0.82, 0.93], [1, 1]]) g.addColorStop(at, withAlpha(color, a * strength));
     pen.fillStyle = g;
-    pen.fillRect(0, clear, 100, p.h - clear + 1);
+    const [y0, y1] = solid > clear ? [clear, p.h + 1] : [0, clear];
+    pen.fillRect(0, y0, 100, y1 - y0);
   }
+  fill(pen, p.over);
 
   const enter = (i: number, paint: () => void) => {
     if (time === undefined) return paint();
@@ -94,5 +107,16 @@ function words(pen: Pen, b: Box) {
   const x = b.pill || b.align === "center" ? b.x + b.w / 2 : b.align === "right" ? b.x + b.w : b.x;
   const line = b.px * b.lead;
   const start = b.pill ? b.y + (b.h - line) / 2 : b.y;
-  b.lines.forEach((l, i) => pen.fillText(l, x, start + line * i + line / 2 + b.px * 0.33));
+  const was = pen.globalAlpha;
+  if (b.alpha !== undefined) pen.globalAlpha = was * b.alpha;
+  b.lines.forEach((l, i) => {
+    const base = start + line * i + line / 2 + b.px * 0.33;
+    pen.fillText(l, x, base);
+    if (b.strike) {
+      const w = pen.measureText(l).width;
+      const from = b.align === "center" ? x - w / 2 : b.align === "right" ? x - w : x;
+      pen.fillRect(from, base - b.px * 0.3, w, Math.max(0.25, b.px * 0.07));
+    }
+  });
+  pen.globalAlpha = was;
 }

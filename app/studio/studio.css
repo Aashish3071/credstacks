@@ -223,6 +223,8 @@ input[type="color"]::-moz-color-swatch { border: 0; }
 .desk .pills button { background: var(--card); }
 .edit-bar > div { margin-left: auto; display: flex; gap: 6px; }
 .desk { background: #ebe5d9; display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 24px 20px 40px; }
+.desk .warnings { margin: 0; padding: 10px 14px; list-style: none; max-width: 420px; font-size: 14px; line-height: 1.4; color: #7a2a12; background: #fbeee6; border-radius: 8px; }
+.desk .warnings li + li { margin-top: 4px; }
 .artboard { position: relative; width: min(100%, 62vh); user-select: none; -webkit-user-select: none; }
 .artboard[data-size="9:16"] { width: min(100%, 42vh); }
 .artboard[data-size="4:5"] { width: min(100%, 56vh); }
