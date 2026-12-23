@@ -1,6 +1,7 @@
 // The studio's calls to our own server.
 import type { ProviderId } from "./providers";
-import type { Brief } from "./recipes";
+import type { Brief, Pack } from "./recipes";
+import type { Item } from "./store";
 
 export type Keys = Record<ProviderId, boolean>;
 
@@ -33,6 +34,14 @@ export const makeImage = async (provider: ProviderId, brief: Brief, photo: Blob 
 
 export const startVideo = async (provider: ProviderId, brief: Brief, photo: Blob): Promise<string> =>
   (await (await reach("/api/studio/video", { method: "POST", body: form(provider, brief, photo) })).json()).job;
+
+// Packs are made by the engine on our server, so they carry on after this page closes.
+export type Left = { on: boolean; image: number; clip: number };
+const ask = async (body: object): Promise<Item[]> =>
+  (await reach("/api/studio/packs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })).json();
+export const startPack = (pack: Pack, source: ProviderId | "ours") => ask({ ...pack, source });
+export const makeAgain = (id: string) => ask({ again: id });
+export const packNews = async (ids: string[]): Promise<{ items: Item[]; left: Left }> => (await reach(`/api/studio/packs?ids=${ids.join(",")}`)).json();
 
 const at = (provider: ProviderId, job: string) => `provider=${provider}&job=${encodeURIComponent(job)}`;
 export const videoState = async (provider: ProviderId, job: string): Promise<{ status: "working" | "ready" | "failed"; error?: string }> =>

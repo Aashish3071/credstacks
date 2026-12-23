@@ -56,6 +56,8 @@ input[type="color"]::-moz-color-swatch { border: 0; }
 @media (prefers-reduced-motion: no-preference) { .wait i { animation: along 1.8s linear infinite; } }
 @keyframes along { to { background-position: 0 0; } }
 .under { display: flex; align-items: start; gap: 8px; margin-top: 10px; }
+.grid .note { margin-top: 8px; font-size: 14px; }
+.grid .note .link { padding: 4px 0; }
 .under > div:first-child, .under > input { flex: 1; }
 .under b { display: block; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
 .under span { font-size: 14px; color: var(--soft); }

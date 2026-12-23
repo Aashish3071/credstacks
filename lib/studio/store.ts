@@ -16,6 +16,11 @@ export type Item = {
   job?: string;
   // The browser that is making it, so another device doesn't take over.
   maker?: string;
+  // Ads made by the engine on the server: which pack, and the photo it started from.
+  pack?: string;
+  from?: string;
+  // Something the person should look at before using the ad.
+  note?: string;
   doc: Doc;
   size: Size;
   created: number;

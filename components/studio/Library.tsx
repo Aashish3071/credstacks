@@ -109,7 +109,7 @@ function Card({ item, onDownload }: { item: Item; onDownload: () => void }) {
           <div className="wait" role="status">
             <i />
             <b>Making your {item.kind}</b>
-            <span>{item.kind === "video" ? "Usually 1 to 3 minutes. You can keep working." : "Usually under a minute. Keep this page open."}</span>
+            <span>{item.pack ? "Usually 1 to 4 minutes. You can keep working." : item.kind === "video" ? "Usually 1 to 3 minutes. You can keep working." : "Usually under a minute. Keep this page open."}</span>
           </div>
         ) : (
           <div className="wait">
@@ -140,13 +140,16 @@ function Card({ item, onDownload }: { item: Item; onDownload: () => void }) {
             <div role="menu">
               {status === "ready" && choice("Edit", () => go(`edit-${item.id}`))}
               {status === "ready" && choice("Download", onDownload)}
-              {choice("Rename", () => setNaming(true))}
+              {!(item.pack && status === "working") && choice("Rename", () => setNaming(true))}
               {status === "ready" && choice("Duplicate", copy)}
               {choice("Delete", () => remove(item))}
             </div>
           )}
         </div>
       </div>
+      {item.note && status === "ready" && (
+        <p className="note">{item.note} <button type="button" className="link" onClick={() => patch(item.id, { note: undefined })}>Looks fine</button></p>
+      )}
     </li>
   );
 }

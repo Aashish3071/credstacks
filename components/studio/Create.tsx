@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { fillLine, layouts, newDoc, sizes, type Size } from "@/lib/studio/doc";
-import { goals, langs, motions, scenes, type Brief, type GoalId, type Kind, type Lang, type MotionId, type SceneId } from "@/lib/studio/recipes";
+import { goals, langs, motions, PACK_IMAGES, scenes, type Brief, type GoalId, type Kind, type Lang, type MotionId, type SceneId } from "@/lib/studio/recipes";
 import { shrink } from "@/lib/studio/media";
 import type { ProviderId } from "@/lib/studio/providers";
 import { saveBlob } from "@/lib/studio/store";
@@ -18,9 +18,12 @@ export function usePhotos() {
 }
 
 export function Create() {
-  const { brand, setBrand, keys, add, say } = useStudio();
+  const { brand, setBrand, keys, add, addPack, left, say } = useStudio();
   const photos = usePhotos();
   const [kind, setKind] = useState<Kind>("image");
+  // Until they choose, people with an account get a pack.
+  const [single, setSingle] = useState(false);
+  const [clip, setClip] = useState(false);
   const [goalId, setGoal] = useState<GoalId>("intro");
   const [photo, setPhoto] = useState<string | null>(photos[0] ?? null);
   const [subject, setSubject] = useState("");
@@ -39,6 +42,9 @@ export function Create() {
 
   const goal = goals.find((g) => g.id === goalId)!;
   const connected = serviceIds.filter((id) => keys[id]);
+  const pack = !!left && !single;
+  // The allowance is used first, and the person's own key when it runs out.
+  const covered = !!left?.on && left.image >= PACK_IMAGES && (!clip || left.clip >= 1);
   const provider = wanted && keys[wanted] ? wanted : connected[0];
   const headline = own ?? fillLine(goal.lines[lang][line], subject, lang);
   const video = kind === "video";
@@ -60,6 +66,21 @@ export function Create() {
       setPhoto(id);
     } catch (err) {
       setProblem(err instanceof Error ? err.message : "That photo didn't open.");
+    }
+  }
+
+  async function makePack() {
+    if (!subject.trim()) return setProblem("Add the name of what you’re promoting.");
+    if (!photo) return setProblem("Add a photo above. Every ad in the pack starts from it.");
+    if (!covered && !provider) return go("keys");
+    setProblem("");
+    setBusy(true);
+    try {
+      await addPack({ goal: goalId, lang, subject, detail, photo, clip }, covered ? "ours" : provider!);
+      go("library");
+    } catch (err) {
+      setProblem(err instanceof Error ? err.message : "That didn't work. Please try again.");
+      setBusy(false);
     }
   }
 
@@ -109,9 +130,13 @@ export function Create() {
 
   return (
     <div className="two">
-      <form className="form" onSubmit={(e) => { e.preventDefault(); make(); }}>
+      <form className="form" onSubmit={(e) => { e.preventDefault(); pack ? makePack() : make(); }}>
         <h1>New ad</h1>
-        {pills("Ad type", [{ id: "image", label: "Image" }, { id: "video", label: "Video" }], kind, setKind)}
+        {pills<Kind | "pack">("Ad type", [...(left ? [{ id: "pack" as const, label: "Full pack" }] : []), { id: "image", label: "Image" }, { id: "video", label: "Video" }], pack ? "pack" : kind, (k) => {
+          setSingle(k !== "pack");
+          if (k !== "pack") setKind(k);
+        })}
+        {pack && <p className="lead">Three different image ads from one photo. We write the words and choose the settings. You can edit everything afterwards.</p>}
         {pills("Goal", goals, goalId, (g) => { setGoal(g); setOwn(null); })}
         <fieldset className="field">
           <legend>Photo</legend>
@@ -133,7 +158,8 @@ export function Create() {
           </label>
         </div>
         {pills("Language", langs, lang, (l) => { setLang(l); setOwn(null); })}
-        <fieldset className="field">
+        {pack && pills("Add a video clip?", [{ id: "no", label: "Images only" }, { id: "yes", label: "Add a clip" }], clip ? "yes" : "no", (v) => setClip(v === "yes"))}
+        {!pack && <fieldset className="field">
           <legend>Headline</legend>
           <details className="suggestions">
             <summary>Suggested headlines</summary>
@@ -144,8 +170,8 @@ export function Create() {
             </div>
           </details>
           <input aria-label="Headline" value={headline} maxLength={90} onChange={(e) => setOwn(e.target.value)} />
-        </fieldset>
-        {cards(
+        </fieldset>}
+        {!pack && cards(
           video ? "Movement" : "Picture",
           video
             ? [{ id: "own", label: "Move my photo", about: "Slow zoom, words slide in. Free." }, { id: "ai", label: "AI clip", about: "Films a new clip from your photo." }]
@@ -153,14 +179,21 @@ export function Create() {
           ai ? "ai" : "own",
           (v) => setAi(v === "ai"),
         )}
-        {ai && !video && cards("Setting", scenes, scene, setScene)}
-        {ai && video && cards("What happens", motions, motion, setMotion)}
-        {ai && connected.length > 1 && pills("Made with", connected.map((id) => ({ id, label: services[id].name })), provider!, setWanted)}
-        {!video && pills("Number of images", [1, 2, 3].map((n) => ({ id: n, label: String(n) })), count, setCount)}
+        {!pack && ai && !video && cards("Setting", scenes, scene, setScene)}
+        {!pack && ai && video && cards("What happens", motions, motion, setMotion)}
+        {(pack ? !covered : ai) && connected.length > 1 && pills("Made with", connected.map((id) => ({ id, label: services[id].name })), provider!, setWanted)}
+        {!pack && !video && pills("Number of images", [1, 2, 3].map((n) => ({ id: n, label: String(n) })), count, setCount)}
         <div className="finish">
           {problem && <p role="alert">{problem}</p>}
-          {ai && !provider ? (
+          {(pack ? !covered : ai) && !provider ? (
             <><p>AI pictures and clips need a key. You add it once.</p><a className="btn blue" href="#keys">Connect a key</a></>
+          ) : pack ? (
+            <>
+              <button className="btn blue" disabled={busy}>{busy ? "Starting…" : "Make my pack"}</button>
+              <p>{covered
+                ? `Uses ${PACK_IMAGES} images${clip ? " and 1 clip" : ""}. You have ${left!.image} images and ${left!.clip} ${left!.clip === 1 ? "clip" : "clips"} left.`
+                : `About ${services[provider!].image} a picture${clip ? ` and ${services[provider!].video} for the clip` : ""}, from your ${services[provider!].name} balance. A picture that needs a second try is charged twice.`}</p>
+            </>
           ) : (
             <>
               <button className="btn blue" disabled={busy}>{total > 1 ? `Make ${total} ads` : `Make ${video ? "video" : "image"}`}</button>
@@ -175,7 +208,8 @@ export function Create() {
           {sizes.map((s) => <button key={s.id} type="button" aria-pressed={size === s.id} onClick={() => setSize(s.id)}>{s.label}</button>)}
         </div>
         <div className="fit" data-size={size}><AdCanvas doc={build()} size={size} label="Preview of your ad" /></div>
-        {ai && <p>AI will replace the photo. The words stay as shown.</p>}
+        {pack && <p>This shows your brand and photo. The three ads will each look and read differently.</p>}
+        {!pack && ai && <p>AI will replace the photo. The words stay as shown.</p>}
       </aside>
     </div>
   );
