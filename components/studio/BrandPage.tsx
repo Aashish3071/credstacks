@@ -150,7 +150,7 @@ export function BrandPage() {
           </ul>
           <small>Products, your shop, your team or your work.</small>
         </div>
-        <a className="btn blue" href="#new">Make an ad</a>
+        <a className="btn main" href="#new">Make an ad</a>
         {!brand.name && !brand.photos.length && <SampleBusinesses title="Just looking? Fill this in with a made-up business" then="brand" />}
       </div>
       <aside className="show"><AdCanvas doc={preview} size="4:5" label="Preview of an ad in your brand" /></aside>

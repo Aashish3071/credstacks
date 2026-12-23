@@ -59,7 +59,7 @@ function Service({ id }: { id: ProviderId }) {
             <span>{s.name} key</span>
             <input name="key" type="password" autoComplete="off" spellCheck={false} required />
           </label>
-          <button className="btn blue" disabled={busy}>{busy ? "Checking…" : "Connect"}</button>
+          <button className="btn main" disabled={busy}>{busy ? "Checking…" : "Connect"}</button>
         </form>
       )}
       {problem && <p role="alert">{problem}</p>}

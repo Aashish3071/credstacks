@@ -1,40 +1,51 @@
+import type { CSSProperties, ReactNode } from "react";
 import { site } from "@/lib/site";
-import { EarlyAccessForm } from "./EarlyAccessForm";
+import { NavAccount } from "./NavAccount";
 
-// The stacked mark from the Credstacks logo, in the page's blue.
+// The stacked mark from the Credstacks logo.
 export function Mark() {
   return (
     <svg className="mark" viewBox="0 0 40 40" aria-hidden="true">
-      <rect x="12.5" y="1" width="27" height="11" rx="3.5" opacity=".35" />
-      <rect x="6.5" y="14.5" width="27" height="11" rx="3.5" opacity=".65" />
+      <rect x="12.5" y="1" width="27" height="11" rx="3.5" opacity=".4" />
+      <rect x="6.5" y="14.5" width="27" height="11" rx="3.5" opacity=".7" />
       <rect x=".5" y="28" width="27" height="11" rx="3.5" />
     </svg>
   );
 }
 
 const links = [
-  { href: "/#try", label: "Try it" },
   { href: "/how-it-works", label: "How it works" },
   { href: "/pricing", label: "Pricing" },
 ];
 
+// The page's ground. It takes the colour it is given, darkened so ivory text stays readable.
+export function Page({ color, children }: { color: string; children: ReactNode }) {
+  return <div className="page" style={{ "--amb": color } as CSSProperties}>{children}</div>;
+}
+
 export function Nav({ current }: { current?: string }) {
+  const list = links.map((l) => (
+    <a key={l.href} href={l.href} aria-current={l.href === current ? "page" : undefined}>{l.label}</a>
+  ));
   return (
-    <nav aria-label="Main">
+    <nav className="top band" aria-label="Main">
       <a className="brand" href="/"><Mark />{site.name}</a>
-      {links.map((l) => (
-        <a key={l.href} href={l.href} aria-current={l.href === current ? "page" : undefined}>{l.label}</a>
-      ))}
-      <a className="cta" href="#join">Get early access</a>
+      <div className="links">{list}</div>
+      <NavAccount />
+      <details className="menu">
+        <summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16" /></svg></summary>
+        <div>{list}</div>
+      </details>
     </nav>
   );
 }
 
-export function JoinBand() {
+export function StartBand() {
   return (
-    <section className="join-band band" id="join">
-      <h2>Be first to try it with your own business</h2>
-      <EarlyAccessForm id="email-end" />
+    <section className="start band">
+      <h2>Make your first ad today</h2>
+      <p>Free with your own photos. No card needed.</p>
+      <a className="btn main big" href="/signup">Create your account</a>
     </section>
   );
 }
@@ -42,9 +53,12 @@ export function JoinBand() {
 export function Footer() {
   return (
     <footer className="band">
-      <b><Mark />{site.name}</b>
       <p>The businesses shown are made up, and their photos are AI-generated.</p>
-      <p><a href={`mailto:${site.email}`}>{site.email}</a> <a href="/privacy">Privacy</a></p>
+      <div>
+        {links.map((l) => <a key={l.href} href={l.href}>{l.label}</a>)}
+        <a href="/privacy">Privacy</a>
+        <a href={`mailto:${site.email}`}>{site.email}</a>
+      </div>
     </footer>
   );
 }

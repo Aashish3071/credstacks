@@ -43,7 +43,7 @@ export function Download({ item, onClose }: { item: Item; onClose: () => void })
                   <span role={f && "error" in f ? "alert" : undefined}>{f && "error" in f ? f.error : s.use}</span>
                 </div>
                 {f && "blob" in f ? (
-                  <button type="button" className="btn blue" onClick={() => saveFile(f.blob, name(s.id))}>Save</button>
+                  <button type="button" className="btn main" onClick={() => saveFile(f.blob, name(s.id))}>Save</button>
                 ) : f && "at" in f ? (
                   <span className="pct" role="status">{item.kind === "video" ? `${Math.round(f.at * 100)}%` : "Making…"}</span>
                 ) : (

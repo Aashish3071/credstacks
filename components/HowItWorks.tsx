@@ -1,57 +1,47 @@
 import { businesses } from "@/lib/samples";
+import { goals } from "@/lib/studio/recipes";
 import { Ad } from "./Ad";
-import { Footer, JoinBand, Nav } from "./Chrome";
+import { Footer, Nav, Page, StartBand } from "./Chrome";
 
-const shop = businesses[0];
-const auto = businesses[1];
+const [shop, auto] = businesses;
 
 export function HowItWorks() {
   return (
-    <>
-      <header className="band page-top">
-        <Nav current="/how-it-works" />
-        <h1>From your website to finished ads</h1>
-        <p>You set up your business once. After that, every new ad starts with a choice, not a blank box.</p>
-      </header>
+    <Page color={shop.color}>
+      <Nav current="/how-it-works" />
       <main>
+        <header className="intro band">
+          <h1>From one photo to finished ads</h1>
+          <p>You set up your business once. After that, every new ad starts with a choice, not a blank box.</p>
+        </header>
         <ol className="walk band">
           <li>
             <div>
-              <h2>1. Add your business</h2>
-              <p>Paste your website link. We draft your name, logo, colours, fonts and tone of voice, and you correct anything we got wrong.</p>
-              <p>No website? Upload your logo and photos, and pick your colours by hand.</p>
+              <h2>Add your business</h2>
+              <p>Type your business name, then add your logo and a few photos. We take your main colour from the logo, and you can change it.</p>
+              <p>No logo? Your ads show your business name instead.</p>
             </div>
-            <div className="stage">
-              <img src={shop.photo} alt="" width={572} height={676} />
-              <dl>
-                <div><dt>Name</dt><dd className="serif">Maru Leather</dd></div>
-                <div><dt>Colours</dt><dd className="sw"><i style={{ background: "#4a2412" }} /><i style={{ background: "#b0622a" }} /><i style={{ background: "#fff3e4" }} /></dd></div>
-                <div><dt>Tone</dt><dd>Warm, unhurried</dd></div>
-              </dl>
+            <div className="shot kit wide">
+              <img src={shop.photo} alt={shop.alt} width={572} height={676} />
+              <div>
+                <b className="serif">{shop.name}</b>
+                <div><i style={{ background: "#4a2412" }} /><i style={{ background: "#b0622a" }} /><i style={{ background: "#fff3e4" }} /></div>
+              </div>
             </div>
           </li>
           <li>
             <div>
-              <h2>2. Choose what to promote</h2>
-              <p>The choices fit your kind of business. Each one already knows its layout, its length and the way it should be worded.</p>
-              <p>You add the facts, such as the price, the offer and the dates.</p>
+              <h2>Choose what to promote</h2>
+              <p>Pick a goal, such as a launch, a sale or a booking. We suggest headlines for it in English, Hinglish or Hindi.</p>
+              <p>You add the facts, such as the price or the offer.</p>
             </div>
-            <table className="goals">
-              <tbody>
-                {businesses.map((b) => (
-                  <tr key={b.id}>
-                    <th scope="row">{b.type}</th>
-                    <td>{b.goals.map((g) => g.label).join(", ")}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <ol className="goals still">{goals.map((g, i) => <li key={g.id} className={i ? undefined : "on"}>{g.label}</li>)}</ol>
           </li>
           <li>
             <div>
-              <h2>3. Get the whole set</h2>
-              <p>Each ad comes in the sizes for stories, feed posts and square placements, in English, Hinglish or Hindi.</p>
-              <p>Videos are made the same way. An intro video uses your photos. A demo uses a clip you record on your phone, which we cut and caption.</p>
+              <h2>Get the whole set</h2>
+              <p>Each ad comes in the sizes for stories, feed posts and square placements.</p>
+              <p>Want a video? Your photo moves gently while the words slide in. Or let AI film a short clip from your photo.</p>
             </div>
             <div className="set">
               <figure><Ad business={auto} goal={0} size="9:16" /><figcaption>Story, English</figcaption></figure>
@@ -61,19 +51,19 @@ export function HowItWorks() {
           </li>
           <li>
             <div>
-              <h2>4. Check, edit and download</h2>
-              <p>Nothing is final until you say so. Click any part of an ad to change it, then download it and post it wherever you advertise.</p>
+              <h2>Edit and download</h2>
+              <p>Click any part of an ad to change it. Then download it and post it wherever you advertise.</p>
             </div>
-            <ul className="checks">
-              <li><b>Words</b>Click the text and type over it.</li>
-              <li><b>Photo</b>Click it to replace, zoom or move it.</li>
-              <li><b>Colours</b>Switch between your brand colours.</li>
-              <li><b>Layout</b>Drag things where you want them.</li>
-            </ul>
+            <dl className="checks">
+              <div><dt>Words</dt><dd>Click the text and type over it.</dd></div>
+              <div><dt>Photo</dt><dd>Click it to replace, zoom or move it.</dd></div>
+              <div><dt>Colours</dt><dd>Use your brand colours or pick others.</dd></div>
+              <div><dt>Layout</dt><dd>Drag things where you want them.</dd></div>
+            </dl>
           </li>
         </ol>
 
-        <section className="split band">
+        <section className="split band dark">
           <h2>What comes from you, and what AI makes</h2>
           <div>
             <div>
@@ -86,31 +76,19 @@ export function HowItWorks() {
               </ul>
             </div>
             <div>
-              <h3>Made with AI</h3>
+              <h3>Made with AI, if you want it</h3>
               <ul>
-                <li>Backgrounds and scenes around your photo</li>
-                <li>Movement in videos</li>
-                <li>A first draft of the words</li>
-                <li>The voiceover</li>
+                <li>New settings around your product</li>
+                <li>Short video clips from your photo</li>
+                <li>Headlines for a full pack of ads</li>
               </ul>
             </div>
           </div>
-          <p>Your logo, price and text are placed on the ad exactly as you gave them, not drawn by AI. Realistic AI scenes will carry an AI label.</p>
+          <p>Your logo, price and words are placed on the ad as you gave them, not drawn by AI. AI pictures and clips need your own key from an AI service, which you add once in the studio.</p>
         </section>
-
-        <section className="ready band">
-          <h2>What to have ready</h2>
-          <ul>
-            <li>Your website link, or your logo if you don't have a site</li>
-            <li>A few clear photos, taken in good light</li>
-            <li>The price or offer you want to show</li>
-            <li>For a demo video, a short phone clip</li>
-          </ul>
-        </section>
-
-        <JoinBand />
+        <StartBand />
       </main>
       <Footer />
-    </>
+    </Page>
   );
 }

@@ -17,14 +17,15 @@ export function usePhotos() {
   return [...new Set([...brand.photos, ...made])];
 }
 
-export function Create() {
+// `start` is the goal picked in the library, if there was one.
+export function Create({ start }: { start?: string }) {
   const { brand, setBrand, keys, add, addPack, left, say } = useStudio();
   const photos = usePhotos();
   const [kind, setKind] = useState<Kind>("image");
   // Until they choose, people with an account get a pack.
   const [single, setSingle] = useState(false);
   const [clip, setClip] = useState(false);
-  const [goalId, setGoal] = useState<GoalId>("intro");
+  const [goalId, setGoal] = useState<GoalId>(goals.find((g) => g.id === start)?.id ?? "intro");
   const [photo, setPhoto] = useState<string | null>(photos[0] ?? null);
   const [subject, setSubject] = useState("");
   const [detail, setDetail] = useState("");
@@ -183,17 +184,17 @@ export function Create() {
         <div className="finish">
           {problem && <p role="alert">{problem}</p>}
           {(pack ? !covered : ai) && !provider ? (
-            <><p>AI pictures and clips need a key. You add it once.</p><a className="btn blue" href="#keys">Connect a key</a></>
+            <><p>AI pictures and clips need a key. You add it once.</p><a className="btn main" href="#keys">Connect a key</a></>
           ) : pack ? (
             <>
-              <button className="btn blue" disabled={busy}>{busy ? "Starting…" : "Make my pack"}</button>
+              <button className="btn main" disabled={busy}>{busy ? "Starting…" : "Make my pack"}</button>
               <p>{covered
                 ? `Uses ${PACK_IMAGES} images${clip ? " and 1 clip" : ""}. You have ${left!.image} images and ${left!.clip} ${left!.clip === 1 ? "clip" : "clips"} left.`
                 : `About ${services[provider!].image} a picture${clip ? ` and ${services[provider!].video} for the clip` : ""}, from your ${services[provider!].name} balance. A picture that needs a second try is charged twice.`}</p>
             </>
           ) : (
             <>
-              <button className="btn blue" disabled={busy}>{total > 1 ? `Make ${total} ads` : `Make ${video ? "video" : "image"}`}</button>
+              <button className="btn main" disabled={busy}>{total > 1 ? `Make ${total} ads` : `Make ${video ? "video" : "image"}`}</button>
               <p>{ai ? `About ${price}${total > 1 ? " each" : ""} from your ${services[provider!].name} balance.` : "Free. All three sizes are included."}</p>
             </>
           )}
