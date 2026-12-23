@@ -78,7 +78,12 @@ h3 { font-size: 18px; font-weight: 600; font-stretch: 108%; line-height: 1.25; }
 .selects select { display:block; width:100%; padding:7px; margin-top:4px; }
 .segments { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-top:12px; }
 .segments button[aria-pressed=true] { background:#f5f3ef; color:#171719; }
-.lab .more { display:inline-block; margin-top:24px; font-size:14px; }
+.demo-actions { display:flex; gap:16px; align-items:center; margin-top:20px; flex-wrap:wrap; font-size:14px; }
+.demo-actions button { padding:8px 12px; border-radius:6px; background:white; border:none; color:#191a1c; cursor:pointer; }
+.proof .moving img { animation:push 6s ease-out both; }
+.proof .moving .msg > * { animation:up .6s ease-out both; }
+.proof .moving .msg > :nth-child(2) { animation-delay:.15s; }
+.proof .moving .msg > :nth-child(3) { animation-delay:.3s; }
 .lab :focus-visible { outline-color:white; }
 .proof,.studio .show,.studio .desk { background:radial-gradient(#3e4044 .8px,transparent 1px) center/14px 14px,#202124; }
 .proof { display:grid; place-items:center; height:378px; border-radius:6px; }

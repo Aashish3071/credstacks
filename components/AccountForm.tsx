@@ -1,10 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { enter, type Person } from "@/lib/studio/account";
 import { rememberSignedIn } from "./NavAccount";
 
-export function AccountForm({ isNew = false, onEnter = () => location.assign("/studio") }: { isNew?: boolean; onEnter?: (p: Person) => void }) {
+export function AccountForm({ isNew = false, onEnter }: { isNew?: boolean; onEnter?: (p: Person) => void }) {
+  const [intent, setIntent] = useState("");
+  useEffect(() => {
+    const route = location.hash;
+    if (["#brief", "#new", "#new-video", "#new-image", "#brand", "#keys"].includes(route)) setIntent(route);
+  }, []);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   return (
@@ -19,7 +24,8 @@ export function AccountForm({ isNew = false, onEnter = () => location.assign("/s
         try {
           const person = await enter(String(form.get("email")).trim(), String(form.get("password")), isNew);
           rememberSignedIn(true);
-          onEnter(person);
+          if (onEnter) onEnter(person);
+          else location.assign("/studio" + intent);
         } catch (err) {
           setProblem(err instanceof Error ? err.message : "That didn’t work. Please try again.");
           setBusy(false);
@@ -34,7 +40,7 @@ export function AccountForm({ isNew = false, onEnter = () => location.assign("/s
         {problem && <p role="alert">{problem}</p>}
         <button className="btn main big" disabled={busy}>{busy ? "One moment…" : isNew ? "Create account" : "Log in"}</button>
       </form>
-      <p>{isNew ? "Already have an account?" : "New to Credstacks?"} <a className="more" href={isNew ? "/login" : "/signup"}>{isNew ? "Log in" : "Create an account"}</a></p>
+      <p>{isNew ? "Already have an account?" : "New to Credstacks?"} <a className="more" href={(isNew ? "/login" : "/signup") + intent}>{isNew ? "Log in" : "Create an account"}</a></p>
       {isNew && <p className="fine">Read <a className="more" href="/privacy">what we keep and why</a>.</p>}
     </div>
   );

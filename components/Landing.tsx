@@ -18,6 +18,7 @@ export function Landing() {
   const [goal, setGoal] = useState(0);
   const [lang, setLang] = useState<Lang>("en");
   const [size, setSize] = useState<Size>("4:5");
+  const [motion, setMotion] = useState(false);
   const b = businesses[index];
   return <Page color="#faf9f6">
     <Nav />
@@ -50,9 +51,10 @@ export function Landing() {
           </div>
           <div className="segments" role="group" aria-label="Language">{langs.map(l=><button type="button" key={l.id} aria-pressed={lang===l.id} onClick={()=>setLang(l.id)}>{l.label}</button>)}</div>
           <div className="segments" role="group" aria-label="Placement">{formats.map(([id,label])=><button type="button" key={id} aria-pressed={size===id} onClick={()=>setSize(id)}>{label} {id}</button>)}</div>
-          <a className="more" href="/studio#new-image">Use your own photo →</a>
+          <div className="demo-actions"><button type="button" aria-pressed={motion} onClick={() => setMotion(!motion)}>{motion ? "Show still" : "Preview motion"}</button>
+            <a className="more" href={motion ? "/studio#new-video" : "/studio#new-image"}>Use your own photo →</a></div>
         </div>
-        <div className="proof"><Ad key={b.id+goal+lang+size} business={b} goal={goal} lang={lang} size={size} moving={size==="9:16"}/></div>
+        <div className="proof"><Ad key={b.id+goal+lang+size} business={b} goal={goal} lang={lang} size={size} moving={motion}/></div>
       </section>
       <Questions items={questions} />
     </main>
