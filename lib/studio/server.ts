@@ -35,7 +35,7 @@ export function backend() {
 export async function whoIs(req: Request) {
   const { pool, auth } = backend();
   const session = await auth.api.getSession({ headers: req.headers });
-  if (!session) throw new Shown("You’ve been signed out. Reload the page and sign in again.", 401);
+  if (!session) throw new Shown("You’ve been logged out. Reload the page and log in again.", 401);
   return { pool, user: session.user.id };
 }
 

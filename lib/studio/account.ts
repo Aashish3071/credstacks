@@ -17,7 +17,7 @@ export async function enter(email: string, password: string, isNew: boolean): Pr
   const { ok, status, data } = await call(isNew ? "sign-up/email" : "sign-in/email", { email, password, ...(isNew && { name: email.split("@")[0] }) });
   if (ok) return { id: data.user.id, email: data.user.email };
   if (status === 429) throw new Error("Too many tries. Wait a minute, then try again.");
-  if (isNew && String(data?.code).startsWith("USER_ALREADY_EXISTS")) throw new Error("There’s already an account with this email. Sign in instead.");
+  if (isNew && String(data?.code).startsWith("USER_ALREADY_EXISTS")) throw new Error("There’s already an account with this email. Log in instead.");
   if (!isNew && status === 401) throw new Error("That email and password don’t match.");
   if (status === 400 && data?.code === "INVALID_EMAIL") throw new Error("Please check the email address.");
   throw new Error("That didn’t work. Please try again.");
