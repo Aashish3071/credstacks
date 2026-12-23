@@ -24,7 +24,7 @@ export function NavAccount() {
   return (
     <>
       <a href="/login">Log in</a>
-      <a className="btn main" href="/signup">Sign up</a>
+      <a className="btn main" href="/signup">Get started</a>
     </>
   );
 }

@@ -201,7 +201,7 @@ export function HeroPhone({ paused, shown, onShow }: { paused: boolean; shown: n
         }
         at = n;
         dress(set);
-        clock = userPaused ? 6 : 0;
+        clock = userPaused ? 5 : 0;
         sync();
       }
       const all = new T.Group();
@@ -215,7 +215,7 @@ export function HeroPhone({ paused, shown, onShow }: { paused: boolean; shown: n
         return n * n * n * (n * (n * 6 - 15) + 10);
       };
       const between = (t: number, a: number, b: number) => ease((t - a) / (b - a));
-      let clock = 0;
+      let clock = 5;
       let last = 0;
       let frame = 0;
       let visible = true;
@@ -304,7 +304,7 @@ export function HeroPhone({ paused, shown, onShow }: { paused: boolean; shown: n
       sync();
       control.current.show(start.current.shown);
       setState("on");
-    })().catch(() => !cancelled && setState("flat")); // No 3D in this browser: the finished story ad is shown flat.
+    })().catch(() => !cancelled && setState("flat"));
 
     return () => {
       cancelled = true;
@@ -312,10 +312,20 @@ export function HeroPhone({ paused, shown, onShow }: { paused: boolean; shown: n
     };
   }, []);
 
+  useEffect(() => {
+    if (state !== "flat" || paused || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = window.setInterval(() => onShow((shown + 1) % samples.length), LOOP * 1000);
+    return () => window.clearInterval(timer);
+  }, [state, paused, shown, onShow]);
+
   return (
     <div className="stage" data-state={state} role="img" aria-label={`A phone shows a photo from ${samples[shown].name}, a sample ${samples[shown].type.toLowerCase()}. The photo turns into a finished story ad, and a feed ad and a square ad slide out beside it.`}>
       <div ref={holder} />
-      {state !== "on" && <img src={`/home/${samples[shown].id}/story.jpg`} alt="" width={810} height={1440} />}
+      {state !== "on" && <div className="mock-device">
+        <img src={`/home/${samples[shown].id}/feed.jpg`} alt="" />
+        <span><img src={`/home/${samples[shown].id}/story.jpg`} alt="" /></span>
+        <img src={`/home/${samples[shown].id}/square.jpg`} alt="" />
+      </div>}
     </div>
   );
 }
