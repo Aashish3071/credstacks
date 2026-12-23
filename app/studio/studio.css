@@ -210,6 +210,7 @@ input[type="color"]::-moz-color-swatch { border: 0; }
 .left { display: flex; gap: 40px; }
 .left dt { color: var(--soft); }
 .left dd { font-size: 34px; font-weight: 600; font-stretch: 112%; }
+.narrow > section > :is(.btn, .erase) { margin-top: 14px; }
 .narrow { max-width: 680px; }
 .erase { display: grid; gap: 14px; max-width: 420px; }
 .erase [role="alert"] { color: var(--bad); font-weight: 600; }
