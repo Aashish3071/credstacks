@@ -28,3 +28,14 @@ export function NavAccount() {
     </>
   );
 }
+
+export function MobileMenu({ children }: { children: React.ReactNode }) {
+  return (
+    <details className="menu" onClick={event => {
+      if (event.target instanceof Element && event.target.closest("a")) event.currentTarget.open = false;
+    }}>
+      <summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16" /></svg></summary>
+      <nav aria-label="Main">{children}</nav>
+    </details>
+  );
+}

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { site } from "@/lib/site";
-import { NavAccount } from "./NavAccount";
+import { MobileMenu, NavAccount } from "./NavAccount";
 
 // The stacked mark from the Credstacks logo.
 export function Mark() {
@@ -14,6 +14,7 @@ export function Mark() {
 }
 
 const links = [
+  { href: "/#examples", label: "Examples" },
   { href: "/#how", label: "How it works" },
   { href: "/pricing", label: "Pricing" },
 ];
@@ -29,15 +30,12 @@ export function Page({ current, children }: { current?: string; children: ReactN
         <a className="brand" href="/"><Mark />{site.name}</a>
         <nav className="links" aria-label="Main">{list}</nav>
         <NavAccount />
-        <details className="menu">
-          <summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16" /></svg></summary>
-          <nav aria-label="Main">{list}</nav>
-        </details>
+        <MobileMenu>{list}</MobileMenu>
       </header>
       {children}
       <footer>
         <div className="in">
-          <p>The businesses shown are samples. Their photos are AI-made, and their ads were designed to show the finished look.</p>
+          <p>The examples use fictional brands and AI-generated photos.</p>
           <div>
             {links.map((l) => <a key={l.href} href={l.href}>{l.label}</a>)}
             <a href="/privacy">Privacy</a>
