@@ -378,7 +378,7 @@ async function makeClip(pool: Pool, who: Who, job: Job & { was: string }) {
     return void (await later(pool, job, "waiting", 20, { began: Date.now() }));
   }
   const [service] = servicesFor(job);
-  if (!service) throw new Shown("Connect an AI key first.", 401);
+  if (!service) throw notAvailable();
   const [id, key] = service;
   const state = await providers[id].videoState(key, job.outside_id);
   if (state.status === "failed") return end(pool, job, state.error, true);
