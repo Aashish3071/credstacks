@@ -1,7 +1,6 @@
 "use client";
 
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type DragEvent } from "react";
-import { businesses } from "@/lib/samples";
 import { fillLine, newDoc, readFacts } from "@/lib/studio/doc";
 import { chooseLayouts } from "@/lib/studio/choose";
 import { lookAt, type Look } from "@/lib/studio/look";
@@ -10,7 +9,6 @@ import { pictureOf, shrink } from "@/lib/studio/media";
 import { saveBlob } from "@/lib/studio/store";
 import type { Concept } from "@/lib/studio/story";
 import * as api from "@/lib/studio/api";
-import { Ad } from "@/components/Ad";
 import { AdCanvas } from "./AdCanvas";
 import { BlobImg } from "./BrandPage";
 import { Chip, Options, type Option } from "./Chip";
@@ -43,8 +41,10 @@ export type Draft = {
 };
 const blank: Draft = { subject: "", detail: "", goal: null, format: null, scene: "own", motion: "own", clip: false, lang: "en", line: 0, own: null, count: "1" };
 
-// Until there is a photo to show, each idea is illustrated by a made-up business: which one, and which of its ads.
-const examples: Record<GoalId, [number, number]> = { intro: [0, 0], offer: [3, 1], new: [1, 1], festive: [2, 2], visit: [4, 0] };
+const examples: Record<GoalId, string> = {
+  intro: "/limo.webp", offer: "/art2.webp", new: "/art0.webp",
+  festive: "/home/bag/photo.jpg", visit: "/art1.webp",
+};
 
 export function Create() {
   const { brand, setBrand, items, add, addPack, left, say, draft } = useStudio();
@@ -228,7 +228,7 @@ export function Create() {
 
   return (
     <div className="make">
-      <h1 id="ask">{editing ? "Edit an ad" : "Create an ad"}</h1>
+      <h1 id="ask">{editing ? "Choose an ad to edit" : "What are we making?"}</h1>
       <div className="switch" role="group" aria-label="Create or edit">
         <button type="button" aria-pressed={!editing} onClick={() => setEditing(false)}>Create</button>
         <button type="button" aria-pressed={editing} onClick={() => setEditing(true)}>Edit</button>
@@ -262,7 +262,7 @@ export function Create() {
             onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={drop}>
             {d.goal && (
               <div className="picked">
-                <p>Idea: <b>{goal.label}</b></p>
+                <img width={32} height={42} src={examples[goal.id]} alt="" /><b>{goal.label}</b>
                 <button type="button" className="icon" aria-label={`Remove idea: ${goal.label}`} onClick={() => { set({ goal: null, line: 0, own: null }); words.current?.focus(); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17" /></svg></button>
               </div>
             )}
@@ -284,10 +284,10 @@ export function Create() {
               ) : photos.length ? (
                 <button type="button" className="well add" onClick={() => set({ photo: undefined })}>Use a photo</button>
               ) : (
-                <label className="well add">Add photo<input type="file" accept="image/*" onChange={(e) => { takePhoto(e.target.files?.[0]); e.target.value = ""; }} /></label>
+                <label className="well add"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16" /></svg>Add photo<input type="file" accept="image/*" onChange={(e) => { takePhoto(e.target.files?.[0]); e.target.value = ""; }} /></label>
               )}
               <div className="lines">
-                <input ref={words} className="subject" aria-label="Product or service" aria-describedby={problem ? "problem" : undefined} value={d.subject} maxLength={60} placeholder="Tan leather handbag" onChange={(e) => set({ subject: e.target.value })} />
+                <input ref={words} className="subject" aria-label="Product or service" aria-describedby={problem ? "problem" : undefined} value={d.subject} maxLength={60} placeholder="What do you sell?" onChange={(e) => set({ subject: e.target.value })} />
                 <label><span>{goal.detail}</span><input value={d.detail} maxLength={40} placeholder="Optional" onChange={(e) => set({ detail: e.target.value })} /></label>
               </div>
             </div>
@@ -332,8 +332,8 @@ export function Create() {
                 : paid && !left!.on ? "AI pictures and clips aren’t available right now. Ads from your own photo still work."
                 : story ? `Planning is free. Each shot uses 1 AI clip, so a video uses 3 to 5. You have ${count(left!.clip, "clip")} left.`
                 : paid ? `Uses ${[need.image && count(need.image, "AI image"), need.clip && count(need.clip, "AI clip")].filter(Boolean).join(" and ")}. ${afford ? "You have" : "You don’t have enough left. You have"} ${count(left!.image, "image")} and ${count(left!.clip, "clip")} left.`
-                : "Free. You can change everything afterwards, and every size is included."}
-              {!brand.name && <> <a href="#brand">Add your logo and colours</a> to make ads look like yours.</>}
+                : "Free with your own photo."}
+              {!brand.name && <> <a href="#brand">Add brand colours and logo</a></>}
             </p>
           </div>
 
@@ -360,10 +360,12 @@ export function Create() {
           )}
 
           <section className="gallery" aria-labelledby="ideas">
-            <h2 id="ideas">Start from an idea</h2>
+            <div className="ideas-title">
+              <h2 id="ideas">Creative ideas</h2>
+              <button type="button" className="link" onClick={() => open("New design", photo, "Your headline")}>Start blank</button>
+            </div>
             <ul className="ideas">
               {goals.map((g, i) => {
-                const [b, n] = examples[g.id];
                 return (
                   <li key={g.id}>
                     <button type="button" className="idea" aria-pressed={d.goal === g.id} onClick={() => {
@@ -371,28 +373,23 @@ export function Create() {
                       scrollTo({ top: 0 });
                       words.current?.focus({ preventScroll: true });
                     }}>
-                      <span className="face" aria-hidden="true">{photo ? <AdCanvas doc={previews[i]} size="4:5" label="" /> : <Ad business={businesses[b]} goal={n} size="4:5" />}</span>
+                      <span className="face" aria-hidden="true">{photo ? <AdCanvas doc={previews[i]} size="4:5" label="" /> : <img src={examples[g.id]} alt="" />}</span>
                       <b>{g.label}</b>
                     </button>
                   </li>
                 );
               })}
               <li>
-                <button type="button" className="idea" aria-pressed={story || (video && d.motion !== "own")} onClick={() => {
-                  set(left ? { format: "story" } : { format: "video", motion: d.motion === "own" ? motions[0].id : d.motion });
+                <button type="button" className="idea" aria-pressed={story || video} onClick={() => {
+                  set(left?.on ? { format: "story" } : { format: "video", motion: "own" });
                   scrollTo({ top: 0 });
                   words.current?.focus({ preventScroll: true });
                 }}>
-                  <span className="face play" aria-hidden="true">{photo ? <AdCanvas doc={previews[0]} size="4:5" label="" /> : <Ad business={businesses[3]} goal={0} size="4:5" />}</span>
+                  <span className="face play" aria-hidden="true">{photo ? <AdCanvas doc={previews[0]} size="4:5" label="" /> : <img src="/pair1.webp" alt="" />}</span>
                   <b>Product video</b>
                 </button>
               </li>
-              <li>
-                <button type="button" className="idea add-idea" onClick={() => open("New design", photo, "Your headline")}>
-                  <span className="face"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></span>
-                  <b>Start blank</b>
-                </button>
-              </li>
+
             </ul>
           </section>
         </>

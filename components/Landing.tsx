@@ -123,7 +123,7 @@ export function Landing() {
           <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8l10-5 10 5-10 5z M2 12l10 5 10-5 M2 16l10 5 10-5" /></svg><h3>Choose a goal</h3><p>Introduce a product, announce an offer or invite bookings.</p></li>
           <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4H3v17h17V11 M8 16l1-4 10-10 3 3-10 10z" /></svg><h3>Check the details</h3><p>Confirm the price, dates and call to action before you export.</p></li>
         </ol>
-        <a href="/guides" className="more">Read the creative guides</a>
+        <a href="/how-it-works" className="more">See the full walkthrough</a>
       </section>
       <section className="plans-home">
         <h2>Start creating for free.</h2>

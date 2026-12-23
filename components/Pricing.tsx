@@ -1,67 +1,31 @@
 import { packs } from "@/lib/site";
 import { Page, Questions } from "./Chrome";
 
-const rows: [string, string, string][] = [
-  ["Image ads", "20", "40 every month"],
-  ["Short videos", "2", "8 every month"],
-  ["Videos with AI footage", "None", "2 of the 8"],
-];
-
-const faqs = [
-  { q: "Does each size count as an ad?", a: "No. One ad comes in story, feed and square sizes and counts once." },
-  { q: "Will edits use up a pack?", a: "No. Changing the words, colours or photo of an ad is free, because nothing new is made." },
-  { q: "When can I buy a pack?", a: "We don’t have a date yet. Packs will be paid in rupees through Razorpay, with GST included." },
+const plans = [
+  { name: "Free", price: "₹0", per: "no card needed", audience: "For making ads with your own photos.", features: ["Unlimited photo ads", "Videos with a slow zoom", "Custom headlines and brand colours"] },
+  { ...packs[0], audience: "For a launch or a seasonal offer.", features: ["20 image ads", "2 short videos from photos", "One payment, no renewal"] },
+  { ...packs[1], audience: "For regular campaigns and new stock.", features: ["40 image ads per month", "8 short videos per month", "AI footage in 2 of the 8 videos"] },
 ];
 
 export function Pricing() {
-  return (
-    <Page current="/pricing">
-      <main>
-        <header className="intro in">
-          <span className="eyeline">Pricing</span>
-          <h1>Make ads free with your photos</h1>
-          <p>Use your own photo for a static ad or add a gentle zoom for video. Edit the headline and download different sizes at no cost. AI scenes and generated clips use your account allowance.</p>
-          <a className="btn main" href="/signup">Create your account</a>
-        </header>
-
-        <section className="band" aria-labelledby="packs">
-          <div className="in compare">
-            <h2 id="packs">Planned packs</h2>
-            <p className="sub">Not on sale yet. Prices include GST and may change before we open.</p>
-            <div className="scroll">
-              <table>
-                <thead>
-                  <tr>
-                    <td />
-                    {packs.map((p) => (
-                      <th key={p.name} scope="col">
-                        {p.name}
-                        <span className="price"><strong>{p.price}</strong> {p.per}</span>
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map(([label, starter, monthly]) => (
-                    <tr key={label}>
-                      <th scope="row">{label}</th>
-                      <td>{starter}</td>
-                      <td>{monthly}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-        <section className="in prose choices">
-          <h2>Which pack would fit my campaign?</h2>
-          <p>For a single product launch, the planned Starter pack would cover 20 image ads and two short videos. If you refresh offers every week, the Monthly pack would allow ten images and two videos per week over four weeks. Two of those eight videos could use AI footage.</p>
-          <p>Need help choosing a format? <a className="more" href="/guides/photo-to-video-ad">Compare a photo zoom with an AI clip</a>.</p>
-        </section>
-        <Questions items={faqs} />
-      </main>
-    </Page>
-  );
+  return <Page current="/pricing">
+    <main className="rates in">
+      <header><h1>Pricing</h1><p>Start free with your photos. AI packs are coming soon.</p></header>
+      <div className="rate-grid">
+        {plans.map((plan, i) => <section key={plan.name} className="rate">
+          <div><h2>{plan.name}</h2><span>{i ? "Coming soon" : "Available now"}</span></div>
+          <p>{plan.audience}</p>
+          <div className="amount"><strong>{plan.price}</strong> {plan.per}</div>
+          <ul>{plan.features.map(feature => <li key={feature}>{feature}</li>)}</ul>
+          {!i && <a href="/studio" className="btn main">Create an ad</a>}
+        </section>)}
+      </div>
+      <p className="rate-note">All plans include Story, feed and square exports. Planned prices include GST and may change before launch.</p>
+      <Questions items={[
+        { q:"Does each size count as an ad?", a:"One design counts once, even when you download it in all three sizes." },
+        { q:"Do edits use my allowance?", a:"Changing the wording, colours or crop is free. Generating a new AI scene or clip uses your account allowance." },
+        { q:"Where can I check my AI balance?", a:"Open Plan in the Studio to see the images and clips left in your account." },
+      ]} />
+    </main>
+  </Page>;
 }

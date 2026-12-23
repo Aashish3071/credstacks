@@ -331,9 +331,10 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
       <div className="studio" data-page={page}>
         <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); main.current?.focus(); }}>Skip to the page</a>
         <header className="bar">
-          <a className="logo" href="#studio"><Mark />Credstacks</a>
+          <a className="logo" href="/"><Mark />Credstacks</a>
           <nav aria-label="Studio">
-            {tab("studio", "Studio", "M12 4v16M4 12h16")}
+            <a className="back-home" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 3l9 7v11h-6v-7H9v7H3z" /></svg><span>Home</span></a>
+            {tab("studio", "Studio", "M6 16H3V3h13v3M8 8h13v13H8z")}
             {tab("library", "My ads", "M4 4h7v9H4zM13.5 4H20v5h-6.5zM13.5 11.5H20V20h-6.5zM4 15.5h7V20H4z")}
             {tab("brand", "Brand", "M12 3a9 9 0 1 0 0 18c2 0 1-3 3-3h3a3 3 0 0 0 3-3c0-7-4-12-9-12zM8 10h.01M12 7.5h.01M16 10h.01")}
             {tab("plan", "Plan", "M3 6h18v12H3zM3 10h18M7 14.5h4")}
