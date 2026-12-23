@@ -5,7 +5,11 @@ import { get, put } from "@vercel/blob";
 import type { Pool, PoolClient } from "pg";
 import sharp from "sharp";
 import { site } from "@/lib/site";
-import { layouts, newDoc, type Doc } from "./doc";
+import { newDoc, readFacts, type Doc, type Layout } from "./doc";
+import { chooseLayouts } from "./choose";
+import { clipFrames } from "./frames";
+import { keyPrompt, planConcepts, shotPrompt, type Concept } from "./story";
+import { readLook, type Look } from "./look";
 import { findFault, fixes, planPack, warnings, type Fault, type Idea, type Think } from "./planner";
 import { notAvailable, ourKeys, providers, Shown, type Photo, type ProviderId } from "./providers";
 import { clean, goals, PACK_IMAGES, writePrompt, type Pack } from "./recipes";
@@ -13,7 +17,8 @@ import { backend, filePath } from "./server";
 import type { Brand, Item } from "./store";
 
 type Kind = "image" | "clip";
-type Input = { pack: Pack; idea?: Idea; fix?: Fault; misses?: number; began?: number };
+// shot and key belong to a product video: which of its shots this job makes, and that shot's first frame once made.
+type Input = { pack: Pack; idea?: Idea; fix?: Fault; misses?: number; began?: number; shot?: number; key?: string };
 type Job = {
   id: string;
   user_id: string;
@@ -103,6 +108,7 @@ export async function startPack(who: Who, pack: Pack, request: string | null): P
     if (open.rows[0].n >= MOST_OPEN) throw new Shown("You already have several packs being made. Wait for one to finish.", 429);
     const photo = await db.query("select 1 from studio_files where user_id = $1 and id = $2", [who.user, pack.photo]);
     if (!photo.rowCount) throw new Shown("That photo isn’t in your account. Add it again.", 400);
+    if (pack.story) return startStory(db, who, pack, pack_id, request);
     await afford(db, who.user, { image: PACK_IMAGES, clip: pack.clip ? 1 : 0 });
 
     const brand = await brandOf(db, who.user);
@@ -111,7 +117,7 @@ export async function startPack(who: Who, pack: Pack, request: string | null): P
     const items = kinds.map((kind, n): Item => ({
       id: newId(), pack: pack_id, from: pack.photo, kind: kind === "clip" ? "video" : "image", status: "working",
       name: kind === "clip" ? `${pack.subject} clip` : `${pack.subject} ${n + 1}`,
-      size: kind === "clip" ? "9:16" : "4:5", doc: design(brand, pack, "", n),
+      size: kind === "clip" ? "9:16" : "4:5", doc: design(brand, pack, "", n, kind),
       // A moment apart, so the library always lists them in this order.
       created: now - n, updated: now,
     }));
@@ -130,6 +136,26 @@ export async function startPack(who: Who, pack: Pack, request: string | null): P
   });
 }
 
+// A product video: one ad, and one job for each of its shots. Each shot is one clip from the allowance.
+// The plan was already made and chosen, so the shots start straight away.
+async function startStory(db: PoolClient, who: Who, pack: Pack, pack_id: string, request: string | null): Promise<Item[]> {
+  const shots = pack.story!.shots;
+  await afford(db, who.user, { image: 0, clip: shots.length });
+  const brand = await brandOf(db, who.user);
+  const now = Date.now();
+  const doc: Doc = { ...design(brand, pack, pack.story!.hook, 0, "clip"), shots: shots.map((s) => ({ seconds: s.seconds, words: s.words })) };
+  const item: Item = { id: newId(), pack: pack_id, from: pack.photo, kind: "video", status: "working", name: `${pack.subject} video`, size: "9:16", doc, created: now, updated: now };
+  await db.query("insert into studio_items (user_id, id, data) values ($1, $2, $3)", [who.user, item.id, item]);
+  // The plan row only marks the request, so the same request isn't started twice. It is already done.
+  await db.query("insert into studio_jobs (id, user_id, pack_id, item_id, kind, state, own_key, provider, input) values ($1, $2, $3, null, 'plan', 'done', false, null, $4)", [newId(), who.user, pack_id, { pack, request, source: "ours" }]);
+  for (const n of shots.keys()) {
+    const job = { id: newId(), user_id: who.user, kind: "clip" };
+    await db.query("insert into studio_jobs (id, user_id, pack_id, item_id, kind, state, own_key, provider, input) values ($1, $2, $3, $4, 'clip', 'queued', false, null, $5)", [job.id, who.user, pack_id, item.id, { pack, shot: n }]);
+    await count(db, job, -1, "made");
+  }
+  return [item];
+}
+
 export async function tryAgain(who: Who, itemId: string): Promise<Item> {
   const { pool } = backend();
   return together(pool, async (db) => {
@@ -139,8 +165,8 @@ export async function tryAgain(who: Who, itemId: string): Promise<Item> {
     if (!job) throw new Shown("This ad can’t be tried again. Make a new one instead.", 409);
     await afford(db, who.user, { image: job.kind === "image" ? 1 : 0, clip: job.kind === "clip" ? 1 : 0 });
     await count(db, job, -1, "made again");
-    const { pack, idea } = job.input;
-    await db.query("update studio_jobs set state = 'queued', input = $2, outside_id = null, own_key = false, provider = null, tries = 0, due = now(), held_until = null, updated_at = now() where id = $1", [job.id, { pack, idea }]);
+    const { pack, idea, shot, key } = job.input;
+    await db.query("update studio_jobs set state = 'queued', input = $2, outside_id = null, own_key = false, provider = null, tries = 0, due = now(), held_until = null, updated_at = now() where id = $1", [job.id, { pack, idea, shot, key }]);
     const item = await changeItem(db, job, () => ({ status: "working", error: undefined, note: undefined }));
     if (!item) throw new Shown("That ad was deleted.", 404);
     return item;
@@ -150,9 +176,24 @@ export async function tryAgain(who: Who, itemId: string): Promise<Item> {
 const brandOf = async (db: Pool | PoolClient, user: string): Promise<Partial<Brand>> =>
   (await db.query("select data from studio_brands where user_id = $1", [user])).rows[0]?.data ?? {};
 
-function design(brand: Partial<Brand>, pack: Pack, headline: string, n: number): Doc {
+// The designs for a pack: different ones for its pictures, and the minimal one for a clip, which keeps the footage clear.
+function packLayouts(pack: Pack, look: Look | null): Layout[] {
+  const facts = readFacts(pack.detail);
+  return chooseLayouts(pack.goal, { price: !!facts.price, badge: !!facts.badge }, look, PACK_IMAGES);
+}
+// Reads a photo on the server, the same way the studio does in the browser.
+async function lookOf(bytes: Buffer | Uint8Array): Promise<Look | null> {
+  try {
+    const { data, info } = await sharp(bytes).rotate().flatten({ background: "#ffffff" }).resize(96, 96, { fit: "inside" }).raw().toBuffer({ resolveWithObject: true });
+    return readLook(data, info.width, info.height, info.channels);
+  } catch {
+    return null;
+  }
+}
+
+function design(brand: Partial<Brand>, pack: Pack, headline: string, n: number, kind: Kind): Doc {
   return newDoc({
-    layout: layouts[n % layouts.length].id, font: brand.font ?? "sans", main: brand.main ?? "#121212", on: brand.on ?? "#ffffff", logo: brand.logo ?? null,
+    layout: kind === "clip" ? "minimal" : packLayouts(pack, null)[n % PACK_IMAGES], font: brand.font ?? "sans", main: brand.main ?? "#121212", on: brand.on ?? "#ffffff", logo: brand.logo ?? null,
     media: null, name: brand.name ?? "", headline, detail: pack.detail, cta: goals.find((g) => g.id === pack.goal)!.cta[pack.lang],
   });
 }
@@ -327,15 +368,19 @@ async function plan(pool: Pool, who: Who, job: Job) {
   const photo = await readFile(job).then((b) => jpeg(b, 1024)).catch(() => null);
   const think: Think = photo && job.tries < 3 ? thinker(who, job) : async () => "";
   const { ideas, clip } = await planPack(pack, clean(String(brand.type ?? ""), 60), PACK_IMAGES, asPhoto(photo ?? Buffer.alloc(0)), think);
+  const designs = packLayouts(pack, photo ? await lookOf(photo) : null);
   await together(pool, async (db) => {
     const { rowCount } = await db.query("update studio_jobs set state = 'done', held_until = null, updated_at = now() where id = $1 and state = 'running'", [job.id]);
     if (!rowCount) return;
     const { rows } = await db.query<Job>("select j.* from studio_jobs j left join studio_items i on i.user_id = j.user_id and i.id = j.item_id where j.pack_id = $1 and j.state = 'blocked' order by j.kind desc, (i.data->>'created')::bigint desc", [job.pack_id]);
     let n = 0;
     for (const next of rows) {
-      const idea = next.kind === "clip" ? clip : ideas[n++ % ideas.length];
+      const at = next.kind === "clip" ? -1 : n++;
+      const idea = at < 0 ? clip : ideas[at % ideas.length];
       await db.query("update studio_jobs set state = 'queued', due = now(), input = $2 where id = $1", [next.id, { ...next.input, idea }]);
-      await changeItem(db, next, (item) => ({ doc: { ...item.doc, texts: item.doc.texts.map((t) => (t.role === "headline" ? { ...t, text: idea.headline } : t)) } }));
+      await changeItem(db, next, (item) => ({
+        doc: { ...item.doc, layout: at < 0 ? item.doc.layout : designs[at % designs.length], texts: item.doc.texts.map((t) => (t.role === "headline" ? { ...t, text: idea.headline } : t)) },
+      }));
     }
   });
 }
@@ -362,23 +407,27 @@ async function makeImage(pool: Pool, who: Who, job: Job & { was: string }) {
   // One more go, on us. After that the person sees it with a warning.
   if (check !== "passed" && check !== "unchecked" && !fix) return void (await later(pool, job, "queued", 0, { fix: check }));
   const blob = await keep(pool, job, picture, "image/jpeg");
-  await finish(pool, job, (item) => ({ status: "ready", error: undefined, made: { by, check }, note: check === "passed" ? undefined : warnings[check], doc: { ...item.doc, media: { blob, kind: "image" } } }));
+  // Where the subject sits in the new picture, so the design keeps words off it.
+  const focus = (await lookOf(small.bytes ? Buffer.from(small.bytes) : picture))?.focus;
+  await finish(pool, job, (item) => ({ status: "ready", error: undefined, made: { by, check }, note: check === "passed" ? undefined : warnings[check], doc: { ...item.doc, ...(focus && { focus }), media: { blob, kind: "image" } } }));
 }
 
 async function makeClip(pool: Pool, who: Who, job: Job & { was: string }) {
+  if (job.input.shot !== undefined) return makeShot(pool, who, job);
   const { pack, idea } = job.input;
   if (!job.outside_id) {
     // It may already have been started and charged for, so it isn't started twice.
     if (job.was === "running") throw new Shown("This stopped before it finished. Please try again.");
-    const photo = asPhoto(await sharp(await readFile(job)).rotate().flatten({ background: "#ffffff" }).resize(720, 1280, { fit: "cover" }).jpeg({ quality: 90 }).toBuffer());
-    const prompt = writePrompt(briefOf("video", pack, await brandOf(pool, job.user_id)), idea?.look);
-    const started = await firstAnswer(servicesFor(job), (id, key) => providers[id].startVideo(key, prompt, photo));
+    const brand = await brandOf(pool, job.user_id);
+    const { first, last } = await clipFrames(await readFile(job), brand.main ?? "#121212");
+    const prompt = writePrompt(briefOf("video", pack, brand), idea?.look);
+    const started = await firstAnswer(servicesFor(job), (id, key) => providers[id].startVideo(key, prompt, first, last));
     job.outside_id = started.answer;
     job.provider = started.by;
     return void (await later(pool, job, "waiting", 20, { began: Date.now() }));
   }
   const [service] = servicesFor(job);
-  if (!service) throw new Shown("Connect an AI key first.", 401);
+  if (!service) throw notAvailable();
   const [id, key] = service;
   const state = await providers[id].videoState(key, job.outside_id);
   if (state.status === "failed") return end(pool, job, state.error, true);
@@ -391,6 +440,61 @@ async function makeClip(pool: Pool, who: Who, job: Job & { was: string }) {
   // The clip starts from the photo, so the photo stands in for it until it plays.
   // Clips aren't checked automatically yet, so every clip says so.
   await finish(pool, job, (item) => ({ status: "ready", error: undefined, made: { by: id, check: "unchecked" }, note: warnings.unchecked, doc: { ...item.doc, media: { blob, kind: "video", poster: pack.photo } } }));
+}
+
+// One shot of a product video: its first frame from the person's photo, then the clip, then it joins the ad.
+async function makeShot(pool: Pool, who: Who, job: Job & { was: string }) {
+  const { pack, shot: n = 0, key, fix } = job.input;
+  const shots = pack.story?.shots ?? [];
+  const shot = shots[n];
+  if (!shot) return end(pool, job, "This shot is missing from the plan. Please make the video again.", true);
+  const brand = await brandOf(pool, job.user_id);
+  if (!job.outside_id && !key) {
+    // The first frame: the real product in this shot's scene, checked against the photo. One more go if it drifted.
+    const original = await jpeg(await readFile(job), 1024);
+    const prompt = keyPrompt(shot, pack.subject) + (fix ? ` ${fixes[fix]}` : "");
+    const made = await firstAnswer(servicesFor(job), (id, k) => providers[id].image(k, prompt, asPhoto(original), AbortSignal.timeout(PICTURE_TIME)));
+    const raw = made.answer instanceof Response ? Buffer.from(await made.answer.arrayBuffer()) : Buffer.from(made.answer);
+    const picture = await jpeg(raw, 1600);
+    const check = await findFault(asPhoto(original), asPhoto(await jpeg(picture, 1024)), thinker(who, job));
+    if (check !== "passed" && check !== "unchecked" && !fix) return void (await later(pool, job, "queued", 0, { fix: check }));
+    const blob = await keep(pool, job, picture, "image/jpeg");
+    job.provider = made.by;
+    return void (await later(pool, job, "queued", 0, { key: blob, fix: undefined }));
+  }
+  if (!job.outside_id) {
+    if (job.was === "running") throw new Shown("This stopped before it finished. Please try again.");
+    const file = await get(filePath(job.user_id, key!), { access: "private" });
+    if (file?.statusCode !== 200) throw new Shown("The first frame of this shot is missing. Please try again.", 400);
+    const { first, last } = await clipFrames(Buffer.from(await new Response(file.stream).arrayBuffer()), brand.main ?? "#121212");
+    // Only the last shot ends on the end card. The others cut to the next shot.
+    const final = n === shots.length - 1;
+    const started = await firstAnswer(servicesFor(job), (id, k) => providers[id].startVideo(k, shotPrompt(shot, pack.subject), first, final ? last : undefined, shot.seconds));
+    job.outside_id = started.answer;
+    job.provider = started.by;
+    return void (await later(pool, job, "waiting", 20, { began: Date.now() }));
+  }
+  const [service] = servicesFor(job);
+  if (!service) throw notAvailable();
+  const [id, k] = service;
+  const state = await providers[id].videoState(k, job.outside_id);
+  if (state.status === "failed") return end(pool, job, state.error, true);
+  if (state.status === "working") {
+    if (Date.now() - (job.input.began ?? 0) > CLIP_LIMIT) return end(pool, job, "This shot took too long. Please try again.", true);
+    return void (await later(pool, job, "waiting", 8, { misses: 0 }));
+  }
+  const clip = Buffer.from(await (await providers[id].videoFile(k, job.outside_id)).arrayBuffer());
+  const blob = await keep(pool, job, clip, "video/mp4");
+  await finish(pool, job, (item) => {
+    const had: NonNullable<Doc["shots"]> = item.doc.shots ?? shots.map((s) => ({ seconds: s.seconds, words: s.words }));
+    const list = had.map((s, i) => (i === n ? { ...s, blob } : s));
+    const all = list.every((s) => s.blob);
+    return {
+      status: all ? "ready" : item.status === "failed" ? "failed" : "working",
+      ...(all && { error: undefined, made: { by: id, check: "unchecked" }, note: warnings.unchecked }),
+      doc: { ...item.doc, shots: list, ...(all && { media: { blob: list[0].blob!, kind: "video" as const, poster: pack.photo } }) },
+    };
+  });
 }
 
 // ---- Carrying on after a request runs out of time
@@ -410,6 +514,25 @@ export async function keepWorking(who: Who) {
   } catch (err) {
     console.error("engine stopped:", err instanceof Error ? err.message : err);
   }
+}
+
+// ---- Concepts for a product video
+
+// Three plans to choose from, before anything is spent. Planning costs us little, so it isn't counted,
+// but each account may ask only a few times a minute.
+const asked = new Map<string, number[]>();
+export async function concepts(who: Who, pack: Pack): Promise<Concept[]> {
+  const now = Date.now();
+  const recent = (asked.get(who.user) ?? []).filter((t) => now - t < 60_000);
+  if (recent.length >= 6) throw new Shown("That’s a lot of ideas in one minute. Wait a moment, then try again.", 429);
+  asked.set(who.user, [...recent, now]);
+  const { pool } = backend();
+  const own = await pool.query("select 1 from studio_files where user_id = $1 and id = $2", [who.user, pack.photo]);
+  if (!own.rowCount) throw new Shown("That photo isn’t in your account. Add it again.", 400);
+  if (!Object.keys(ourKeys()).length) throw notAvailable();
+  const brand = await brandOf(pool, who.user);
+  const photo = await jpeg(await readFile({ user_id: who.user, input: { pack } } as Job), 1024);
+  return planConcepts(pack, clean(String(brand.type ?? ""), 60), asPhoto(photo), thinker(who, { provider: null } as Job));
 }
 
 // ---- Single ads made in the browser's own flow (not packs)

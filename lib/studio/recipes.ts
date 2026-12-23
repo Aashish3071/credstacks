@@ -1,5 +1,7 @@
 // What people choose from when they make an ad, and the instructions Credstacks writes from those choices.
 // People never see or write a prompt, so everything the AI is told comes from this file.
+import type { Concept } from "./story";
+
 export type Lang = "en" | "hinglish" | "hi";
 export type Kind = "image" | "video";
 export type GoalId = "intro" | "offer" | "new" | "festive" | "visit";
@@ -98,7 +100,8 @@ export type Brief = {
 };
 
 // What the engine needs to make a whole pack. Everything else comes from the brand and the photo.
-export type Pack = { goal: GoalId; lang: Lang; subject: string; detail: string; photo: string; clip: boolean };
+// story: a product video of several shots, chosen from the concepts (see story.ts). Checked by readConcept, not here.
+export type Pack = { goal: GoalId; lang: Lang; subject: string; detail: string; photo: string; clip: boolean; story?: Concept };
 export const PACK_IMAGES = 3;
 
 export function readPack(b: Record<string, unknown>): Pack | null {

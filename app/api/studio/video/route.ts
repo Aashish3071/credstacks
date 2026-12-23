@@ -1,4 +1,5 @@
 import { firstService, giveBackOne, spendOne } from "@/lib/studio/engine";
+import { clipFrames } from "@/lib/studio/frames";
 import { answerError, providers, readPhoto, Shown } from "@/lib/studio/providers";
 import { readBrief, writePrompt } from "@/lib/studio/recipes";
 import { whoIs } from "@/lib/studio/server";
@@ -15,12 +16,14 @@ export async function POST(req: Request) {
     const brief = readBrief(JSON.parse(String(form.get("brief"))));
     if (!brief || brief.kind !== "video") throw new Shown("Some choices are missing. Please check the form.", 400);
     if (!photo) throw new Shown("An AI video needs a photo to start from.", 400);
+    // The clip starts on the photo and, where the service can, ends on the end card's frame in the brand colour.
+    const { first, last } = await clipFrames(Buffer.from(photo.bytes), String(form.get("main") ?? ""));
     const [id, key] = firstService();
     const ref = `pending_${crypto.randomUUID()}`;
     await spendOne(user, "clip", ref);
     let outside: string;
     try {
-      outside = await providers[id].startVideo(key, writePrompt({ ...brief, hasPhoto: true }), photo);
+      outside = await providers[id].startVideo(key, writePrompt({ ...brief, hasPhoto: true }), first, last);
     } catch (err) {
       await giveBackOne(user, "clip", ref);
       throw err;
