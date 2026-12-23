@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { getKeys, removeKey, saveKey } from "@/lib/studio/api";
 import type { ProviderId } from "@/lib/studio/providers";
 import { useStudio } from "./Studio";
 
@@ -26,9 +25,7 @@ export function PlanPage() {
       )}
       <section>
         <h2>AI pictures and clips</h2>
-        <p className="lead">Connect your own key and the AI service charges you directly. You add it once.</p>
-        {serviceIds.map((id) => <Service key={id} id={id} />)}
-        <p className="fine">Your key is kept in a protected cookie in this browser for 30 days. Page scripts can’t read it. It goes only to our server and to the service it belongs to. Don’t connect a key on a shared computer.</p>
+        <p className="lead">{left?.on ? "AI pictures and clips come out of the amounts above. Before you make one, the studio shows what it uses." : "AI pictures and clips aren’t switched on yet. Everything made from your own photos works now."}</p>
       </section>
     </div>
   );
@@ -43,7 +40,6 @@ export function AccountPage({ email, onLeave }: { email?: string; onLeave: () =>
         <>
           <p className="lead">You’re logged in as <b>{email}</b>. Your brand, photos and ads open on any device you log in on.</p>
           <div className="line"><button type="button" className="btn" disabled={busy} onClick={() => { setBusy(true); onLeave().finally(() => setBusy(false)); }}>{busy ? "Logging out…" : "Log out"}</button><a className="link" href="/">Go to the website</a></div>
-          <p className="fine">Logging out also removes any AI key from this browser.</p>
         </>
       ) : (
         <>
@@ -52,50 +48,5 @@ export function AccountPage({ email, onLeave }: { email?: string; onLeave: () =>
         </>
       )}
     </div>
-  );
-}
-
-function Service({ id }: { id: ProviderId }) {
-  const { keys, setKeys, say } = useStudio();
-  const s = services[id];
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState("");
-
-  async function act(job: () => Promise<unknown>, done: string) {
-    setBusy(true);
-    setProblem("");
-    try {
-      await job();
-      setKeys(await getKeys());
-      say(done);
-    } catch (err) {
-      setProblem(err instanceof Error ? err.message : "That didn't work. Please try again.");
-    }
-    setBusy(false);
-  }
-
-  return (
-    <section className="service">
-      <h3>{s.name} {keys[id] && <span>Connected</span>}</h3>
-      <p>{s.makes}. About {s.image} a picture and {s.video} a clip, paid from your {s.name} balance.</p>
-      {keys[id] ? (
-        <button type="button" className="btn" disabled={busy} onClick={() => act(() => removeKey(id), `${s.name} is disconnected.`)}>Disconnect</button>
-      ) : (
-        <form onSubmit={(e) => {
-          e.preventDefault();
-          const f = e.currentTarget;
-          const key = String(new FormData(f).get("key")).trim();
-          if (key) act(() => saveKey(id, key).then(() => f.reset()), id === "fal" ? "fal.ai is saved. The first ad you make will show whether the key works." : `${s.name} accepted the key.`);
-        }}>
-          <label className="field">
-            <span>{s.name} key</span>
-            <input name="key" type="password" autoComplete="off" spellCheck={false} required />
-          </label>
-          <button className="btn main" disabled={busy}>{busy ? "Checking…" : "Connect"}</button>
-        </form>
-      )}
-      {problem && <p role="alert">{problem}</p>}
-      {!keys[id] && <a className="link" href={s.get} target="_blank" rel="noreferrer">Get a key from {s.name}</a>}
-    </section>
   );
 }

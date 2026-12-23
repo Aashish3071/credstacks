@@ -1,66 +1,33 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { Business } from "@/lib/samples";
-import { newDoc, type Layout, type Size } from "@/lib/studio/doc";
-import { draw as drawAd, loadFonts } from "@/lib/studio/draw";
-import { Ad } from "./Ad";
 
-// The homepage's 3D picture: a phone showing a business's story ad, with the same campaign's feed and square
-// ads standing beside it. When the business changes, all three turn round and come back with the new ads.
-type Face = { size: Size; goal: 0 | 1 | 2; layout: Layout; hindi?: boolean; px: number };
-const faces: Face[] = [
-  { size: "9:16", goal: 0, layout: "overlay", px: 720 },
-  { size: "4:5", goal: 1, layout: "panel", hindi: true, px: 640 },
-  { size: "1:1", goal: 2, layout: "frame", px: 560 },
+// The homepage's 3D picture. A phone shows an everyday photo from a business, the finished story ad wipes over it,
+// and the feed and square ads made from the same photo slide out beside the phone. Then it all goes back and the
+// next business takes its turn.
+const LOOP = 11;
+export const samples = [
+  { id: "bag", type: "Shop", name: "Maru Leather" },
+  { id: "car", type: "Car dealer", name: "Northlane Motors" },
+  { id: "salon", type: "Salon", name: "Kesh Studio" },
+  { id: "cafe", type: "Café", name: "Ground Floor Café" },
 ];
-// Height over width of each face. The phone's screen is taller than a story, so it has a band below the ad.
-const tall = [2.14, 1.25, 1];
-const TURN = 1.3;
+const parts = ["photo", "story", "feed", "square"] as const;
+type Set = Record<(typeof parts)[number], HTMLImageElement>;
+// The phone's screen in canvas pixels: a story ad, with a band below it for the caption.
+const [SW, SH, AD] = [810, 1733, 1440];
 
-type Control = { setPaused: (p: boolean) => void; show: () => void };
+type Control = { setPaused: (p: boolean) => void; show: (n: number) => void };
 
-async function paint(b: Business, into: HTMLCanvasElement[]) {
-  const photo = new Image();
-  photo.src = b.photo;
-  await Promise.all([photo.decode(), loadFonts()]);
-  const [x, y] = b.focus.split(" ").map(parseFloat);
-  faces.forEach((f, i) => {
-    const g = b.goals[f.goal];
-    const lang = f.hindi ? "hi" : "en";
-    const doc = newDoc({ layout: f.layout, font: b.font, main: b.color, on: b.onColor, logo: null, media: null, name: b.name, headline: g.headline[lang], detail: g.detail, cta: g.cta[lang] });
-    doc.crop = { [f.size]: { x, y, zoom: 1 } };
-    const c = into[i];
-    c.width = f.px;
-    c.height = Math.round(f.px * tall[i]);
-    const pen = c.getContext("2d")!;
-    drawAd(pen, f.px, doc, f.size, { media: { source: photo, w: photo.naturalWidth, h: photo.naturalHeight }, logo: null });
-    if (i) return;
-    // The camera, and the bar at the bottom of a phone's screen.
-    const end = (f.px * 16) / 9;
-    pen.fillStyle = "#050506";
-    pen.fillRect(0, end, f.px, c.height - end);
-    pen.beginPath();
-    pen.roundRect(f.px * 0.35, f.px * 0.04, f.px * 0.3, f.px * 0.085, f.px * 0.05);
-    pen.fill();
-    pen.fillStyle = "#ffffffd0";
-    pen.beginPath();
-    pen.roundRect(f.px * 0.33, c.height - f.px * 0.045, f.px * 0.34, f.px * 0.013, 9);
-    pen.fill();
-  });
-}
-
-export function HeroPhone({ business, paused = false }: { business: Business; paused?: boolean }) {
+export function HeroPhone({ paused, shown, onShow }: { paused: boolean; shown: number; onShow: (n: number) => void }) {
   const holder = useRef<HTMLDivElement>(null);
   const control = useRef<Control | null>(null);
-  const now = useRef({ business, paused });
-  now.current = { business, paused };
+  const start = useRef({ paused, shown, onShow });
+  start.current.onShow = onShow;
   const [state, setState] = useState<"loading" | "on" | "flat">("loading");
 
-  useEffect(() => {
-    control.current?.show();
-  }, [business]);
   useEffect(() => control.current?.setPaused(paused), [paused]);
+  useEffect(() => control.current?.show(shown), [shown]);
 
   useEffect(() => {
     const el = holder.current!;
@@ -68,184 +35,220 @@ export function HeroPhone({ business, paused = false }: { business: Business; pa
     let cancelled = false;
 
     (async () => {
-      // Two sets, so the next ads are ready before the turn starts.
-      const sets = [0, 1].map(() => faces.map(() => document.createElement("canvas")));
-      let shown = now.current.business;
-      const [THREE, { RoundedBoxGeometry }, { RoomEnvironment }] = await Promise.all([
+      const load = async (src: string) => {
+        const i = new Image();
+        i.src = src;
+        await i.decode();
+        return i;
+      };
+      const sets: Promise<Set>[] = [];
+      const setOf = (n: number) =>
+        (sets[n] ??= Promise.all(parts.map((p) => load(`/home/${samples[n].id}/${p}.jpg`))).then((l) => Object.fromEntries(parts.map((p, i) => [p, l[i]])) as Set));
+      let at = start.current.shown;
+      const [T, { RoundedBoxGeometry }, { RoomEnvironment }, first] = await Promise.all([
         import("three"),
         import("three/examples/jsm/geometries/RoundedBoxGeometry.js"),
         import("three/examples/jsm/environments/RoomEnvironment.js"),
-        paint(shown, sets[0]),
+        setOf(at),
+        document.fonts.ready,
       ]);
+      let now = first;
+      // The rest load while the first one plays.
+      samples.forEach((_, n) => setOf(n).catch(() => {}));
       if (cancelled) return;
 
-      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      const renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
       renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
       // Keeps the ads' own colours.
-      renderer.toneMapping = THREE.NeutralToneMapping;
+      renderer.toneMapping = T.NeutralToneMapping;
       renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = THREE.PCFShadowMap;
+      renderer.shadowMap.type = T.PCFShadowMap;
       el.appendChild(renderer.domElement);
 
-      const scene = new THREE.Scene();
-      const pmrem = new THREE.PMREMGenerator(renderer);
+      const scene = new T.Scene();
+      const camera = new T.PerspectiveCamera(24, 1, 0.1, 60);
+      const pmrem = new T.PMREMGenerator(renderer);
       const room = new RoomEnvironment();
       const env = pmrem.fromScene(room, 0.03);
       scene.environment = env.texture;
       scene.environmentIntensity = 0.7;
-      const sun = new THREE.DirectionalLight("#ffffff", 2.4);
-      sun.position.set(-5, 7, 9);
+      const sun = new T.DirectionalLight("#ffffff", 2.5);
+      sun.position.set(-4, 7, 9);
       sun.castShadow = true;
       sun.shadow.mapSize.set(1024, 1024);
-      sun.shadow.radius = 6;
-      sun.shadow.bias = -0.0008;
+      sun.shadow.radius = 7;
       sun.shadow.normalBias = 0.03;
-      Object.assign(sun.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: 1, far: 24 });
+      sun.shadow.bias = -0.0008;
+      Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 5, bottom: -5, near: 1, far: 24 });
       scene.add(sun);
-      const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 60);
 
-      const textures = sets.map((set) => set.map((c) => {
-        const t = new THREE.CanvasTexture(c);
-        t.colorSpace = THREE.SRGBColorSpace;
-        t.anisotropy = 8;
-        return t;
-      }));
-      const trash: { dispose(): void }[] = [env, room, pmrem, renderer, ...textures.flat()];
-      const keep = <T extends { dispose(): void }>(x: T) => (trash.push(x), x);
+      const trash: { dispose(): void }[] = [env, room, pmrem, renderer];
+      const keep = <X extends { dispose(): void }>(x: X) => (trash.push(x), x);
 
-      // A flat shape with round corners, with the picture fitted to it.
+      // A rounded rectangle, flat or with depth.
+      const outline = (w: number, h: number, r: number, e = 0) => {
+        const s = new T.Shape();
+        const [x, y, q] = [w / 2 - e, h / 2 - e, r - e];
+        s.moveTo(-x + q, -y).lineTo(x - q, -y).absarc(x - q, -y + q, q, -Math.PI / 2, 0, false);
+        s.lineTo(x, y - q).absarc(x - q, y - q, q, 0, Math.PI / 2, false);
+        s.lineTo(-x + q, y).absarc(-x + q, y - q, q, Math.PI / 2, Math.PI, false);
+        s.lineTo(-x, -y + q).absarc(-x + q, -y + q, q, Math.PI, Math.PI * 1.5, false);
+        return s;
+      };
       const plate = (w: number, h: number, r: number) => {
-        const s = new THREE.Shape();
-        const [x, y] = [w / 2, h / 2];
-        s.moveTo(-x + r, -y).lineTo(x - r, -y).absarc(x - r, -y + r, r, -Math.PI / 2, 0, false);
-        s.lineTo(x, y - r).absarc(x - r, y - r, r, 0, Math.PI / 2, false);
-        s.lineTo(-x + r, y).absarc(-x + r, y - r, r, Math.PI / 2, Math.PI, false);
-        s.lineTo(-x, -y + r).absarc(-x + r, -y + r, r, Math.PI, Math.PI * 1.5, false);
-        const g = keep(new THREE.ShapeGeometry(s, 16));
-        const at = g.attributes.position;
-        const uv = g.attributes.uv;
+        const g = keep(new T.ShapeGeometry(outline(w, h, r), 16));
+        const [at, uv] = [g.attributes.position, g.attributes.uv];
         for (let i = 0; i < at.count; i++) uv.setXY(i, at.getX(i) / w + 0.5, at.getY(i) / h + 0.5);
         return g;
       };
-      const slab = (w: number, h: number, d: number, r: number) => {
-        const s = new THREE.Shape();
-        const [x, y, e] = [w / 2, h / 2, 0.05];
-        s.moveTo(-x + r, -y + e).lineTo(x - r, -y + e).absarc(x - r, -y + r, r - e, -Math.PI / 2, 0, false);
-        s.lineTo(x - e, y - r).absarc(x - r, y - r, r - e, 0, Math.PI / 2, false);
-        s.lineTo(-x + r, y - e).absarc(-x + r, y - r, r - e, Math.PI / 2, Math.PI, false);
-        s.lineTo(-x + e, -y + r).absarc(-x + r, -y + r, r - e, Math.PI, Math.PI * 1.5, false);
-        const g = keep(new THREE.ExtrudeGeometry(s, { depth: d - e * 2, bevelSize: e, bevelThickness: e, bevelSegments: 5, curveSegments: 20 }));
-        g.translate(0, 0, -d / 2 + e);
-        return g;
+      const slab = (w: number, h: number, d: number, r: number, e = 0.05) =>
+        keep(new T.ExtrudeGeometry(outline(w, h, r, e), { depth: d - 2 * e, bevelSize: e, bevelThickness: e, bevelSegments: 5, curveSegments: 20 })).translate(0, 0, -d / 2 + e);
+      const solid = (g: ConstructorParameters<typeof T.Mesh>[0], m: InstanceType<typeof T.Material>, z = 0) => {
+        const o = new T.Mesh(g, m);
+        o.position.z = z;
+        o.castShadow = o.receiveShadow = true;
+        return o;
       };
-      const solid = (geometry: ConstructorParameters<typeof THREE.Mesh>[0], material: InstanceType<typeof THREE.Material>, z = 0) => {
-        const m = new THREE.Mesh(geometry, material);
-        m.position.z = z;
-        m.castShadow = m.receiveShadow = true;
-        return m;
+      const texture = (c: HTMLCanvasElement | HTMLImageElement) => {
+        const t = keep(new T.CanvasTexture(c as HTMLCanvasElement));
+        t.colorSpace = T.SRGBColorSpace;
+        t.anisotropy = 8;
+        return t;
       };
 
-      // The phone
-      const metal = keep(new THREE.MeshStandardMaterial({ metalness: 0.92, roughness: 0.3 }));
-      const back = keep(new THREE.MeshPhysicalMaterial({ roughness: 0.42, clearcoat: 0.5 }));
-      const glass = keep(new THREE.MeshPhysicalMaterial({ color: "#050506", roughness: 0.12, clearcoat: 1 }));
-      const lens = keep(new THREE.MeshPhysicalMaterial({ color: "#0b0c12", roughness: 0.05, clearcoat: 1 }));
-      const screen = keep(new THREE.MeshPhysicalMaterial({ color: "#000", emissive: "#fff", emissiveMap: textures[0][0], roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 0.55 }));
+      // The screen: the photo, with the finished ad wiping down over it.
+      const screenCanvas = document.createElement("canvas");
+      screenCanvas.width = SW;
+      screenCanvas.height = SH;
+      const pen = screenCanvas.getContext("2d")!;
+      const screenTexture = texture(screenCanvas);
+      let drawn = -1;
+      const paintScreen = (k: number) => {
+        if (k === drawn) return;
+        drawn = k;
+        const y = AD * k;
+        pen.fillStyle = "#0a0a0b";
+        pen.fillRect(0, 0, SW, SH);
+        pen.drawImage(now.photo, 0, 0, SW, AD);
+        if (k > 0) {
+          pen.save();
+          pen.beginPath();
+          pen.rect(0, 0, SW, y);
+          pen.clip();
+          pen.drawImage(now.story, 0, 0, SW, AD);
+          pen.restore();
+        }
+        if (k > 0 && k < 1) {
+          pen.fillStyle = "#fff";
+          pen.fillRect(0, y - 4, SW, 8);
+        }
+        pen.fillStyle = "#fff";
+        pen.font = `600 42px ${getComputedStyle(el).fontFamily}`;
+        pen.textAlign = "center";
+        pen.fillText(k < 0.5 ? "Your photo" : "Ready to post", SW / 2, 1580);
+        // The camera, and the bar at the bottom of a phone's screen.
+        pen.fillStyle = "#050506";
+        pen.beginPath();
+        pen.roundRect(284, 32, 242, 68, 40);
+        pen.fill();
+        pen.fillStyle = "#ffffffd0";
+        pen.beginPath();
+        pen.roundRect(267, 1695, 276, 10, 9);
+        pen.fill();
+        screenTexture.needsUpdate = true;
+      };
+
       const [W, H, D] = [3.05, 6.36, 0.34];
-      const phone = new THREE.Group();
-      phone.add(solid(slab(W, H, D, 0.5), metal), solid(plate(W - 0.09, H - 0.09, 0.46), glass, D / 2 + 0.003), solid(plate(W - 0.23, (W - 0.23) * tall[0], 0.39), screen, D / 2 + 0.008));
-      const rear = new THREE.Group();
-      rear.rotation.y = Math.PI;
-      rear.add(solid(plate(W - 0.09, H - 0.09, 0.46), back, D / 2 + 0.003));
-      const bump = solid(keep(new RoundedBoxGeometry(1.36, 1.42, 0.16, 5, 0.075)), back, D / 2 + 0.05);
-      bump.position.set(-0.66, 2.3, D / 2 + 0.05);
-      rear.add(bump);
-      const ring = keep(new THREE.CylinderGeometry(0.29, 0.29, 0.08, 40).rotateX(Math.PI / 2));
-      const eye = keep(new THREE.CylinderGeometry(0.22, 0.22, 0.02, 40).rotateX(Math.PI / 2));
-      for (const [x, y] of [[-0.98, 2.62], [-0.98, 1.98], [-0.36, 2.3]]) {
-        const a = solid(ring, metal);
-        const b = solid(eye, lens);
-        a.position.set(x, y, D / 2 + 0.15);
-        b.position.set(x, y, D / 2 + 0.19);
-        rear.add(a, b);
-      }
-      // The Credstacks mark, pressed into the back
-      for (const [i, x] of [0.16, 0, -0.16].entries()) {
-        const bar = solid(plate(0.72, 0.29, 0.09), metal, D / 2 + 0.006);
-        bar.position.set(x, 0.36 - i * 0.36, D / 2 + 0.006);
-        rear.add(bar);
-      }
-      phone.add(rear);
+      const metal = keep(new T.MeshStandardMaterial({ metalness: 0.92, roughness: 0.3, color: "#c4beb5" }));
+      const glass = keep(new T.MeshPhysicalMaterial({ color: "#050506", roughness: 0.12, clearcoat: 1 }));
+      const screen = keep(new T.MeshPhysicalMaterial({ color: "#000", emissive: "#fff", emissiveMap: screenTexture, roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 0.4 }));
+      const phone = new T.Group();
+      phone.add(solid(slab(W, H, D, 0.5), metal), solid(plate(W - 0.09, H - 0.09, 0.46), glass, D / 2 + 0.003), solid(plate(W - 0.23, ((W - 0.23) * SH) / SW, 0.39), screen, D / 2 + 0.008));
       const key = solid(keep(new RoundedBoxGeometry(0.07, 0.8, 0.13, 3, 0.03)), metal);
       key.position.set(W / 2 + 0.01, 0.9, 0);
       phone.add(key);
 
       // The two printed ads
-      const edge = keep(new THREE.MeshPhysicalMaterial({ roughness: 0.35, clearcoat: 0.6 }));
-      const prints = [1, 2].map((i) => {
-        const w = i === 1 ? 2.75 : 2.15;
-        const print = keep(new THREE.MeshPhysicalMaterial({ map: textures[0][i], roughness: 0.4, clearcoat: 0.7, clearcoatRoughness: 0.2, envMapIntensity: 0.9 }));
-        const g = new THREE.Group();
-        g.add(solid(slab(w, w * tall[i], 0.2, 0.17), edge), solid(plate(w - 0.02, w * tall[i] - 0.02, 0.16), print, 0.104));
-        return { g, print };
-      });
-
-      const parts = [
-        { g: phone, at: [-0.42, 0, 0], turn: 0.34, sway: 0.09, swap: (t: number) => (screen.emissiveMap = textures[t][0]) },
-        { g: prints[0].g, at: [1.85, 1.5, -1.05], turn: -0.26, sway: 0.12, swap: (t: number) => (prints[0].print.map = textures[t][1]) },
-        { g: prints[1].g, at: [1.5, -1.86, 1.05], turn: -0.2, sway: 0.13, swap: (t: number) => (prints[1].print.map = textures[t][2]) },
-      ].map((p) => ({ ...p, swapped: true }));
-      const all = new THREE.Group();
-      all.add(...parts.map((p) => p.g));
+      const edge = keep(new T.MeshPhysicalMaterial({ color: "#f4eee4", roughness: 0.4, clearcoat: 0.5 }));
+      const faces: InstanceType<typeof T.MeshPhysicalMaterial>[] = [];
+      const print = (img: HTMLImageElement, w: number, h: number) => {
+        const face = keep(new T.MeshPhysicalMaterial({ map: texture(img), roughness: 0.42, clearcoat: 0.6, clearcoatRoughness: 0.2, envMapIntensity: 0.8 }));
+        faces.push(face);
+        const g = new T.Group();
+        g.add(solid(slab(w, h, 0.16, 0.13), edge), solid(plate(w - 0.02, h - 0.02, 0.12), face, 0.084));
+        return g;
+      };
+      const feedAd = print(now.feed, 2.7, 3.375);
+      const squareAd = print(now.square, 2.35, 2.35);
+      // Puts another business's pictures on the phone and the prints. Called only while the prints are hidden.
+      const dress = (set: Set) => {
+        now = set;
+        drawn = -1;
+        [set.feed, set.square].forEach((img, i) => {
+          const old = faces[i].map!;
+          faces[i].map = texture(img);
+          old.dispose();
+        });
+      };
+      let wanted = -1;
+      async function turnTo(n: number) {
+        wanted = n;
+        const set = await setOf(n).catch(() => null);
+        if (!set || cancelled || wanted !== n) return;
+        at = n;
+        dress(set);
+        clock = Math.floor(clock / LOOP) * LOOP;
+        sync();
+      }
+      const all = new T.Group();
+      all.add(phone, feedAd, squareAd);
+      all.rotation.set(0.04, 0, -0.035);
       scene.add(all);
 
-      const dress = (b: Business) => {
-        metal.color.set(b.ramp[1]).lerp(new THREE.Color("#d8d6d2"), 0.55);
-        back.color.set(b.ramp[2]);
-        edge.color.set(b.ramp[1]);
+      const still = matchMedia("(prefers-reduced-motion: reduce)");
+      const ease = (n: number) => {
+        n = Math.min(1, Math.max(0, n));
+        return n * n * n * (n * (n * 6 - 15) + 10);
       };
-      dress(shown);
-
-      let set = 0;
-      let turning = 1; // 0 to 1 through the turn
-      let busy = false;
+      const between = (t: number, a: number, b: number) => ease((t - a) / (b - a));
       let clock = 0;
       let last = 0;
       let frame = 0;
       let visible = true;
-      let userPaused = now.current.paused;
-      const still = matchMedia("(prefers-reduced-motion: reduce)");
-      const pointer = { x: 0, y: 0 };
-      const lean = { x: 0, y: 0 };
-      const smooth = (n: number) => n * n * n * (n * (n * 6 - 15) + 10);
+      let userPaused = start.current.paused;
 
       function draw() {
-        parts.forEach((p, i) => {
-          const n = Math.min(1, Math.max(0, (turning * (TURN + 0.3) - i * 0.15) / TURN));
-          const round = smooth(n);
-          // Its back is to the viewer halfway round, so that is when the picture changes.
-          if (round >= 0.5 && !p.swapped) {
-            p.swap(set);
-            p.swapped = true;
-            if (!i) dress(shown);
-          }
-          p.g.position.set(p.at[0], p.at[1] + Math.sin(clock * 0.8 + i * 1.9) * 0.07, p.at[2]);
-          p.g.rotation.set(Math.sin(clock * 0.5 + i) * 0.025, p.turn + Math.sin(clock * 0.55 + i * 1.3) * p.sway + round * Math.PI * 2, 0);
-        });
-        lean.x += (pointer.x - lean.x) * 0.06;
-        lean.y += (pointer.y - lean.y) * 0.06;
-        all.rotation.set(0.05 + lean.y * 0.08, lean.x * 0.16, -0.045);
+        // With reduced motion it stays on the finished ads.
+        const t = still.matches ? 6 : clock % LOOP;
+        const s = still.matches ? 0 : clock;
+        const back = 1 - between(t, 9.7, 10.9);
+        paintScreen(Math.min(between(t, 1.8, 3.3), t > 10.3 ? 1 - between(t, 10.3, 10.95) : 1));
+        const a = between(t, 2.9, 4.3) * back;
+        const b = between(t, 3.3, 4.7) * back;
+        phone.position.set(-0.15 - 0.95 * Math.max(a, b), Math.sin(s * 0.8) * 0.05, 0);
+        phone.rotation.set(0, 0.1 + 0.2 * a + Math.sin(s * 0.5) * 0.05, 0);
+        feedAd.position.set(-0.3 + 1.95 * a, 0.4 + 1.05 * a + Math.sin(s * 0.7 + 1) * 0.05, -0.75);
+        feedAd.rotation.set(0, -0.24 * a + Math.sin(s * 0.5 + 1) * 0.05, 0);
+        feedAd.scale.setScalar(0.8 + 0.2 * a);
+        squareAd.position.set(-0.3 + 1.85 * b, -0.6 - 1.2 * b + Math.sin(s * 0.75 + 2) * 0.05, -0.45 + 1.35 * b);
+        squareAd.rotation.set(0, -0.18 * b + Math.sin(s * 0.5 + 2) * 0.05, 0);
+        squareAd.scale.setScalar(0.8 + 0.2 * b);
+        feedAd.visible = a > 0;
+        squareAd.visible = b > 0;
         renderer.render(scene, camera);
       }
-      const moves = () => visible && !document.hidden && !still.matches && (!userPaused || turning < 1);
+      const moves = () => visible && !document.hidden && !still.matches && !userPaused;
       const loop = (time: number) => {
-        const dt = Math.min((time - last) / 1000, 0.05);
+        const before = Math.floor(clock / LOOP);
+        clock += Math.min((time - last) / 1000, 0.05);
+        // A new round: the next business, once its pictures are in.
+        if (Math.floor(clock / LOOP) > before && sets.length) {
+          const next = (at + 1) % samples.length;
+          start.current.onShow(next);
+        }
         last = time;
-        if (!userPaused) clock += dt;
-        if (turning < 1) turning = Math.min(1, turning + dt / (TURN + 0.3));
         draw();
         if (moves()) frame = requestAnimationFrame(loop);
-        if (turning === 1) next();
       };
       const sync = () => {
         cancelAnimationFrame(frame);
@@ -254,29 +257,6 @@ export function HeroPhone({ business, paused = false }: { business: Business; pa
           frame = requestAnimationFrame(loop);
         } else draw();
       };
-      // Turns to the business now chosen, one turn at a time.
-      async function next() {
-        const b = now.current.business;
-        if (busy || b === shown || turning < 1) return;
-        busy = true;
-        const to = 1 - set;
-        try {
-          await paint(b, sets[to]);
-        } catch {
-          busy = false; // The photo didn't load, so the ads on show stay.
-          return;
-        }
-        busy = false;
-        if (cancelled) return;
-        for (const t of textures[to]) t.needsUpdate = true;
-        set = to;
-        shown = b;
-        parts.forEach((p) => (p.swapped = false));
-        turning = still.matches ? 1 : 0;
-        sync();
-        // With reduced motion there is no turn, so check here whether another choice was made meanwhile.
-        if (turning === 1) next();
-      }
 
       const size = () => {
         const { width, height } = el.getBoundingClientRect();
@@ -285,8 +265,7 @@ export function HeroPhone({ business, paused = false }: { business: Business; pa
         camera.aspect = width / height;
         // Everything stays inside the picture, whichever way it is cropped.
         const room = Math.tan((camera.fov * Math.PI) / 360);
-        camera.position.z = Math.max(3.5 / room, 2.85 / (room * camera.aspect)) + 0.5;
-        camera.position.x = 0.5;
+        camera.position.set(0.1, 0, Math.max(3.5 / room, 3.2 / (room * camera.aspect)) + 0.6);
         camera.updateProjectionMatrix();
         draw();
       };
@@ -297,12 +276,6 @@ export function HeroPhone({ business, paused = false }: { business: Business; pa
         sync();
       });
       seen.observe(el);
-      const point = (e: PointerEvent) => {
-        if (e.pointerType !== "mouse") return;
-        pointer.x = (e.clientX / innerWidth) * 2 - 1;
-        pointer.y = (e.clientY / innerHeight) * 2 - 1;
-      };
-      addEventListener("pointermove", point, { passive: true });
       document.addEventListener("visibilitychange", sync);
       still.addEventListener("change", sync);
 
@@ -311,24 +284,22 @@ export function HeroPhone({ business, paused = false }: { business: Business; pa
           userPaused = p;
           sync();
         },
-        show: () => void next(),
+        show: (n) => void (n !== at && turnTo(n)),
       };
       stop = () => {
         cancelAnimationFrame(frame);
         resize.disconnect();
         seen.disconnect();
-        removeEventListener("pointermove", point);
         document.removeEventListener("visibilitychange", sync);
         still.removeEventListener("change", sync);
         control.current = null;
-        for (const t of trash) t.dispose();
+        for (const x of trash) x.dispose();
         renderer.domElement.remove();
       };
       size();
       sync();
-      next();
       setState("on");
-    })().catch(() => !cancelled && setState("flat")); // No 3D in this browser: the ad is shown flat.
+    })().catch(() => !cancelled && setState("flat")); // No 3D in this browser: the finished story ad is shown flat.
 
     return () => {
       cancelled = true;
@@ -337,9 +308,9 @@ export function HeroPhone({ business, paused = false }: { business: Business; pa
   }, []);
 
   return (
-    <div className="stage" data-state={state} role="img" aria-label={`A phone showing an ad for ${business.name}, a made-up ${business.type.toLowerCase()} business, beside the same campaign in two other sizes.`}>
+    <div className="stage" data-state={state} role="img" aria-label={`A phone shows a photo from ${samples[shown].name}, a sample ${samples[shown].type.toLowerCase()}. The photo turns into a finished story ad, and a feed ad and a square ad slide out beside it.`}>
       <div ref={holder} />
-      {state === "flat" && <Ad business={business} goal={0} size="9:16" />}
+      {state === "flat" && <img src={`/home/${samples[shown].id}/story.jpg`} alt="" width={810} height={1440} />}
     </div>
   );
 }

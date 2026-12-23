@@ -1,10 +1,8 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { businesses, type BusinessId } from "@/lib/samples";
 import { accountsOn, backend } from "@/lib/studio/server";
 import { AccountForm } from "./AccountForm";
-import { Ad } from "./Ad";
-import { Nav, Page } from "./Chrome";
+import { Page } from "./Chrome";
 
 async function signedIn() {
   try {
@@ -18,11 +16,9 @@ async function signedIn() {
 export async function AccountPage({ isNew = false }: { isNew?: boolean }) {
   const open = accountsOn();
   if (open && (await signedIn())) redirect("/studio");
-  const show = (["salon", "auto", "clinic"] as BusinessId[]).map((id) => businesses.find((b) => b.id === id)!);
   return (
-    <Page color={isNew ? "#7a2f1a" : "#14233d"}>
-      <Nav />
-      <main className="enter band">
+    <Page>
+      <main className="enter in">
         {open ? <AccountForm isNew={isNew} /> : (
           <div className="account">
             <h1>{isNew ? "Create your account" : "Log in"}</h1>
@@ -30,9 +26,7 @@ export async function AccountPage({ isNew = false }: { isNew?: boolean }) {
             <a className="btn main big" href="/studio">Open the studio</a>
           </div>
         )}
-        <div className="beside" aria-hidden="true">
-          {show.map((b, i) => <Ad key={b.id} business={b} goal={i} size={i ? "4:5" : "9:16"} />)}
-        </div>
+        <img className="beside" src="/home/salon/story.jpg" alt="" width={810} height={1440} />
       </main>
     </Page>
   );

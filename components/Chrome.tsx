@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { site } from "@/lib/site";
 import { NavAccount } from "./NavAccount";
 
@@ -14,59 +14,45 @@ export function Mark() {
 }
 
 const links = [
-  { href: "/how-it-works", label: "How it works" },
+  { href: "/#how", label: "How it works" },
   { href: "/pricing", label: "Pricing" },
 ];
 
-// The page's ground. It takes the colour it is given, darkened so ivory text stays readable.
-export function Page({ color, children }: { color: string; children: ReactNode }) {
-  return <div className="page" style={{ "--amb": color } as CSSProperties}>{children}</div>;
-}
-
-export function Nav({ current }: { current?: string }) {
+// Every public page: the menu, the page itself and the footer, on the same ground.
+export function Page({ current, children }: { current?: string; children: ReactNode }) {
   const list = links.map((l) => (
     <a key={l.href} href={l.href} aria-current={l.href === current ? "page" : undefined}>{l.label}</a>
   ));
   return (
-    <nav className="top band" aria-label="Main">
-      <a className="brand" href="/"><Mark />{site.name}</a>
-      <div className="links">{list}</div>
-      <NavAccount />
-      <details className="menu">
-        <summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16" /></svg></summary>
-        <div>{list}</div>
-      </details>
-    </nav>
-  );
-}
-
-export function StartBand() {
-  return (
-    <section className="start band">
-      <h2>Make your first ad today</h2>
-      <p>Free with your own photos. No card needed.</p>
-      <a className="btn main big" href="/signup">Create your account</a>
-    </section>
-  );
-}
-
-export function Footer() {
-  return (
-    <footer className="band">
-      <p>The businesses shown are made up, and their photos are AI-generated.</p>
-      <div>
-        {links.map((l) => <a key={l.href} href={l.href}>{l.label}</a>)}
-        <a href="/privacy">Privacy</a>
-        <a href={`mailto:${site.email}`}>{site.email}</a>
-      </div>
-    </footer>
+    <>
+      <header className="top in">
+        <a className="brand" href="/"><Mark />{site.name}</a>
+        <nav className="links" aria-label="Main">{list}</nav>
+        <NavAccount />
+        <details className="menu">
+          <summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16" /></svg></summary>
+          <nav aria-label="Main">{list}</nav>
+        </details>
+      </header>
+      {children}
+      <footer>
+        <div className="in">
+          <p>The businesses shown are samples. Their photos are AI-made, and their ads were designed to show the finished look.</p>
+          <div>
+            {links.map((l) => <a key={l.href} href={l.href}>{l.label}</a>)}
+            <a href="/privacy">Privacy</a>
+            <a href={`mailto:${site.email}`}>{site.email}</a>
+          </div>
+        </div>
+      </footer>
+    </>
   );
 }
 
 export function Questions({ items }: { items: { q: string; a: string }[] }) {
   return (
-    <section className="faq band">
-      <h2>Questions</h2>
+    <section className="faq in" aria-labelledby="faq">
+      <h2 id="faq">Questions</h2>
       <div>
         {items.map((f) => (
           <details key={f.q}>
