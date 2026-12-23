@@ -15,7 +15,7 @@ export async function POST(req: Request) {
     const who = { user };
     const body = await readData(req);
     let items;
-    if (isId(body.again)) items = [await tryAgain(who, body.again)];
+    if (isId(body.again)) items = [await tryAgain(who, body.again, typeof body.expectedClips === "number" ? body.expectedClips : undefined)];
     else {
       const pack = readPack(body);
       if (!pack || !isId(pack.photo)) throw new Shown("Some choices are missing. Please check the form.", 400);

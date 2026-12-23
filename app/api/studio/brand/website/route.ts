@@ -10,9 +10,9 @@ export async function POST(request: Request) {
   }
   try {
     if (!request.headers.get("content-type")?.startsWith("application/json")) throw Error();
-    const { url } = await request.json();
+    const { url, product } = await request.json();
     if (typeof url !== "string" || !url.trim() || url.length > 500) throw Error();
-    return Response.json(await readWebsite(url));
+    return Response.json(await readWebsite(url, product === true));
   } catch {
     return Response.json({ error: "Could not read a public HTTPS website." }, { status: 400 });
   }

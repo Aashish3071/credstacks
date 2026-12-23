@@ -10,6 +10,7 @@ import { AccountForm } from "@/components/AccountForm";
 import { Mark } from "@/components/Chrome";
 import { rememberSignedIn } from "@/components/NavAccount";
 import { BrandPage } from "./BrandPage";
+import { Conversation } from "./Conversation";
 import { Create, type Draft } from "./Create";
 import { Editor } from "./Editor";
 import { AccountPage, PlanPage } from "./PlanPage";
@@ -27,7 +28,7 @@ type Ctx = {
   retry: (item: Item) => void;
   // Null when ads are kept in this browser, because the engine needs an account.
   left: api.Left | null;
-  addPack: (pack: Pack) => Promise<void>;
+  addPack: (pack: Pack, request?: string) => Promise<Item[]>;
   say: (text: string, undo?: () => void) => void;
   // What is filled in on the studio page, kept while the person looks at another page.
   draft: RefObject<Draft | null>;
@@ -69,6 +70,7 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
   const [keeps, setKeeps] = useState(true);
   const [items, setItems] = useState<Item[]>([]);
   const [brand, setBrandState] = useState<Brand>(noBrand);
+  const [manual, setManual] = useState(false);
   const [route, setRoute] = useState("studio");
   const [left, setLeft] = useState<api.Left | null>(null);
   const [waiting, setWaiting] = useState(0);
@@ -176,7 +178,8 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
   }, [make, patch, say, person]);
 
   // Asks the engine for news while it is making something. Asking also restarts work that has stopped.
-  const making = items.filter((i) => i.pack && i.status === "working").map((i) => i.id).join(",");
+  const making = items.filter((i) => i.pack && (i.status === "working" ||
+    (i.status === "failed" && i.failedShots && i.doc.shots?.some((s,n)=>!s.blob && !i.failedShots?.includes(n))))).map((i) => i.id).join(",");
   useEffect(() => {
     if (!person || !making) return;
     let gone = false;
@@ -326,15 +329,17 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
       },
       retry: (item) => {
         if (!item.pack) return void make(item);
-        api.makeAgain(item.id).then(([next]) => {
+        api.makeAgain(item.id,item.failedShots?.length).then(([next]) => {
           live.current.set(next.id, next);
           show();
         }).catch((err) => say(message(err)));
       },
       left,
-      addPack: async (pack) => {
-        for (const i of await api.startPack(pack)) live.current.set(i.id, i);
+      addPack: async (pack, request) => {
+        const created = await api.startPack(pack, request);
+        for (const i of created) live.current.set(i.id, i);
         show();
+        return created;
       },
       say,
       draft,
@@ -343,6 +348,7 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
   );
 
   const editing = route.startsWith("edit-") ? items.find((i) => i.id === route.slice(5)) : undefined;
+  useEffect(() => { if (route !== "studio") setManual(false); }, [route]);
   const page = editing?.status === "ready" ? "edit" : route === "keys" ? "plan" : ["library", "brand", "plan", "account"].includes(route) ? route : route.startsWith("edit-") ? "library" : "studio";
   const tab = (to: string, label: string, icon: string) => (
     <a title={label} href={`#${to}`} aria-current={page === to ? "page" : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg><span>{label}</span></a>
@@ -350,7 +356,7 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
 
   return (
     <StudioCtx.Provider value={ctx}>
-      <div className="studio" data-page={page}>
+      <div className="studio" data-page={page} data-chat={page==="studio" && !manual ? "yes" : undefined}>
         <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); main.current?.focus(); }}>Skip to the page</a>
         <header className="bar">
           <a className="logo" href="/"><Mark />Credstacks</a>
@@ -385,7 +391,8 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
             : page === "brand" ? <BrandPage />
             : page === "plan" ? <PlanPage />
             : page === "account" ? <AccountPage email={person?.email} onLeave={leave} onErase={erase} />
-            : <Create />}
+            : manual ? <><button className="link" onClick={()=>setManual(false)}>← Back to video chat</button><Create /></>
+            : <Conversation account={!!person} manual={()=>setManual(true)} />}
         </main>
         <div className="toast" role="status">
           {toast && (

@@ -117,7 +117,14 @@ export async function startPack(who: Who, pack: Pack, request: string | null): P
     if (open.rows[0].n >= MOST_OPEN) throw new Shown("You already have several packs being made. Wait for one to finish.", 429);
     const photo = await db.query("select 1 from studio_files where user_id = $1 and id = $2", [who.user, pack.photo]);
     if (!photo.rowCount) throw new Shown("That photo isn’t in your account. Add it again.", 400);
-    if (pack.story) return startStory(db, who, pack, pack_id, request);
+    if (pack.story) {
+      const created = await startStory(db, who, pack, pack_id, request);
+      // Commit the association with the charge, even if the client never receives the response.
+      if (request) await db.query(
+        `update studio_items set data = jsonb_set(data, '{item}', to_jsonb($3::text)), updated_at=now()
+         where user_id=$1 and id=$2 and data->>'record'='storyboard'`, [who.user, request, created[0].id]);
+      return created;
+    }
     await afford(db, who.user, { image: PACK_IMAGES, clip: pack.clip ? 1 : 0 });
 
     const brand = await brandOf(db, who.user);
@@ -153,7 +160,7 @@ async function startStory(db: PoolClient, who: Who, pack: Pack, pack_id: string,
   const brand = await brandOf(db, who.user);
   const now = Date.now();
   const doc: Doc = { ...design(brand, pack, pack.story!.hook, 0, "clip"), shots: shots.map((s) => ({ seconds: s.seconds, words: s.words })) };
-  const item: Item = { id: newId(), pack: pack_id, from: pack.photo, kind: "video", status: "working", name: `${pack.subject} video`, size: "9:16", doc, created: now, updated: now };
+  const item: Item = { id: newId(), pack: pack_id, from: pack.photo, project: request ?? undefined, kind: "video", status: "working", name: `${pack.subject} video`, size: "9:16", doc, created: now, updated: now };
   await db.query("insert into studio_items (user_id, id, data) values ($1, $2, $3)", [who.user, item.id, item]);
   // The plan row marks the request, so the same request isn't started twice. With a voice, it also makes the sound
   // first, and the shots wait for it. Sound is on us, so it isn't counted.
@@ -169,21 +176,26 @@ async function startStory(db: PoolClient, who: Who, pack: Pack, pack_id: string,
   return [item];
 }
 
-export async function tryAgain(who: Who, itemId: string): Promise<Item> {
+export async function tryAgain(who: Who, itemId: string, expectedClips?: number): Promise<Item> {
   const { pool } = backend();
   return together(pool, async (db) => {
     await queueUp(db, who.user);
     // Every failed part goes again: a product video can have more than one failed shot.
-    const { rows } = await db.query<Job>("select * from studio_jobs where user_id = $1 and item_id = $2 and state = 'failed' order by created_at", [who.user, itemId]);
+    const { rows } = await db.query<Job>("select * from studio_jobs where user_id = $1 and item_id = $2 and state = 'failed' order by created_at for update", [who.user, itemId]);
     const job = rows[0];
     if (!job) throw new Shown("This ad can’t be tried again. Make a new one instead.", 409);
+    if (expectedClips !== undefined && rows.filter(j=>j.kind==="clip").length !== expectedClips)
+      throw new Shown("Shot status changed. Reload to see the updated credit estimate.",409);
     await afford(db, who.user, { image: rows.filter((j) => j.kind === "image").length, clip: rows.filter((j) => j.kind === "clip").length });
     for (const one of rows) {
       await count(db, one, -1, "made again");
       const { pack, idea, shot, key, seconds, voice, cast } = one.input;
       await db.query("update studio_jobs set state = 'queued', input = $2, outside_id = null, own_key = false, provider = null, tries = 0, due = now(), held_until = null, updated_at = now() where id = $1", [one.id, { pack, idea, shot, key, seconds, voice, cast }]);
     }
-    const item = await changeItem(db, job, () => ({ status: "working", error: undefined, note: undefined }));
+    const item = await changeItem(db, job, current => {
+      const remaining = current.failedShots?.filter(n=>!rows.some(row=>row.input.shot===n));
+      return remaining?.length ? {failedShots:remaining} : { status: "working", error: undefined, note: undefined, failedShots: undefined };
+    });
     if (!item) throw new Shown("That ad was deleted.", 404);
     return item;
   });
@@ -321,7 +333,9 @@ async function end(pool: Pool, job: Job, error: string, giveBack: boolean) {
     const { rowCount } = await db.query("update studio_jobs set state = 'failed', held_until = null, updated_at = now() where id = $1 and state in ('running', 'waiting')", [job.id]);
     if (!rowCount) return;
     if (giveBack) await count(db, job, 1, "given back");
-    await changeItem(db, job, () => ({ status: "failed", error }));
+    await changeItem(db, job, item => ({ status: "failed", error,
+      ...(job.input.shot !== undefined && { failedShots: [...new Set([...(item.failedShots ?? []),job.input.shot])] }),
+    }));
   });
 }
 
@@ -636,7 +650,7 @@ export const canMake = (): Can => ({ voice: !!ourKeys().fal && !!providers.fal.s
 // Three plans to choose from, before anything is spent. Planning costs us little, so it isn't counted,
 // but each account may ask only a few times a minute.
 const asked = new Map<string, number[]>();
-export async function concepts(who: Who, pack: Pack): Promise<Concept[]> {
+export async function concepts(who: Who, pack: Pack, direction?: string): Promise<Concept[]> {
   const now = Date.now();
   const recent = (asked.get(who.user) ?? []).filter((t) => now - t < 60_000);
   if (recent.length >= 6) throw new Shown("That’s a lot of ideas in one minute. Wait a moment, then try again.", 429);
@@ -651,6 +665,7 @@ export async function concepts(who: Who, pack: Pack): Promise<Concept[]> {
   const avatar = entries.find(e => e?.kind === "Avatars" && e.preferred);
   const voice = entries.find(e => e?.kind === "Voices" && e.preferred)?.voice;
   return planConcepts(pack, clean(String(brand.type ?? ""), 60), asPhoto(photo), thinker(who, { provider: null } as Job), canMake(), {
+    direction,
     description: clean(String(brand.description ?? ""), 320),
     avatar: clean(String(avatar?.detail ?? ""), 250),
     voice: voice === "male" || voice === "female" ? voice : undefined,

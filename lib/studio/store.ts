@@ -19,6 +19,8 @@ export type Item = {
   maker?: string;
   // Ads made by the engine on the server: which pack, and the photo it started from.
   pack?: string;
+  project?: string;
+  failedShots?: number[];
   from?: string;
   // Something the person should look at before using the ad.
   note?: string;

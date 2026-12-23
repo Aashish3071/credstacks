@@ -77,7 +77,7 @@ async function head(url: URL, signal: AbortSignal): Promise<{ html: string; redi
   });
 }
 
-export function metadata(html: string) {
+export function metadata(html: string, product = false) {
   const fields = new Map<string, string>();
   for (const [tag] of html.matchAll(/<meta\b[^>]{1,4096}>/gi)) {
     const attrs = Object.fromEntries(
@@ -97,13 +97,13 @@ export function metadata(html: string) {
       .trim();
   return {
     name: clean(
-      fields.get("og:site_name") || html.match(/<title[^>]*>([^<]{1,1000})</i)?.[1] || fields.get("og:title") || "",
-    ).slice(0, 40),
+      (product ? fields.get("og:title") : fields.get("og:site_name")) || html.match(/<title[^>]*>([^<]{1,1000})</i)?.[1] || fields.get("og:title") || "",
+    ).slice(0, product ? 60 : 40),
     description: clean(fields.get("description") || fields.get("og:description") || "").slice(0, 320),
   };
 }
 
-export async function readWebsite(value: string) {
+export async function readWebsite(value: string, product = false) {
   let url = siteUrl(value.trim());
   const signal = AbortSignal.timeout(8000);
   for (let i = 0; i < 3; i++) {
@@ -112,7 +112,7 @@ export async function readWebsite(value: string) {
       url = siteUrl(new URL(redirect, url).href);
       continue;
     }
-    const data = metadata(html);
+    const data = metadata(html, product);
     if (!data.name && !data.description) throw Error();
     return { website: url.href, ...data };
   }
