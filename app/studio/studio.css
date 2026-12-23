@@ -390,3 +390,94 @@ input[type="color"]::-moz-color-swatch { border: 0; }
   .make .chips .chip-button { width:100%; justify-content:space-between; text-align:left; padding-block:6px; }
   .chip-button svg { flex:none; }
 }
+
+/* Brand workspace */
+.studio[data-page=brand] main { max-width:none; min-width:0; }
+.bk { --accent:#bf3418; line-height:1.45; }
+.bk svg { width:19px; height:19px; stroke:currentColor; fill:none; stroke-width:1.65; stroke-linejoin:round; stroke-linecap:round; flex:none; }
+.bk button { font:inherit; font-weight:550; color:inherit; background:white; border:1px solid var(--line); border-radius:9px; padding:7px 14px; cursor:pointer; }
+.bk button:hover { background:#f5f5f6; }
+.bk button:disabled { cursor:default; opacity:.55; }
+.bk button.bkPrimary { color:white; background:var(--accent); border-color:transparent; }
+.bk button.bkPrimary:hover { background:#a52b12; }
+.bkNav h1 { display:flex; gap:10px; align-items:center; font-size:22px; letter-spacing:-.04em; margin:0 0 22px; }
+.bkNav h1 a { color:inherit; text-decoration:none; background:#f3f3f4; border-radius:7px; padding:2px 6px; font:18px/1.35 sans-serif; }
+.bkNav label,.bkSetup form label { position:relative; display:flex; align-items:center; min-width:0; }
+.bkNav label svg,.bkSetup label svg { position:absolute; left:12px; color:#75757c; }
+.studio .bk .bkNav input,.studio .bk .bkSetup form input { padding:8px 10px 8px 39px; min-height:40px; font-size:14px; border-radius:10px; border-color:var(--line); }
+.bkNav div { display:grid; gap:4px; margin-top:14px; }
+.bkNav button { display:flex; align-items:center; gap:11px; padding:11px; border:0; }
+.bkNav button[aria-current] { background:#f4f4f5; }
+.bkNav button[aria-current] svg { color:var(--accent); }
+.bkNav button small { margin-left:auto; font-size:13px; }
+.bkBody { width:100%; max-width:1180px; margin:0 auto; min-width:0; }
+.bkTrail { display:flex; gap:10px; margin-bottom:22px; color:var(--soft); font-size:14px; }
+.bkTrail b { color:var(--ink); font-weight:600; }
+.bkSetup,.bkBody section { background:white; border:1px solid #e8e8eb; border-radius:20px; margin-bottom:22px; }
+.bkSetup { padding:20px 24px; border-radius:14px; }
+.bkSetup form { display:grid; align-items:center; gap:10px; grid-template-columns:1fr minmax(180px,32%) auto; }
+.bkSetup small,.bkRow small { display:block; margin-top:3px; }
+.bkBody section { padding:clamp(24px,3vw,44px); scroll-margin-top:20px; }
+.bk header,.bk footer { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+.bk footer { justify-content:flex-end; flex-wrap:wrap; }
+.bkBody section h2 { font:500 clamp(30px,3vw,42px)/1.12 Georgia,serif; letter-spacing:-.04em; margin:0; }
+.bkBody section p { margin:10px 0 25px; color:var(--soft); }
+.bkBody strong { font-weight:650; }
+.bkBody strong small { font-weight:400; margin-left:4px; }
+.bkEmpty { display:flex; align-items:center; justify-content:center; gap:10px; color:#696b73; padding:26px 0; font-size:14px; }
+.bkRow { display:flex; gap:10px; align-items:center; border:1px solid #e8e8eb; border-radius:12px; margin-top:12px; padding-right:12px; }
+.bkRow button:first-child { display:flex; min-width:0; flex:1; align-items:center; text-align:left; gap:14px; padding:14px; border:0; }
+.bkRow img,.bkRow svg { width:46px; height:46px; border-radius:9px; object-fit:contain; background:#f7f7f8; flex:none; }
+.bkRow svg { padding:12px; }
+.bkRow span { flex:1; min-width:0; }
+.bkRow b,.bkRow small { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.bkRow i { font:24px/1 sans-serif; color:var(--soft); }
+.bkRow em { font:inherit; font-size:12px; padding:4px 8px; border-radius:6px; color:#a12b12; background:#fff1ec; }
+.bkDialog { margin:auto; padding:26px; border:0; border-radius:20px; width:min(450px,92vw); max-height:90dvh; color:var(--ink); }
+.bkDialog::backdrop { background:#19191d55; }
+.bkDialog form,.bkReview { display:grid; gap:18px; }
+.bkReview { padding-top:18px; }
+.bkDialog header button { font-size:24px; line-height:1; border:0; }
+.bkDialog input[type=file] { width:100%; }
+.bkDialog input[type=checkbox] { accent-color:var(--accent); }
+.bkDialog label { min-width:0; }
+.bkPhotos { display:flex; gap:6px; overflow:auto; min-width:0; }
+.bkPhotos button { padding:4px; }
+.bkPhotos button[aria-pressed=true] { border-color:var(--accent); }
+.bkPhotos img { width:56px; height:56px; object-fit:contain; }
+.bk [role=alert] { color:var(--bad); margin-top:10px; }
+@media(min-width:861px){
+ .studio[data-page=brand] { grid-template-columns:76px minmax(0,1fr); }
+ .studio[data-page=brand] .bar { margin:0; top:0; height:100dvh; border:0; border-radius:0; padding:24px 14px; }
+ .studio[data-page=brand] .bar .logo { font-size:0; margin:0 0 22px; justify-content:center; gap:0; }
+ .studio[data-page=brand] .bar .mark { width:29px; height:29px; }
+ .studio[data-page=brand] .bar span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+ .studio[data-page=brand] main { padding:0; }
+ .bk { display:grid; grid-template-columns:clamp(224px,20vw,294px) minmax(0,1fr); align-items:start; }
+ .bkNav { position:sticky; top:0; height:100dvh; background:white; padding:24px 18px 18px 4px; border-right:1px solid var(--line); }
+ .bkBody { padding:28px clamp(24px,4vw,72px) 60px; }
+}
+@media(max-width:1050px){
+ .bkSetup form { grid-template-columns:minmax(0,1fr) auto; }
+ .bkSetup form div { grid-column:1/-1; }
+}
+@media(max-width:860px){
+ .bkTrail { display:none; }
+ .bkNav div { display:flex; overflow:auto; margin:10px 0 16px; }
+ .bkNav button { gap:5px; padding:9px; font-size:14px; }
+ .bkNav h1 { margin-bottom:14px; }
+ .bkNav button[aria-current] { background:#ffede7; color:var(--accent); }
+ .bkNav button small { display:none; }
+}
+@media(max-width:620px){
+ .bkNav div { display:grid; grid-template-columns:repeat(4,1fr); }
+ .bkNav button { flex-direction:column; font-size:12px; padding:8px 2px; }
+ .bkSetup,.bkBody section { padding:18px; margin-bottom:14px; }
+ .bkSetup small,.bkBody section p { font-size:13px; }
+ .bkRow { gap:0; padding:0; flex-wrap:wrap; }
+ .bkRow button:first-child { padding:10px; gap:8px; flex-basis:100%; }
+ .bkRow button+button { margin:0 10px 10px; width:100%; }
+ .bkRow img,.bkRow svg { width:38px; height:38px; }
+ .bkDialog { padding:18px; }
+}
+.studio .bkDialog input[type=file] { position:static; opacity:1; height:auto; width:100%; font-size:14px; }

@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { businesses } from "@/lib/samples";
-import { fonts, newDoc, readableOn } from "@/lib/studio/doc";
+import { fonts, readableOn } from "@/lib/studio/doc";
 import { shrink, shrinkLogo } from "@/lib/studio/media";
 import { getBlob, saveBlob, type Brand } from "@/lib/studio/store";
-import { AdCanvas } from "./AdCanvas";
+import { BrandLibrary } from "./BrandLibrary";
 import { go, useStudio } from "./Studio";
 
 export function BlobImg({ id, alt }: { id: string; alt: string }) {
@@ -89,17 +89,15 @@ export function BrandPage() {
     }
   }
 
-  const preview = newDoc({
-    layout: "panel", font: brand.font, main: brand.main, on: brand.on, logo: brand.logo,
-    media: brand.photos[0] ? { blob: brand.photos[0], kind: "image" } : null,
-    name: brand.name || "Your business", headline: "This is how your ads will look", detail: "₹999", cta: "Shop now",
-  });
-
   return (
-    <div className="two">
+    <BrandLibrary>
       <div className="form">
-        <h1>Your brand</h1>
-        <p className="lead">Every new ad uses these. Changes save as you make them.</p>
+        <label className="field"><span>Website</span>
+          <input type="url" value={brand.website ?? ""} placeholder="https://example.com" maxLength={500} onChange={e => set({ website: e.target.value })} />
+        </label>
+        <label className="field"><span>Brand description</span>
+          <textarea rows={3} maxLength={320} value={brand.description ?? ""} onChange={e => set({ description: e.target.value })} />
+        </label>
         <label className="field">
           <span>Business name</span>
           <input value={brand.name} maxLength={40} autoComplete="organization" onChange={(e) => set({ name: e.target.value })} />
@@ -150,10 +148,7 @@ export function BrandPage() {
           </ul>
           <small>Products, your shop, your team or your work.</small>
         </div>
-        <a className="btn main" href="#studio">Make an ad</a>
-        {!brand.name && !brand.photos.length && <SampleBusinesses title="Just looking? Fill this in with a made-up business" then="brand" />}
       </div>
-      <aside className="show"><AdCanvas doc={preview} size="4:5" label="Preview of an ad in your brand" /></aside>
-    </div>
+    </BrandLibrary>
   );
 }
