@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { site } from "@/lib/site";
+import { uses } from "@/lib/uses";
 import { NavAccount } from "./NavAccount";
 
 // The stacked mark from the Credstacks logo.
@@ -14,7 +15,8 @@ export function Mark() {
 }
 
 const links = [
-  { href: "/#how", label: "How it works" },
+  { href: "/how-it-works", label: "How it works" },
+  { href: "/for", label: "Businesses" },
   { href: "/pricing", label: "Pricing" },
 ];
 
@@ -37,12 +39,27 @@ export function Page({ current, children }: { current?: string; children: ReactN
       {children}
       <footer>
         <div className="in">
-          <p>The businesses shown are samples. Their photos are AI-made, and their ads were designed to show the finished look.</p>
-          <div>
-            {links.map((l) => <a key={l.href} href={l.href}>{l.label}</a>)}
-            <a href="/privacy">Privacy</a>
-            <a href={`mailto:${site.email}`}>{site.email}</a>
+          <div className="cols">
+            <div>
+              <a className="brand" href="/"><Mark />{site.name}</a>
+              <p>Ads and short videos from your own photos, for any business.</p>
+            </div>
+            <nav aria-label="Product">
+              <h2>Product</h2>
+              {links.map((l) => <a key={l.href} href={l.href}>{l.label}</a>)}
+              <a href="/signup">Sign up</a>
+            </nav>
+            <nav aria-label="Businesses">
+              <h2>Businesses</h2>
+              {uses.map((u) => <a key={u.slug} href={`/for/${u.slug}`}>{u.name[0].toUpperCase() + u.name.slice(1)}</a>)}
+            </nav>
+            <nav aria-label="Company">
+              <h2>Company</h2>
+              <a href="/privacy">Privacy</a>
+              <a href={`mailto:${site.email}`}>{site.email}</a>
+            </nav>
           </div>
+          <p className="note">The businesses shown are samples. Their photos are AI-made, and their ads were designed to show the finished look.</p>
         </div>
       </footer>
     </>

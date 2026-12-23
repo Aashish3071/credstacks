@@ -4,11 +4,7 @@ import type { NextConfig } from "next";
 const oldPages = ["about", "book-demo", "contact", "crm", "ecommerce", "erp", "hrms", "terms"];
 
 const config: NextConfig = {
-  redirects: async () => [
-    ...oldPages.map((page) => ({ source: `/${page}`, destination: "/", permanent: false })),
-    // How it works is now a section of the home page.
-    { source: "/how-it-works", destination: "/#how", permanent: false },
-  ],
+  redirects: async () => oldPages.map((page) => ({ source: `/${page}`, destination: "/", permanent: false })),
 };
 
 export default config;
