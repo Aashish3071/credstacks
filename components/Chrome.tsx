@@ -2,7 +2,7 @@ import { site } from "@/lib/site";
 import { EarlyAccessForm } from "./EarlyAccessForm";
 
 // The stacked mark from the Credstacks logo, in the page's blue.
-function Mark() {
+export function Mark() {
   return (
     <svg className="mark" viewBox="0 0 40 40" aria-hidden="true">
       <rect x="12.5" y="1" width="27" height="11" rx="3.5" opacity=".35" />
