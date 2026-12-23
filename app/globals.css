@@ -260,3 +260,8 @@ footer b { font-size: 21px; letter-spacing: -.04em; color: var(--ink); }
   .compare .price strong { font-size: 32px; }
   .checks, .split > div { grid-template-columns: minmax(0, 1fr); }
 }
+footer a { color: inherit; text-underline-offset: 4px; margin-right: 18px; }
+footer p:last-child a:last-child { margin-right: 0; }
+.prose { padding-top: 0; }
+.prose h2 { font-size: 24px; letter-spacing: -.02em; margin-top: 32px; }
+.prose p { max-width: 36em; margin-top: 8px; }

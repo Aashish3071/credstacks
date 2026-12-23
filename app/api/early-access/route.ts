@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { db } from "@/lib/db";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -13,25 +14,13 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Please check the email address." }, { status: 400 });
   }
 
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) {
+  const pool = db();
+  if (!pool) {
     return NextResponse.json({ error: "Sign-ups aren't open yet. Please check back soon." }, { status: 503 });
   }
 
   try {
-    const res = await fetch(`${url}/rest/v1/early_access?on_conflict=email`, {
-      method: "POST",
-      headers: {
-        apikey: key,
-        Authorization: `Bearer ${key}`,
-        "Content-Type": "application/json",
-        Prefer: "resolution=ignore-duplicates,return=minimal",
-      },
-      body: JSON.stringify({ email }),
-      signal: AbortSignal.timeout(8000),
-    });
-    if (!res.ok) throw new Error(`Supabase answered ${res.status}`);
+    await pool.query("insert into early_access (email) values ($1) on conflict do nothing", [email]);
   } catch (err) {
     console.error("early-access save failed:", err instanceof Error ? err.message : err);
     return NextResponse.json({ error: "We couldn't save that. Please try again." }, { status: 502 });
