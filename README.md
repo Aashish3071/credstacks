@@ -14,7 +14,7 @@ npm run dev
 - `lib/site.ts`: product name, page title and prices.
 - `lib/samples.ts`: made-up businesses and ad copy used by the demo.
 - `components/Landing.tsx`, `Pricing.tsx`, `HowItWorks.tsx`: the main pages.
-- `components/Posters.tsx`: the homepage picture, made of type and colour only.
+- `components/HeroPhone.tsx`: the homepage's 3D phone and prints. The ads on it are drawn by the studio's own `draw.ts`. Browsers without 3D get a flat ad.
 - `components/AccountPage.tsx`, `AccountForm.tsx`: `/signup` and `/login`. They use the studio's accounts.
 - `components/Chrome.tsx`: menu, footer and the sections pages share. `Page` sets a page's colour, and the homepage changes it to match the sample business on show.
 - `app/globals.css`: the look of the website, and the colours, type and buttons the studio builds on. `app/studio/studio.css`: the rest of the studio.

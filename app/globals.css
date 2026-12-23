@@ -51,24 +51,15 @@ h3 { font-size: 21px; font-weight: 600; font-stretch: 108%; line-height: 1.25; }
 .acts { display: flex; flex-wrap: wrap; gap: 12px; }
 .turn { grid-column: 1 / -1; display: flex; align-items: flex-start; gap: 20px; }
 .turn .tabs { flex: 1; margin: 0; }
-.pause { flex: none; min-height: 48px; min-width: 60px; padding: 0; border: 0; background: none; font-size: 16px; text-align: right; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.pause { flex: none; width: 48px; height: 48px; padding: 13px; border: 0; border-radius: 50%; background: rgb(255 255 255 / .14); cursor: pointer; }
+.pause:hover { background: rgb(255 255 255 / .24); }
+.pause svg { display: block; fill: currentColor; }
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.posters { display: grid; grid-template-columns: 1.265fr 1fr; gap: 14px; width: 100%; max-width: min(620px, 78svh); justify-self: end; }
-.poster { container-type: inline-size; overflow: hidden; border-radius: 10px; background: var(--g); color: var(--i); transition: background-color .9s ease; }
-.poster[data-size="9:16"] { grid-row: 1 / 3; }
-.poster[data-size="4:5"] { aspect-ratio: 4 / 5; }
-.poster[data-size="1:1"] { aspect-ratio: 1; }
-.poster > div { position: relative; height: 100%; padding: 8cqw; display: flex; flex-direction: column; justify-content: flex-end; gap: 5cqw; }
-.poster strong { font-size: 15cqw; font-weight: 600; line-height: 1; letter-spacing: -.03em; text-wrap: balance; }
-.poster.f-serif strong { font-size: 18.5cqw; line-height: .92; }
-.poster.f-condensed strong { font-size: 19.5cqw; line-height: .94; letter-spacing: -.01em; }
-.poster strong[lang="hi"] { font-family: "Anek Devanagari Variable", sans-serif; font-size: 14.5cqw; line-height: 1.16; letter-spacing: 0; margin-bottom: auto; }
-.poster span { font-size: max(6cqw, 13px); font-weight: 600; line-height: 1.3; }
-/* The three bars of the Credstacks mark, in the business's colours */
-.poster i { position: absolute; height: 17cqw; width: 92cqw; border-radius: 5cqw; }
-.poster i:nth-of-type(1) { top: 9cqw; left: 40cqw; }
-.poster i:nth-of-type(2) { top: 31cqw; left: 22cqw; }
-.poster i:nth-of-type(3) { top: 53cqw; left: 4cqw; }
+.stage { position: relative; width: 100%; height: clamp(460px, calc(100svh - 210px), 760px); }
+.stage > div:first-child { position: absolute; inset: -12px 0; opacity: 0; transition: opacity .7s; }
+.stage[data-state="on"] > div:first-child { opacity: 1; }
+.stage canvas { display: block; }
+.stage .ad { height: 100%; width: auto; margin: auto; }
 .tabs { display: flex; margin-top: 44px; overflow-x: auto; scrollbar-width: none; }
 .tabs button { flex: 1 0 auto; min-height: 48px; padding: 12px 22px 8px 0; border: 0; border-top: 2px solid rgb(255 255 255 / .24); background: none; color: #ddd6cf; font-size: 16px; text-align: left; cursor: pointer; }
 .tabs button:hover { color: var(--ink); }
@@ -232,17 +223,12 @@ footer a:hover { text-decoration: underline; text-underline-offset: 4px; }
 .ad[data-size="1:1"][lang="hi"] strong { font-size: 7.6cqw; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .poster strong, .poster span { animation: up .7s .12s ease-out both; }
-  .poster i { animation: along-in .9s cubic-bezier(.2, .8, .2, 1) both; }
-  .poster i:nth-of-type(2) { animation-delay: .08s; }
-  .poster i:nth-of-type(3) { animation-delay: .16s; }
   .moving img { animation: push 9s ease-out both; }
   .moving .msg > * { animation: up .6s ease-out both; }
   .moving .msg > :nth-child(2) { animation-delay: .15s; }
   .moving .msg > :nth-child(3) { animation-delay: .3s; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .page { transition: none; } }
-@keyframes along-in { from { transform: translateX(100cqw); } }
 @keyframes push { from { transform: scale(1.12); } }
 @keyframes up { from { transform: translateY(12px); opacity: 0; } }
 
@@ -260,7 +246,9 @@ footer a:hover { text-decoration: underline; text-underline-offset: 4px; }
   .menu > div { position: absolute; right: max(20px, 4vw); top: 68px; display: grid; min-width: 210px; padding: 8px 20px; border-radius: 8px; background: var(--deep); box-shadow: 0 16px 40px rgb(0 0 0 / .5); font-size: 18px; }
   .menu a { padding-block: 13px !important; }
   .hero { grid-template-columns: minmax(0, 1fr); padding-top: 20px; }
-  .posters { max-width: 520px; justify-self: center; gap: 10px; }
+  .hero { gap: 14px; }
+  .lede p { margin: 14px 0 20px; font-size: 18px; }
+  .stage { height: min(112vw, 560px); }
   .pick, .enter, .how > ul { grid-template-columns: minmax(0, 1fr); }
   .pick .tabs { display: flex; margin-top: 28px; }
   .goals { margin-top: 18px; }
@@ -268,6 +256,8 @@ footer a:hover { text-decoration: underline; text-underline-offset: 4px; }
   .enter { gap: 56px; }
 }
 @media (max-width: 560px) {
+  .acts { flex-wrap: nowrap; gap: 10px; }
+  .acts .btn { flex: 1 1 auto; min-height: 54px; padding: 0 10px; font-size: 16px; }
   .slider > .band { flex-direction: column; align-items: start; }
   .arrows button:first-child { order: 1; }
   .wide > img { height: 300px; width: 100%; object-fit: cover; object-position: 50% 82%; }
@@ -276,6 +266,7 @@ footer a:hover { text-decoration: underline; text-underline-offset: 4px; }
   .compare thead > tr > * { font-size: 18px; }
 }
 @media (max-width: 370px) {
-  .top { gap: 9px; }
-  .top .brand { font-size: 19px; }
+  .top { gap: 6px; font-size: 15px; }
+  .top .brand { font-size: 16px; }
+  .top .btn { padding-inline: 11px; font-size: 15px; }
 }

@@ -5,7 +5,7 @@ import { businesses, langs, type Lang } from "@/lib/samples";
 import { Ad } from "./Ad";
 import { AdSlider } from "./AdSlider";
 import { Footer, Nav, Page, Questions, StartBand } from "./Chrome";
-import { Posters } from "./Posters";
+import { HeroPhone } from "./HeroPhone";
 
 const [shop, auto, , salon, clinic] = businesses;
 
@@ -61,10 +61,12 @@ export function Landing() {
               <a className="btn big" href="/how-it-works">See how it works</a>
             </div>
           </div>
-          <Posters business={business} />
+          <HeroPhone business={business} paused={paused} />
           <div className="turn">
             {tabs}
-            <button type="button" className="pause" onClick={() => setPaused(!paused)}>{paused ? "Play" : "Pause"}<span className="unseen"> the changing examples</span></button>
+            <button type="button" className="pause" aria-label={paused ? "Play motion" : "Pause motion"} onClick={() => setPaused(!paused)}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d={paused ? "M8 5v14l11-7z" : "M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"} /></svg>
+            </button>
           </div>
         </section>
 
