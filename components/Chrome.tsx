@@ -44,6 +44,7 @@ export function Footer() {
     <footer className="band">
       <b><Mark />{site.name}</b>
       <p>The businesses shown are made up, and their photos are AI-generated.</p>
+      <p><a href={`mailto:${site.email}`}>{site.email}</a> <a href="/privacy">Privacy</a></p>
     </footer>
   );
 }

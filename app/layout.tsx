@@ -9,8 +9,9 @@ import { site } from "@/lib/site";
 export const metadata: Metadata = {
   title: `${site.name}: ${site.title}`,
   description: site.description,
-  // Remove this line at launch, when the site should appear on Google.
-  robots: { index: false },
+  metadataBase: new URL(site.url),
+  alternates: { canonical: "./" },
+  openGraph: { siteName: site.name, type: "website", locale: "en_IN" },
 };
 
 export const viewport: Viewport = { themeColor: "#ffffff" };
