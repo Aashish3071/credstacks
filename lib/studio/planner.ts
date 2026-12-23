@@ -57,11 +57,11 @@ const claims = /guarantee|garanti|\bcure|\bbest\b|no\.? ?1\b|\bfree\b|\bmuft\b|�
 const savings = /\boff\b|discount|\bsale\b|%|₹|\brs\b|छूट|डिस्काउंट|सेल(?!्फ)/iu;
 
 // A headline goes on a real business's ad, so one that says something the business didn't is dropped.
-export function honest(line: unknown, pack: Pack): string | null {
+export function honest(line: unknown, pack: Pack, most = 70): string | null {
   if (typeof line !== "string") return null;
   const text = clean(line, 200).replace(/[“”]/g, "").replace(/\s+/g, " ");
   const said = `${pack.subject} ${pack.detail}`;
-  if (text.length < 4 || text.length > 70 || /[#<>{}]|\p{Extended_Pictographic}/u.test(text)) return null;
+  if (text.length < 4 || text.length > most || /[#<>{}]|\p{Extended_Pictographic}/u.test(text)) return null;
   if (/[\u0900-\u097f]/.test(text.replace(pack.subject, "")) !== (pack.lang === "hi")) return null;
   const known = new Set(digits(said));
   if (digits(text).some((n) => !known.has(n))) return null;

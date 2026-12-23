@@ -52,8 +52,44 @@ export type Doc = {
   // Videos close on an end card with the same words (layout "end"). Off only when the person turns it off.
   ending?: boolean;
   // A product video of several shots, played in order. Each has its own caption. blob is missing until it is made.
-  shots?: { blob?: string; seconds: number; words: string }[];
+  shots?: Shot[];
+  // Music under a product video, as a stored file.
+  music?: string;
+  // Shows an AI presenter, so every frame says it is AI-generated. The editor can't turn this off.
+  ai?: boolean;
 };
+// line and voice: the words spoken over the shot and their sound file. cues: when each part of the line is heard, in
+// seconds from the start of the shot. Captions follow the cues while the caption still reads as the spoken line.
+export type Shot = { blob?: string; seconds: number; words: string; line?: string; voice?: string; cues?: { at: number; text: string }[] };
+
+// A product video with a voice or music plays to its own timeline: every shot lasts its planned seconds, and the sound
+// comes from the voice and music instead of the clips.
+export const hasSound = (doc: Doc) => !!doc.music || !!doc.shots?.some((s) => s.voice);
+
+// The caption on screen t seconds into a shot.
+export function captionAt(shot: Shot, t: number | undefined): string {
+  if (!shot.cues?.length || shot.words !== shot.line) return shot.words;
+  if (t === undefined) return shot.words;
+  let text = shot.cues[0].text;
+  for (const c of shot.cues) if (c.at <= t) text = c.text;
+  return text;
+}
+
+// Splits a spoken line into short captions of a few words, each shown from when its first word is heard.
+export function cuesOf(words: { text: string; start: number }[], most = 4): { at: number; text: string }[] {
+  const cues: { at: number; text: string }[] = [];
+  let group: typeof words = [];
+  const flush = () => {
+    if (group.length) cues.push({ at: Math.round(group[0].start * 100) / 100, text: group.map((w) => w.text).join(" ") });
+    group = [];
+  };
+  for (const w of words) {
+    group.push(w);
+    if (group.length >= most || (group.length >= 2 && /[.,!?;:।]$/.test(w.text))) flush();
+  }
+  flush();
+  return cues;
+}
 export const endsWithCard = (doc: Doc) => doc.media?.kind === "video" && doc.ending !== false;
 export const asEndCard = (doc: Doc): Doc => ({ ...doc, layout: "end", nudge: {}, crop: {} });
 

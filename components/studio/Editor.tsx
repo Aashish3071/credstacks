@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState, type PointerEvent as Press } from "react";
-import { asEndCard, centred, cropOf, endsWithCard, fontCss, fonts, heightOf, layouts, readableOn, roleNames, sizes, still, type Box, type Crop, type Doc, type Nudge, type Plan, type Size, type Text } from "@/lib/studio/doc";
+import { asEndCard, captionAt, centred, hasSound, cropOf, endsWithCard, fontCss, fonts, heightOf, layouts, readableOn, roleNames, sizes, still, type Box, type Crop, type Doc, type Nudge, type Plan, type Size, type Text } from "@/lib/studio/doc";
 import { draw, END_SECONDS, loadFonts, MOTION_SECONDS, type Assets } from "@/lib/studio/draw";
-import { drawEnding, shrink, stillAssets } from "@/lib/studio/media";
+import { drawEnding, mixSound, shrink, stillAssets, timeline } from "@/lib/studio/media";
 import { getBlob, newId, saveBlob, type Item } from "@/lib/studio/store";
 import { BlobImg } from "./BrandPage";
 import { usePhotos } from "./Create";
@@ -11,6 +11,17 @@ import { Download } from "./Download";
 import { go, useStudio } from "./Studio";
 
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
+
+// Browsers only let sound start from a tap, so the player's sound is switched on in the Play button's own handler.
+let speaker: AudioContext | null = null;
+function wakeSpeaker() {
+  try {
+    speaker ??= new AudioContext();
+    if (speaker.state === "suspended") void speaker.resume();
+  } catch {
+    speaker = null;
+  }
+}
 const arrows: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
 export function Editor({ item }: { item: Item }) {
@@ -126,9 +137,68 @@ export function Editor({ item }: { item: Item }) {
     if (!playing) {
       if (ending && seeEnd) draw(pen, w, asEndCard(doc), size, assets);
       // A product video's design words wait for its end card, so its first frame shows the first caption.
-      else if (shots) draw(pen, w, doc, size, assets, { caption: shots[0].words });
+      else if (shots) draw(pen, w, doc, size, assets, { caption: captionAt(shots[0], undefined) });
       setPlan((ending && seeEnd) || shots ? null : draw(pen, w, doc, size, assets, { hide: typing ? (picked ?? undefined) : undefined }));
       return;
+    }
+    // A product video with its own voice or music plays to its own clock: the sound's.
+    if (shots && hasSound(doc) && clip.current) {
+      const v = clip.current;
+      const plan = timeline(doc);
+      let dead = false;
+      let frame = 0;
+      let at = -1;
+      let node: AudioBufferSourceNode | null = null;
+      let began = performance.now() / 1000;
+      const now = () => (node && speaker ? speaker.currentTime : performance.now() / 1000) - began;
+      const tick = () => {
+        const t = now();
+        if (t >= plan.total) return setPlaying(false);
+        if (t < plan.shots) {
+          const n = Math.max(0, plan.parts.findIndex((p) => t < p.start + p.seconds));
+          if (n !== at) {
+            at = n;
+            v.muted = true;
+            if (clipUrls[n]) {
+              v.src = clipUrls[n];
+              v.currentTime = 0;
+              v.play().catch(() => {});
+            }
+          }
+          const media = v.readyState >= 2 ? { source: v, w: v.videoWidth, h: v.videoHeight } : assets.media;
+          const own = t - plan.parts[n].start;
+          draw(pen, w, doc, size, { ...assets, media }, { time: own, caption: captionAt(shots[n], own) });
+        } else {
+          const media = v.readyState >= 2 ? { source: v, w: v.videoWidth, h: v.videoHeight } : assets.media;
+          const lastShot = shots[shots.length - 1];
+          drawEnding(pen, w, doc, size, { ...assets, media }, assets, t - plan.shots, captionAt(lastShot, lastShot.seconds));
+        }
+        frame = requestAnimationFrame(tick);
+      };
+      mixSound(doc).then((mix) => {
+        if (dead) return;
+        if (speaker) {
+          node = new AudioBufferSourceNode(speaker, { buffer: mix });
+          node.connect(speaker.destination);
+          node.start();
+          began = speaker.currentTime;
+        } else began = performance.now() / 1000;
+        frame = requestAnimationFrame(tick);
+      }, () => {
+        if (dead) return;
+        say("The sound for this video couldn't be loaded. It plays without it.");
+        began = performance.now() / 1000;
+        frame = requestAnimationFrame(tick);
+      });
+      return () => {
+        dead = true;
+        cancelAnimationFrame(frame);
+        try {
+          node?.stop();
+        } catch {}
+        v.pause();
+        if (clipUrls[0]) v.src = clipUrls[0];
+      };
     }
     const v = clipId ? clip.current : null;
     let frame = 0;
@@ -396,7 +466,7 @@ export function Editor({ item }: { item: Item }) {
         {plan && !playing && plan.warnings.length > 0 && <ul className="warnings" role="status">{plan.warnings.map((w) => <li key={w}>{w}</li>)}</ul>}
         {video && (
           <div className="line">
-            <button type="button" className="btn" onClick={() => { if (!playing) pick(null); setSeeEnd(false); setPlaying(!playing); }}>{playing ? "Stop" : "Play"}</button>
+            <button type="button" className="btn" onClick={() => { if (!playing) { pick(null); wakeSpeaker(); } setSeeEnd(false); setPlaying(!playing); }}>{playing ? "Stop" : "Play"}</button>
             {endsWithCard(doc) && !playing && <button type="button" className="btn" aria-pressed={seeEnd} onClick={() => { pick(null); setSeeEnd(!seeEnd); }}>{seeEnd ? "Show the start" : "Show the end card"}</button>}
           </div>
         )}
@@ -484,11 +554,15 @@ export function Editor({ item }: { item: Item }) {
               </div>
             </div>
             </> : <>
-              {shots && <p className="hint">Captions on each shot. The words below them go on the end card.</p>}
+              {shots && <p className="hint">{shots.some((s) => s.line) ? "Captions follow the voice, a few words at a time. If you change one, it shows as you typed it, all at once." : "Captions on each shot."} The words below them go on the end card.</p>}
+              {doc.ai && <p className="hint">This video has an AI presenter, so it always shows the “AI-generated” label.</p>}
               {shots?.map((sh, i) => (
-                <label className="field" key={`shot-${i}`}><span>Shot {i + 1} caption <small>{sh.seconds} s</small></span>
-                  <input value={sh.words} maxLength={70} onChange={(e) => { const words = e.target.value; change((d) => ({ ...d, shots: d.shots?.map((x, n) => (n === i ? { ...x, words } : x)) }), `shot-${i}`); }} />
-                </label>
+                <div className="field" key={`shot-${i}`}>
+                  <label><span>Shot {i + 1} caption <small>{sh.seconds} s</small></span>
+                    <input value={sh.words} maxLength={sh.line ? 160 : 70} onChange={(e) => { const words = e.target.value; change((d) => ({ ...d, shots: d.shots?.map((x, n) => (n === i ? { ...x, words } : x)) }), `shot-${i}`); }} />
+                  </label>
+                  {sh.line && sh.words !== sh.line && <button type="button" className="link" onClick={() => change((d) => ({ ...d, shots: d.shots?.map((x, n) => (n === i ? { ...x, words: x.line! } : x)) }))}>Use the spoken words</button>}
+                </div>
               ))}
               {doc.texts.filter((t) => t.role !== "extra" && !(t.role === "name" && doc.logo)).map((t) => (
                 <label className="field" key={t.id}><span>{roleNames[t.role]}</span>

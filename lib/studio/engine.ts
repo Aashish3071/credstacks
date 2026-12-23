@@ -5,10 +5,10 @@ import { get, put } from "@vercel/blob";
 import type { Pool, PoolClient } from "pg";
 import sharp from "sharp";
 import { site } from "@/lib/site";
-import { newDoc, readFacts, type Doc, type Layout } from "./doc";
+import { cuesOf, newDoc, readFacts, type Doc, type Layout } from "./doc";
 import { chooseLayouts } from "./choose";
 import { clipFrames } from "./frames";
-import { keyPrompt, planConcepts, shotPrompt, type Concept } from "./story";
+import { castPrompt, keyPrompt, musicPrompt, planConcepts, presenterKeyPrompt, shotPrompt, SPOKEN_SECONDS, type Can, type Concept } from "./story";
 import { readLook, type Look } from "./look";
 import { findFault, fixes, planPack, warnings, type Fault, type Idea, type Think } from "./planner";
 import { notAvailable, ourKeys, providers, Shown, type Photo, type ProviderId } from "./providers";
@@ -18,7 +18,9 @@ import type { Brand, Item } from "./store";
 
 type Kind = "image" | "clip";
 // shot and key belong to a product video: which of its shots this job makes, and that shot's first frame once made.
-type Input = { pack: Pack; idea?: Idea; fix?: Fault; misses?: number; began?: number; shot?: number; key?: string };
+// sound: the job that makes a product video's voice, music and presenter before its shots start. It then gives each
+// shot its length (seconds), its spoken line (voice) and the presenter picture (cast).
+type Input = { pack: Pack; idea?: Idea; fix?: Fault; misses?: number; began?: number; shot?: number; key?: string; sound?: boolean; seconds?: number; voice?: string; cast?: string };
 type Job = {
   id: string;
   user_id: string;
@@ -146,11 +148,15 @@ async function startStory(db: PoolClient, who: Who, pack: Pack, pack_id: string,
   const doc: Doc = { ...design(brand, pack, pack.story!.hook, 0, "clip"), shots: shots.map((s) => ({ seconds: s.seconds, words: s.words })) };
   const item: Item = { id: newId(), pack: pack_id, from: pack.photo, kind: "video", status: "working", name: `${pack.subject} video`, size: "9:16", doc, created: now, updated: now };
   await db.query("insert into studio_items (user_id, id, data) values ($1, $2, $3)", [who.user, item.id, item]);
-  // The plan row only marks the request, so the same request isn't started twice. It is already done.
-  await db.query("insert into studio_jobs (id, user_id, pack_id, item_id, kind, state, own_key, provider, input) values ($1, $2, $3, null, 'plan', 'done', false, null, $4)", [newId(), who.user, pack_id, { pack, request, source: "ours" }]);
+  // The plan row marks the request, so the same request isn't started twice. With a voice, it also makes the sound
+  // first, and the shots wait for it. Sound is on us, so it isn't counted.
+  const sound = !!pack.story!.voice && !!providers.fal.speak && !!ourKeys().fal;
+  await db.query("insert into studio_jobs (id, user_id, pack_id, item_id, kind, state, own_key, provider, input) values ($1, $2, $3, $4, 'plan', $5, false, null, $6)", [
+    newId(), who.user, pack_id, sound ? item.id : null, sound ? "queued" : "done", { pack, request, source: "ours", ...(sound && { sound: true }) },
+  ]);
   for (const n of shots.keys()) {
     const job = { id: newId(), user_id: who.user, kind: "clip" };
-    await db.query("insert into studio_jobs (id, user_id, pack_id, item_id, kind, state, own_key, provider, input) values ($1, $2, $3, $4, 'clip', 'queued', false, null, $5)", [job.id, who.user, pack_id, item.id, { pack, shot: n }]);
+    await db.query("insert into studio_jobs (id, user_id, pack_id, item_id, kind, state, own_key, provider, input) values ($1, $2, $3, $4, 'clip', $5, false, null, $6)", [job.id, who.user, pack_id, item.id, sound ? "blocked" : "queued", { pack, shot: n }]);
     await count(db, job, -1, "made");
   }
   return [item];
@@ -167,8 +173,8 @@ export async function tryAgain(who: Who, itemId: string): Promise<Item> {
     await afford(db, who.user, { image: rows.filter((j) => j.kind === "image").length, clip: rows.filter((j) => j.kind === "clip").length });
     for (const one of rows) {
       await count(db, one, -1, "made again");
-      const { pack, idea, shot, key } = one.input;
-      await db.query("update studio_jobs set state = 'queued', input = $2, outside_id = null, own_key = false, provider = null, tries = 0, due = now(), held_until = null, updated_at = now() where id = $1", [one.id, { pack, idea, shot, key }]);
+      const { pack, idea, shot, key, seconds, voice, cast } = one.input;
+      await db.query("update studio_jobs set state = 'queued', input = $2, outside_id = null, own_key = false, provider = null, tries = 0, due = now(), held_until = null, updated_at = now() where id = $1", [one.id, { pack, idea, shot, key, seconds, voice, cast }]);
     }
     const item = await changeItem(db, job, () => ({ status: "working", error: undefined, note: undefined }));
     if (!item) throw new Shown("That ad was deleted.", 404);
@@ -271,7 +277,7 @@ export async function stalled(who: Who) {
 
 async function step(pool: Pool, who: Who, job: Job & { was: string }) {
   try {
-    if (job.kind === "plan") return await plan(pool, who, job);
+    if (job.kind === "plan") return await (job.input.sound ? makeSound(pool, who, job) : plan(pool, who, job));
     const there = await pool.query("select 1 from studio_items where user_id = $1 and id = $2", [job.user_id, job.item_id]);
     // Deleted before anything was made, so it isn't counted. Once a service has started, it is.
     if (!there.rowCount) return await end(pool, job, "This was deleted before it finished.", !job.outside_id && job.tries === 1);
@@ -348,6 +354,12 @@ const thinker = (who: Who, job: Job): Think => (rules, ask, photos) =>
 async function readFile(job: Job): Promise<Buffer> {
   const file = await get(filePath(job.user_id, job.input.pack.photo), { access: "private" });
   if (file?.statusCode !== 200) throw new Shown("The photo for this ad is missing.", 400);
+  return Buffer.from(await new Response(file.stream).arrayBuffer());
+}
+
+async function readBlob(user: string, id: string, missing = "A file for this ad is missing. Please make it again."): Promise<Buffer> {
+  const file = await get(filePath(user, id), { access: "private" });
+  if (file?.statusCode !== 200) throw new Shown(missing, 400);
   return Buffer.from(await new Response(file.stream).arrayBuffer());
 }
 
@@ -445,20 +457,103 @@ async function makeClip(pool: Pool, who: Who, job: Job & { was: string }) {
   await finish(pool, job, (item) => ({ status: "ready", error: undefined, made: { by: id, check: "unchecked" }, note: warnings.unchecked, doc: { ...item.doc, media: { blob, kind: "video", poster: pack.photo } } }));
 }
 
+// ---- A product video's sound
+
+// The voices, from the ElevenLabs voice library. STUDIO_VOICE_FEMALE and STUDIO_VOICE_MALE in Vercel can set others,
+// such as Indian voices, by name or voice ID.
+const voiceOf = (v: "female" | "male") => (v === "male" ? process.env.STUDIO_VOICE_MALE || "Brian" : process.env.STUDIO_VOICE_FEMALE || "Sarah");
+// How long the end card lasts, as in the studio's player.
+const END_CARD = 3;
+// An MP3 at 128 kbps, for when the service gives no word timings.
+const mp3Seconds = (bytes: Uint8Array) => (bytes.length * 8) / 128_000;
+// Word timings spread evenly over the line, when the service gives none.
+const evenly = (line: string, secs: number) => {
+  const words = line.split(/\s+/).filter(Boolean);
+  return words.map((text, i) => ({ text, start: (secs * i) / words.length }));
+};
+
+// Makes the spoken lines first, so each shot lasts as long as its line, then the music for the whole length and the
+// presenter picture. Then the shots start. If this keeps failing, the video goes ahead without sound or presenter.
+async function makeSound(pool: Pool, who: Who, job: Job) {
+  const { pack } = job.input;
+  const story = pack.story!;
+  const key = ourKeys().fal;
+  const fal = providers.fal;
+  type Found = { seconds: number; line?: string; voice?: string; cues?: { at: number; text: string }[] };
+  let found: Found[] = story.shots.map((s) => ({ seconds: s.seconds }));
+  let music: string | undefined;
+  let cast: string | undefined;
+  if (key && fal.speak && job.tries < 3) {
+    const lang = pack.lang === "en" ? "en" : "hi";
+    const voice = voiceOf(story.voice ?? "female");
+    found = await Promise.all(story.shots.map(async (s): Promise<Found> => {
+      if (!s.line) return { seconds: s.seconds };
+      const { audio, words } = await fal.speak!(key, s.line, voice, lang);
+      const heard = words.at(-1)?.end ?? mp3Seconds(audio);
+      const blob = await keep(pool, job, Buffer.from(audio), "audio/mpeg");
+      const seconds = Math.min(SPOKEN_SECONDS.most, Math.max(SPOKEN_SECONDS.least, Math.ceil(heard + 0.6)));
+      return { seconds, line: s.line, voice: blob, cues: cuesOf(words.length ? words : evenly(s.line, heard)) };
+    }));
+    const total = found.reduce((t, f) => t + f.seconds, 0) + END_CARD;
+    const scene = story.shots.find((s) => s.presenter)?.setting ?? story.shots[0].setting;
+    [music, cast] = await Promise.all([
+      // A video without music is still a video, so music never holds it up.
+      story.music && fal.music
+        ? fal.music(key, musicPrompt(story.music), total).then((b) => keep(pool, job, Buffer.from(b), "audio/mp4"), (err) => void console.error("music failed:", err instanceof Error ? err.message : err))
+        : undefined,
+      story.presenter ? makeCast(pool, who, job, story.presenter, scene) : undefined,
+    ]);
+  }
+  await together(pool, async (db) => {
+    const { rowCount } = await db.query("update studio_jobs set state = 'done', held_until = null, updated_at = now() where id = $1 and state = 'running'", [job.id]);
+    if (!rowCount) return;
+    await changeItem(db, job, (item) => ({
+      doc: {
+        ...item.doc,
+        // With a voice, the caption is the spoken line, shown a few words at a time as they are heard.
+        shots: (item.doc.shots ?? []).map((s, i) => ({ ...s, ...found[i], ...(found[i]?.line && { words: found[i].line }) })),
+        ...(music && { music }),
+        ...(cast && { ai: true }),
+      },
+    }));
+    const { rows } = await db.query<Job>("select * from studio_jobs where item_id = $1 and user_id = $2 and kind = 'clip' and state = 'blocked'", [job.item_id, job.user_id]);
+    for (const next of rows) {
+      const f = found[next.input.shot ?? 0];
+      await db.query("update studio_jobs set state = 'queued', due = now(), input = $2 where id = $1", [next.id, { ...next.input, seconds: f?.seconds, voice: f?.voice, cast }]);
+    }
+  });
+}
+
+// The presenter picture: an invented person holding the real product, checked against the photo.
+async function makeCast(pool: Pool, who: Who, job: Job, presenter: string, setting: string): Promise<string> {
+  const original = await jpeg(await readFile(job), 1024);
+  const made = await firstAnswer(servicesFor({ provider: null }), (id, k) => providers[id].image(k, castPrompt(job.input.pack.subject, presenter, setting), asPhoto(original), AbortSignal.timeout(PICTURE_TIME)));
+  const raw = made.answer instanceof Response ? Buffer.from(await made.answer.arrayBuffer()) : Buffer.from(made.answer);
+  const picture = await jpeg(raw, 1600);
+  const check = await findFault(asPhoto(original), asPhoto(await jpeg(picture, 1024)), thinker(who, job));
+  if (check === "subject") throw new Shown("The presenter picture changed the product. Trying again.");
+  return keep(pool, job, picture, "image/jpeg");
+}
+
 // One shot of a product video: its first frame from the person's photo, then the clip, then it joins the ad.
 async function makeShot(pool: Pool, who: Who, job: Job & { was: string }) {
-  const { pack, shot: n = 0, key, fix } = job.input;
-  const shots = pack.story?.shots ?? [];
-  const shot = shots[n];
+  const { pack, shot: n = 0, key, fix, cast, voice } = job.input;
+  const story = pack.story;
+  const shots = story?.shots ?? [];
+  // Without a presenter picture, a presenter shot is filmed like the others: the product, and hands at most.
+  const shot = shots[n] && (cast ? shots[n] : { ...shots[n], presenter: false, talk: false });
   if (!shot) return end(pool, job, "This shot is missing from the plan. Please make the video again.", true);
+  const seconds = job.input.seconds ?? shot.seconds;
   const brand = await brandOf(pool, job.user_id);
   if (!job.outside_id && !key) {
     // As with a picture: a request that stopped while the first frame was being made may already have been paid for.
     if (job.was === "running") throw new Shown("This stopped before it finished. Please try again.");
     // The first frame: the real product in this shot's scene, checked against the photo. One more go if it drifted.
+    // A presenter shot starts from the presenter picture, so it is the same person every time.
     const original = await jpeg(await readFile(job), 1024);
-    const prompt = keyPrompt(shot, pack.subject) + (fix ? ` ${fixes[fix]}` : "");
-    const made = await firstAnswer(servicesFor(job), (id, k) => providers[id].image(k, prompt, asPhoto(original), AbortSignal.timeout(PICTURE_TIME)));
+    const from = shot.presenter ? await jpeg(await readBlob(job.user_id, cast!), 1024) : original;
+    const prompt = (shot.presenter ? presenterKeyPrompt(shot, pack.subject) : keyPrompt(shot, pack.subject)) + (fix ? ` ${fixes[fix]}` : "");
+    const made = await firstAnswer(servicesFor(job), (id, k) => providers[id].image(k, prompt, asPhoto(from), AbortSignal.timeout(PICTURE_TIME)));
     const raw = made.answer instanceof Response ? Buffer.from(await made.answer.arrayBuffer()) : Buffer.from(made.answer);
     const picture = await jpeg(raw, 1600);
     const check = await findFault(asPhoto(original), asPhoto(await jpeg(picture, 1024)), thinker(who, job));
@@ -469,12 +564,15 @@ async function makeShot(pool: Pool, who: Who, job: Job & { was: string }) {
   }
   if (!job.outside_id) {
     if (job.was === "running") throw new Shown("This stopped before it finished. Please try again.");
-    const file = await get(filePath(job.user_id, key!), { access: "private" });
-    if (file?.statusCode !== 200) throw new Shown("The first frame of this shot is missing. Please try again.", 400);
-    const { first, last } = await clipFrames(Buffer.from(await new Response(file.stream).arrayBuffer()), brand.main ?? "#121212");
+    const { first, last } = await clipFrames(await readBlob(job.user_id, key!, "The first frame of this shot is missing. Please try again."), brand.main ?? "#121212");
     // Only the last shot ends on the end card. The others cut to the next shot.
     const final = n === shots.length - 1;
-    const started = await firstAnswer(servicesFor(job), (id, k) => providers[id].startVideo(k, shotPrompt(shot, pack.subject), first, final ? last : undefined, shot.seconds));
+    // A talking shot goes to a service that moves the lips in time with the voice. It may differ from the first frame's.
+    const talkers = shot.talk && voice ? servicesFor({ provider: null }).filter(([id]) => providers[id].talk) : [];
+    const speech = talkers.length ? { type: "audio/mpeg", bytes: new Uint8Array(await readBlob(job.user_id, voice!)).buffer } : undefined;
+    const filmed = speech ? shot : { ...shot, talk: false };
+    const started = await firstAnswer(speech ? talkers : servicesFor(job), (id, k) =>
+      providers[id].startVideo(k, shotPrompt(filmed, pack.subject, story?.presenter), first, final ? last : undefined, seconds, speech));
     job.outside_id = started.answer;
     job.provider = started.by;
     return void (await later(pool, job, "waiting", 20, { began: Date.now() }));
@@ -523,6 +621,9 @@ export async function keepWorking(who: Who) {
 
 // ---- Concepts for a product video
 
+// Voices, music and presenters need fal.ai.
+export const canMake = (): Can => ({ voice: !!ourKeys().fal && !!providers.fal.speak, presenter: !!ourKeys().fal && !!providers.fal.talk });
+
 // Three plans to choose from, before anything is spent. Planning costs us little, so it isn't counted,
 // but each account may ask only a few times a minute.
 const asked = new Map<string, number[]>();
@@ -537,7 +638,7 @@ export async function concepts(who: Who, pack: Pack): Promise<Concept[]> {
   if (!Object.keys(ourKeys()).length) throw notAvailable();
   const brand = await brandOf(pool, who.user);
   const photo = await jpeg(await readFile({ user_id: who.user, input: { pack } } as Job), 1024);
-  return planConcepts(pack, clean(String(brand.type ?? ""), 60), asPhoto(photo), thinker(who, { provider: null } as Job));
+  return planConcepts(pack, clean(String(brand.type ?? ""), 60), asPhoto(photo), thinker(who, { provider: null } as Job), canMake());
 }
 
 // ---- Single ads made in the browser's own flow (not packs)

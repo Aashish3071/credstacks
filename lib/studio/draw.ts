@@ -85,6 +85,7 @@ export function draw(pen: Pen, width: number, doc: Doc, size: Size, assets: Asse
     }
     p.boxes.forEach((b, i) => b.id !== hide && enter(i + (p.logo ? 1 : 0), () => words(pen, b)));
   }
+  if (layer !== "base" && doc.ai) aiLabel(pen, size);
   pen.setTransform(1, 0, 0, 1, 0, 0);
   return p;
 }
@@ -121,6 +122,28 @@ function base(pen: Pen, p: Plan, doc: Doc, size: Size, media: Picture | null, ti
     pen.fillRect(0, y0, 100, y1 - y0);
   }
   fill(pen, p.over);
+}
+
+// On every frame of a video with an AI presenter, clear of the platform's own buttons at the top.
+export const AI_LABEL = "AI-generated";
+function aiLabel(pen: Pen, size: Size) {
+  const px = 2.6;
+  pen.save();
+  pen.globalAlpha = 1;
+  pen.font = fontCss("sans", 600, px);
+  const w = pen.measureText(AI_LABEL).width + 3.2;
+  const h = px * 1.9;
+  const x = 100 - 4 - w;
+  const y = size === "9:16" ? 15 : 4;
+  pen.fillStyle = "rgba(0,0,0,0.55)";
+  pen.beginPath();
+  pen.roundRect(x, y, w, h, h / 2);
+  pen.fill();
+  pen.fillStyle = "#ffffff";
+  pen.textAlign = "center";
+  pen.textBaseline = "middle";
+  pen.fillText(AI_LABEL, x + w / 2, y + h / 2 + px * 0.05);
+  pen.restore();
 }
 
 function words(pen: Pen, b: Box) {

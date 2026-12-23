@@ -6,6 +6,10 @@ export type ProviderId = "freemodel" | "fal";
 export type JobState = { status: "working" | "ready" } | { status: "failed"; error: string };
 
 export type Photo = { type: string; bytes: ArrayBuffer };
+// A sound file, sent the same way as a photo.
+export type Sound = Photo;
+// One spoken word and when it is heard, in seconds from the start of the line.
+export type Word = { text: string; start: number; end: number };
 
 type Provider = {
   check(key: string): Promise<void>;
@@ -13,7 +17,12 @@ type Provider = {
   think(key: string, rules: string, ask: string, photos: Photo[]): Promise<string>;
   image(key: string, prompt: string, photo: Photo | null, signal?: AbortSignal): Promise<Response | Uint8Array<ArrayBuffer>>;
   // first is the opening frame. Services that can also take a last frame end the clip on it.
-  startVideo(key: string, prompt: string, first: Photo, last?: Photo, seconds?: number): Promise<string>;
+  // speech: a spoken line the person on screen says, lips in time with it. Only services with talk can take it.
+  startVideo(key: string, prompt: string, first: Photo, last?: Photo, seconds?: number, speech?: Sound): Promise<string>;
+  // Voices and music. Services without them leave them out.
+  speak?(key: string, text: string, voice: string, lang: string): Promise<{ audio: Uint8Array; words: Word[] }>;
+  music?(key: string, prompt: string, seconds: number): Promise<Uint8Array>;
+  talk?: boolean;
   videoState(key: string, job: string): Promise<JobState>;
   videoFile(key: string, job: string): Promise<Response>;
 };
@@ -150,7 +159,23 @@ const falFile = async (url: unknown) => {
   if (!res.ok) throw new Shown("The finished file couldn't be downloaded from fal.ai. Please try again.");
   return res;
 };
+// Reads the word timings ElevenLabs returns, whichever shape they come in.
+export function readWords(v: unknown): Word[] {
+  if (!Array.isArray(v)) return [];
+  const num = (x: unknown) => (typeof x === "number" && Number.isFinite(x) ? x : null);
+  const words: Word[] = [];
+  for (const w of v as Record<string, unknown>[]) {
+    const text = typeof w?.text === "string" ? w.text : typeof w?.word === "string" ? w.word : null;
+    const start = num(w?.start) ?? num(w?.start_time) ?? num(w?.start_s);
+    const end = num(w?.end) ?? num(w?.end_time) ?? num(w?.end_s);
+    if (text?.trim() && start !== null && end !== null && end >= start) words.push({ text: text.trim(), start, end });
+  }
+  return words;
+}
+const bytesOf = async (res: Response) => new Uint8Array(await res.arrayBuffer());
+
 const fal: Provider = {
+  talk: true,
   // fal has no free call that tests a key, so only its shape is checked here.
   async check(key) {
     if (!/^[^\s:]+:[^\s:]+$/.test(key)) throw new Shown("A fal.ai key has two parts joined by a colon. Copy the whole key.", 400);
@@ -175,12 +200,12 @@ const fal: Provider = {
     if (!res.ok) await explain(res, "fal.ai");
     return falFile((await res.json())?.images?.[0]?.url);
   },
-  async startVideo(key, prompt, first, last, seconds = 6) {
+  async startVideo(key, prompt, first, last, seconds = 6, speech) {
     const ending = last ? " In the final second the camera settles so the shot ends exactly on the given last frame: the same product in a rounded square on a plain background." : "";
     const res = await fetch(`https://queue.fal.run/${FAL_VIDEO}/image-to-video`, {
       method: "POST",
       headers: { Authorization: `Key ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ prompt: prompt + ending, image_url: dataUrl(first), ...(last && { end_image_url: dataUrl(last) }), duration: seconds, resolution: "768P" }),
+      body: JSON.stringify({ prompt: prompt + ending, image_url: dataUrl(first), ...(last && { end_image_url: dataUrl(last) }), duration: seconds, resolution: "768P", ...(speech && { target_audio_url: dataUrl(speech) }) }),
       signal: slow(),
     });
     if (!res.ok) await explain(res, "fal.ai");
@@ -198,6 +223,29 @@ const fal: Provider = {
     if (!res.ok) await explain(res, "fal.ai");
     return falFile((await res.json())?.video?.url);
   },
+};
+
+fal.speak = async (key, text, voice, lang) => {
+  const res = await fetch("https://fal.run/elevenlabs/tts/eleven-v4", {
+    method: "POST",
+    headers: { Authorization: `Key ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ text, voice, language_code: lang, output_format: "mp3_44100_128", timestamps: true }),
+    signal: reading(),
+  });
+  if (!res.ok) await explain(res, "fal.ai");
+  const body = await res.json();
+  return { audio: await bytesOf(await falFile(body?.audio?.url)), words: readWords(body?.timestamps) };
+};
+fal.music = async (key, prompt, seconds) => {
+  const res = await fetch("https://fal.run/sonilo/v1.1/text-to-music", {
+    method: "POST",
+    headers: { Authorization: `Key ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ prompt, duration: Math.max(10, Math.ceil(seconds)) }),
+    signal: slow(),
+  });
+  if (!res.ok) await explain(res, "fal.ai");
+  const body = await res.json();
+  return bytesOf(await falFile(body?.audio?.url ?? body?.audios?.[0]?.url));
 };
 
 export const providers: Record<ProviderId, Provider> = { freemodel, fal };
