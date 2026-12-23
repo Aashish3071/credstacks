@@ -23,9 +23,17 @@ npm run dev
 - `lib/studio/doc.ts` and `draw.ts`: the design of an ad and the one function that draws it. The editor, library and downloads all use it.
 - `lib/studio/media.ts`: photo sizing and PNG/MP4 export. Runs in the browser.
 - `lib/studio/providers.ts`: FreeModel and fal.ai. Add or swap an AI service here.
-- `lib/studio/store.ts`: where work is kept. Today that is the visitor's browser (IndexedDB), so nothing syncs between devices. Replace this file when accounts and storage are ready.
+- `lib/studio/store.ts`: where work is kept: the person's Supabase account when signed in, otherwise their browser.
+- `lib/studio/account.ts`: sign-in by email link.
 
-People connect their own AI key at `/studio#keys`. It is kept in an HTTP-only cookie, so no key belongs in this repo or in environment variables. Before launch this has to become accounts, credits and our own server-side keys. The studio is not linked from the public site and asks search engines not to list it.
+People connect their own AI key at `/studio#keys`. It is kept in an HTTP-only cookie, so no key belongs in this repo or in environment variables. Before launch this has to become credits and our own server-side keys. The studio is not linked from the public site and asks search engines not to list it.
+
+## Turning on studio accounts
+
+1. Run `supabase/migrations/0002_studio.sql` in the same Supabase project.
+2. In Supabase, under Authentication, URL Configuration, set the site URL and allow `https://www.credstacks.com/studio` and `http://localhost:3100/studio`.
+3. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`, then redeploy.
+4. Before customers join, connect your own email sender under Authentication, Emails. Supabase's built-in one is for testing and sends only a few emails an hour.
 
 ## Turning on sign-ups
 

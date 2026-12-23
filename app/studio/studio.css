@@ -202,3 +202,11 @@ input[type="color"]::-moz-color-swatch { border: 0; }
   .desk > .pills { flex-wrap: nowrap; gap: 6px; }
   .desk > .pills button { padding-inline: 13px; }
 }
+
+/* Account */
+.who-line { display: flex; justify-content: flex-end; align-items: center; gap: 14px; font-size: 14px; color: var(--soft); padding-inline: max(20px, calc((100vw - 1320px) / 2)); overflow-wrap: anywhere; }
+.who-line .link { flex: none; }
+.who-line + main { padding-top: 4px; }
+.notice .link { margin-left: 12px; }
+.signin { display: grid; gap: 16px; justify-items: start; max-width: 420px; }
+.signin .field { width: 100%; }

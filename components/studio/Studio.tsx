@@ -1,15 +1,17 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { hasAccounts, signOut, watchUser } from "@/lib/studio/account";
 import * as api from "@/lib/studio/api";
 import { posterOf, shrink } from "@/lib/studio/media";
-import { deleteItem, getBlob, getBrand, keepsWork, listItems, newId, saveBlob, saveBrand, saveItem, tidy, type Brand, type Item } from "@/lib/studio/store";
+import { bringLocalWork, deleteItem, forgetCache, getBlob, getBrand, keepsWork, listItems, localWork, newId, openAccount, saveBlob, saveBrand, saveItem, thisBrowser, tidy, type Brand, type Item } from "@/lib/studio/store";
 import { Mark } from "@/components/Chrome";
 import { BrandPage } from "./BrandPage";
 import { Create } from "./Create";
 import { Editor } from "./Editor";
 import { KeysPage } from "./KeysPage";
 import { Library } from "./Library";
+import { SignIn } from "./SignIn";
 
 export const noBrand: Brand = { name: "", type: "", main: "#121212", on: "#ffffff", font: "sans", logo: null, photos: [] };
 
@@ -34,13 +36,39 @@ export const go = (to: string) => {
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const message = (err: unknown) => (err instanceof Error ? err.message : "Something went wrong. Please try again.");
 
+type Person = { id: string; email: string };
+
+// Shows sign-in when accounts are on, and starts the studio afresh when the person changes.
 export function Studio() {
+  const [person, setPerson] = useState<Person | null | undefined>(hasAccounts ? undefined : null);
+  useEffect(() => {
+    if (!hasAccounts) return;
+    return watchUser((user) => {
+      openAccount(user?.id ?? null);
+      // Supabase reports the same person again each time the tab is opened.
+      setPerson((was) => (user && was?.id === user.id ? was : user ? { id: user.id, email: user.email ?? "" } : null));
+    });
+  }, []);
+  if (hasAccounts && !person) {
+    return (
+      <div className="studio">
+        <header className="bar"><a className="logo" href="/"><Mark /><span>Credstacks</span></a></header>
+        <main>{person === undefined ? <p className="opening">Opening your studio…</p> : <SignIn />}</main>
+      </div>
+    );
+  }
+  return <Workspace key={person?.id ?? "local"} person={person ?? null} />;
+}
+
+function Workspace({ person }: { person: Person | null }) {
   const [ready, setReady] = useState(false);
   const [keeps, setKeeps] = useState(true);
   const [items, setItems] = useState<Item[]>([]);
   const [brand, setBrandState] = useState<Brand>(noBrand);
   const [keys, setKeys] = useState<api.Keys>({ freemodel: false, fal: false });
   const [route, setRoute] = useState("library");
+  const [waiting, setWaiting] = useState(0);
+  const [bringing, setBringing] = useState(false);
   const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null);
   const live = useRef(new Map<string, Item>());
   const main = useRef<HTMLElement>(null);
@@ -65,7 +93,7 @@ export function Studio() {
       const { id } = item;
       const current = () => live.current.get(id);
       try {
-        await patch(id, { status: "working", error: undefined });
+        await patch(id, { status: "working", error: undefined, maker: thisBrowser() });
         const photo = ask.photo ? await getBlob(ask.photo) : null;
         if (item.kind === "image") {
           const made = await api.makeImage(ask.provider, ask.brief, photo ? await shrink(photo, 1600) : null);
@@ -125,6 +153,8 @@ export function Studio() {
       tidy(saved, mine).catch(() => {});
       for (const i of saved) {
         if (i.status !== "working") continue;
+        // Another device is making this one. Leave it alone unless that device has clearly stopped.
+        if (i.maker && i.maker !== thisBrowser() && Date.now() - i.updated < 30 * 60_000) continue;
         if (i.job) make(i);
         else patch(i.id, { status: "failed", error: "The studio was closed before this finished." });
       }
@@ -132,11 +162,53 @@ export function Studio() {
       setReady(true);
       say(message(err));
     });
+    if (person) localWork().then((n) => !gone && setWaiting(n)).catch(() => {});
     api.getKeys().then((k) => !gone && setKeys(k)).catch(() => {});
     return () => {
       gone = true;
     };
-  }, [make, patch, say]);
+  }, [make, patch, say, person]);
+
+  // Picks up changes made on another device when the person comes back to this tab.
+  useEffect(() => {
+    if (!person) return;
+    const refresh = async () => {
+      if (document.visibilityState !== "visible") return;
+      const before = new Set(live.current.keys());
+      const saved = await listItems().catch(() => null);
+      if (!saved) return;
+      const there = new Set(saved.map((i) => i.id));
+      for (const i of saved) {
+        const mine = live.current.get(i.id);
+        if (mine ? i.updated > mine.updated : !before.has(i.id)) live.current.set(i.id, i);
+      }
+      for (const id of before) if (!there.has(id) && live.current.get(id)?.status !== "working") live.current.delete(id);
+      show();
+    };
+    document.addEventListener("visibilitychange", refresh);
+    return () => document.removeEventListener("visibilitychange", refresh);
+  }, [person]);
+
+  async function bring() {
+    setBringing(true);
+    try {
+      await bringLocalWork(!!(brand.name || brand.photos.length));
+      for (const i of await listItems()) if (!live.current.has(i.id)) live.current.set(i.id, i);
+      const mine = await getBrand();
+      if (mine) setBrandState(mine);
+      show();
+      setWaiting(0);
+      say("Your earlier ads are now in your account.");
+    } catch (err) {
+      say(message(err));
+    }
+    setBringing(false);
+  }
+  async function leave() {
+    // Keys and saved copies must not stay behind for the next person on this computer.
+    await Promise.allSettled([api.removeKey("freemodel"), api.removeKey("fal"), forgetCache()]);
+    await signOut();
+  }
 
   useEffect(() => {
     const read = () => {
@@ -212,8 +284,17 @@ export function Studio() {
           </nav>
           <a className="btn blue" href="#new">New ad</a>
         </header>
+        {person && page !== "edit" && (
+          <p className="who-line">{person.email} <button type="button" className="link" onClick={leave}>Sign out</button></p>
+        )}
         <main ref={main} tabIndex={-1}>
           {!keeps && <p className="notice">This browser won’t let the studio save your work. Download anything you want to keep before you close this page.</p>}
+          {waiting > 0 && ready && page === "library" && (
+            <p className="notice">
+              {waiting === 1 ? "1 ad was" : `${waiting} ads were`} made in this browser before you signed in.
+              <button type="button" className="link" disabled={bringing} onClick={bring}>{bringing ? "Adding…" : "Add to my account"}</button>
+            </p>
+          )}
           {!ready ? <p className="opening">Opening your studio…</p>
             : page === "edit" ? <Editor key={editing!.id} item={editing!} />
             : page === "new" ? <Create />
