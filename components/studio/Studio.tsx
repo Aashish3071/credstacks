@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { currentPerson, signOut, type Person } from "@/lib/studio/account";
 import * as api from "@/lib/studio/api";
 import type { ProviderId } from "@/lib/studio/providers";
@@ -11,9 +11,9 @@ import { AccountForm } from "@/components/AccountForm";
 import { Mark } from "@/components/Chrome";
 import { rememberSignedIn } from "@/components/NavAccount";
 import { BrandPage } from "./BrandPage";
-import { Create } from "./Create";
+import { Create, type Draft } from "./Create";
 import { Editor } from "./Editor";
-import { KeysPage } from "./KeysPage";
+import { AccountPage, PlanPage } from "./PlanPage";
 import { Library } from "./Library";
 
 export const noBrand: Brand = { name: "", type: "", main: "#121212", on: "#ffffff", font: "sans", logo: null, photos: [] };
@@ -32,6 +32,8 @@ type Ctx = {
   left: api.Left | null;
   addPack: (pack: Pack, source: ProviderId | "ours") => Promise<void>;
   say: (text: string, undo?: () => void) => void;
+  // What is filled in on the studio page, kept while the person looks at another page.
+  draft: RefObject<Draft | null>;
 };
 const StudioCtx = createContext<Ctx>(null!);
 export const useStudio = () => useContext(StudioCtx);
@@ -71,13 +73,14 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
   const [items, setItems] = useState<Item[]>([]);
   const [brand, setBrandState] = useState<Brand>(noBrand);
   const [keys, setKeys] = useState<api.Keys>({ freemodel: false, fal: false });
-  const [route, setRoute] = useState("library");
+  const [route, setRoute] = useState("studio");
   const [left, setLeft] = useState<api.Left | null>(null);
   const [waiting, setWaiting] = useState(0);
   const [bringing, setBringing] = useState(false);
   const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null);
   const live = useRef(new Map<string, Item>());
   const main = useRef<HTMLElement>(null);
+  const draft = useRef<Draft | null>(null);
 
   const show = () => setItems([...live.current.values()].sort((a, b) => b.created - a.created));
   const say = useCallback((text: string, undo?: () => void) => setToast({ text, undo }), []);
@@ -249,6 +252,7 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
       await Promise.all([api.removeKey("freemodel"), api.removeKey("fal"), forgetCache()]);
       await signOut();
       forgetPictures();
+      go("studio");
       onLeave();
     } catch (err) {
       say(message(err));
@@ -257,11 +261,11 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
 
   useEffect(() => {
     const read = () => {
-      setRoute(location.hash.slice(1) || "library");
+      setRoute(location.hash.slice(1) || "studio");
       window.scrollTo(0, 0);
       main.current?.focus({ preventScroll: true });
     };
-    setRoute(location.hash.slice(1) || "library");
+    setRoute(location.hash.slice(1) || "studio");
     addEventListener("hashchange", read);
     return () => removeEventListener("hashchange", read);
   }, []);
@@ -318,35 +322,36 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
         show();
       },
       say,
+      draft,
     }),
     [items, brand, keys, left, patch, make, say],
   );
 
   const editing = route.startsWith("edit-") ? items.find((i) => i.id === route.slice(5)) : undefined;
-  const page = editing?.status === "ready" ? "edit" : route.startsWith("new") ? "new" : ["brand", "keys"].includes(route) ? route : "library";
+  const page = editing?.status === "ready" ? "edit" : route === "keys" ? "plan" : ["library", "brand", "plan", "account"].includes(route) ? route : route.startsWith("edit-") ? "library" : "studio";
   const tab = (to: string, label: string, icon: string) => (
-    <a href={`#${to}`} aria-current={page === to ? "page" : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>{label}</a>
+    <a href={`#${to}`} aria-current={page === to ? "page" : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg><span>{label}</span></a>
   );
 
   return (
     <StudioCtx.Provider value={ctx}>
       <div className="studio" data-page={page}>
+        <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); main.current?.focus(); }}>Skip to the page</a>
         <header className="bar">
-          <a className="logo" href="#library"><Mark />Credstacks</a>
+          <a className="logo" href="#studio"><Mark />Credstacks</a>
           <nav aria-label="Studio">
-            {tab("library", "Library", "M4 4h7v9H4zM13.5 4H20v5h-6.5zM13.5 11.5H20V20h-6.5zM4 15.5h7V20H4z")}
-            {tab("new", "New ad", "M12 5v14M5 12h14")}
+            {tab("studio", "Studio", "M12 4v16M4 12h16")}
+            {tab("library", "My ads", "M4 4h7v9H4zM13.5 4H20v5h-6.5zM13.5 11.5H20V20h-6.5zM4 15.5h7V20H4z")}
             {tab("brand", "Brand", "M12 3a9 9 0 1 0 0 18c2 0 1-3 3-3h3a3 3 0 0 0 3-3c0-7-4-12-9-12zM8 10h.01M12 7.5h.01M16 10h.01")}
-            {tab("keys", "AI keys", "M4 15a4 4 0 1 0 8 0 4 4 0 1 0-8 0M11 12l8-8M16 7l3 3")}
+            {tab("plan", "Plan", "M3 6h18v12H3zM3 10h18M7 14.5h4")}
           </nav>
-          <div className="who">
-            {left?.on && <p>{left.image} {left.image === 1 ? "image" : "images"} and {left.clip} {left.clip === 1 ? "clip" : "clips"} left</p>}
-            {person ? <><p className="mail">{person.email}</p><button type="button" className="link" onClick={leave}>Log out</button></> : <a className="link" href="/">Back to the website</a>}
-          </div>
+          <a className="me" href="#account" aria-current={page === "account" ? "page" : undefined}>
+            <i aria-hidden="true">{(person?.email ?? brand.name ?? "").charAt(0).toUpperCase() || "C"}</i><span>Account</span>
+          </a>
         </header>
         <main ref={main} tabIndex={-1}>
           {!keeps && <p className="notice">This browser won’t let the studio save your work. Download anything you want to keep before you close this page.</p>}
-          {waiting > 0 && ready && page === "library" && (
+          {waiting > 0 && ready && (page === "library" || page === "studio") && (
             <p className="notice">
               {waiting === 1 ? "1 ad was" : `${waiting} ads were`} made in this browser before you signed in.
               <button type="button" className="link" disabled={bringing} onClick={bring}>{bringing ? "Adding…" : "Add to my account"}</button>
@@ -354,10 +359,11 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
           )}
           {!ready ? <p className="opening">Opening your studio…</p>
             : page === "edit" ? <Editor key={editing!.id} item={editing!} />
-            : page === "new" ? <Create key={route} start={route.slice(4)} />
+            : page === "library" ? <Library />
             : page === "brand" ? <BrandPage />
-            : page === "keys" ? <KeysPage />
-            : <Library />}
+            : page === "plan" ? <PlanPage />
+            : page === "account" ? <AccountPage email={person?.email} onLeave={leave} />
+            : <Create />}
         </main>
         <div className="toast" role="status">
           {toast && (

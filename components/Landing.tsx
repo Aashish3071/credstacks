@@ -5,7 +5,7 @@ import { businesses, langs, type Lang } from "@/lib/samples";
 import { Ad } from "./Ad";
 import { AdSlider } from "./AdSlider";
 import { Footer, Nav, Page, Questions, StartBand } from "./Chrome";
-import { HeroStack } from "./HeroStack";
+import { Posters } from "./Posters";
 
 const [shop, auto, , salon, clinic] = businesses;
 
@@ -52,18 +52,20 @@ export function Landing() {
     <Page color={business.color}>
       <Nav />
       <main>
-        <section className="hero">
-          <HeroStack ramp={business.ramp} paused={paused} />
-          <div className="band">
+        <section className="hero band">
+          <div className="lede">
             <h1>Ads that look like your business</h1>
             <p>Add your logo, colours and photos once. Pick what to promote and get image and video ads, ready to edit and post.</p>
             <div className="acts">
               <a className="btn main big" href="/signup">Make your first ad</a>
               <a className="btn big" href="/how-it-works">See how it works</a>
             </div>
-            {tabs}
           </div>
-          <button type="button" className="pause" onClick={() => setPaused(!paused)}>{paused ? "Play motion" : "Pause motion"}</button>
+          <Posters business={business} />
+          <div className="turn">
+            {tabs}
+            <button type="button" className="pause" onClick={() => setPaused(!paused)}>{paused ? "Play" : "Pause"}<span className="unseen"> the changing examples</span></button>
+          </div>
         </section>
 
         <AdSlider />

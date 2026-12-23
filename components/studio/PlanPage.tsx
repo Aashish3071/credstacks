@@ -12,13 +12,45 @@ export const services: Record<ProviderId, { name: string; image: string; video: 
 };
 export const serviceIds = Object.keys(services) as ProviderId[];
 
-export function KeysPage() {
+export function PlanPage() {
+  const { left } = useStudio();
   return (
     <div className="narrow">
-      <h1>AI keys</h1>
-      <p className="lead">Connect your own key to make new pictures and clips with AI. Ads from your own photos work without one.</p>
-      {serviceIds.map((id) => <Service key={id} id={id} />)}
-      <p className="fine">Your key is kept in a protected cookie in this browser for 30 days. Page scripts can’t read it. It goes only to our server and to the service it belongs to. Don’t connect a key on a shared computer.</p>
+      <h1>Plan</h1>
+      <p className="lead">You’re on the free plan. Ads made from your own photos are free, as many as you like.</p>
+      {left?.on && (
+        <dl className="left">
+          <div><dt>AI images left</dt><dd>{left.image}</dd></div>
+          <div><dt>AI clips left</dt><dd>{left.clip}</dd></div>
+        </dl>
+      )}
+      <section>
+        <h2>AI pictures and clips</h2>
+        <p className="lead">Connect your own key and the AI service charges you directly. You add it once.</p>
+        {serviceIds.map((id) => <Service key={id} id={id} />)}
+        <p className="fine">Your key is kept in a protected cookie in this browser for 30 days. Page scripts can’t read it. It goes only to our server and to the service it belongs to. Don’t connect a key on a shared computer.</p>
+      </section>
+    </div>
+  );
+}
+
+export function AccountPage({ email, onLeave }: { email?: string; onLeave: () => Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className="narrow">
+      <h1>Account</h1>
+      {email ? (
+        <>
+          <p className="lead">You’re logged in as <b>{email}</b>. Your brand, photos and ads open on any device you log in on.</p>
+          <div className="line"><button type="button" className="btn" disabled={busy} onClick={() => { setBusy(true); onLeave().finally(() => setBusy(false)); }}>{busy ? "Logging out…" : "Log out"}</button><a className="link" href="/">Go to the website</a></div>
+          <p className="fine">Logging out also removes any AI key from this browser.</p>
+        </>
+      ) : (
+        <>
+          <p className="lead">You’re using the studio without an account, so your ads are kept in this browser only.</p>
+          <div className="line"><a className="link" href="/">Go to the website</a></div>
+        </>
+      )}
     </div>
   );
 }
@@ -44,7 +76,7 @@ function Service({ id }: { id: ProviderId }) {
 
   return (
     <section className="service">
-      <h2>{s.name} {keys[id] && <span>Connected</span>}</h2>
+      <h3>{s.name} {keys[id] && <span>Connected</span>}</h3>
       <p>{s.makes}. About {s.image} a picture and {s.video} a clip, paid from your {s.name} balance.</p>
       {keys[id] ? (
         <button type="button" className="btn" disabled={busy} onClick={() => act(() => removeKey(id), `${s.name} is disconnected.`)}>Disconnect</button>

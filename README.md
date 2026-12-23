@@ -14,6 +14,7 @@ npm run dev
 - `lib/site.ts`: product name, page title and prices.
 - `lib/samples.ts`: made-up businesses and ad copy used by the demo.
 - `components/Landing.tsx`, `Pricing.tsx`, `HowItWorks.tsx`: the main pages.
+- `components/Posters.tsx`: the homepage picture, made of type and colour only.
 - `components/AccountPage.tsx`, `AccountForm.tsx`: `/signup` and `/login`. They use the studio's accounts.
 - `components/Chrome.tsx`: menu, footer and the sections pages share. `Page` sets a page's colour, and the homepage changes it to match the sample business on show.
 - `app/globals.css`: the look of the website, and the colours, type and buttons the studio builds on. `app/studio/studio.css`: the rest of the studio.
@@ -27,7 +28,7 @@ npm run dev
 - `lib/studio/providers.ts`: FreeModel and fal.ai. Add or swap an AI service here.
 - `lib/studio/store.ts`: where work is kept: the person's account when signed in, otherwise their browser.
 
-People connect their own AI key at `/studio#keys`. It is kept in an HTTP-only cookie, so no key belongs in this repo. The studio asks search engines not to list it.
+People connect their own AI key at `/studio#plan`. It is kept in an HTTP-only cookie, so no key belongs in this repo. The studio asks search engines not to list it.
 
 ## The engine
 

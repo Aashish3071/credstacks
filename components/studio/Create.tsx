@@ -1,14 +1,17 @@
 "use client";
 
-import { useState } from "react";
-import { fillLine, layouts, newDoc, sizes, type Size } from "@/lib/studio/doc";
-import { goals, langs, motions, PACK_IMAGES, scenes, type Brief, type GoalId, type Kind, type Lang, type MotionId, type SceneId } from "@/lib/studio/recipes";
+import { useDeferredValue, useEffect, useMemo, useRef, useState, type DragEvent } from "react";
+import { businesses } from "@/lib/samples";
+import { fillLine, layouts, newDoc } from "@/lib/studio/doc";
+import { goals, langs, motions, PACK_IMAGES, scenes, type Brief, type GoalId, type Lang, type MotionId, type SceneId } from "@/lib/studio/recipes";
 import { shrink } from "@/lib/studio/media";
 import type { ProviderId } from "@/lib/studio/providers";
 import { saveBlob } from "@/lib/studio/store";
+import { Ad } from "@/components/Ad";
 import { AdCanvas } from "./AdCanvas";
 import { BlobImg } from "./BrandPage";
-import { serviceIds, services } from "./KeysPage";
+import { Chip, Options, type Option } from "./Chip";
+import { serviceIds, services } from "./PlanPage";
 import { go, useStudio } from "./Studio";
 
 export function usePhotos() {
@@ -17,197 +20,305 @@ export function usePhotos() {
   return [...new Set([...brand.photos, ...made])];
 }
 
-// `start` is the goal picked in the library, if there was one.
-export function Create({ start }: { start?: string }) {
-  const { brand, setBrand, keys, add, addPack, left, say } = useStudio();
+type Format = "image" | "video" | "pack";
+export type Draft = {
+  subject: string;
+  detail: string;
+  // The idea picked from the gallery. Without one, the ad introduces the product.
+  goal: GoalId | null;
+  // Undefined until they choose, so the newest photo is used.
+  photo?: string | null;
+  // Null until they choose, because what suits them depends on their allowance.
+  format: Format | null;
+  scene: SceneId | "own";
+  motion: MotionId | "own";
+  clip: boolean;
+  lang: Lang;
+  line: number;
+  own: string | null;
+  count: "1" | "2" | "3";
+  wanted: ProviderId | null;
+};
+const blank: Draft = { subject: "", detail: "", goal: null, format: null, scene: "own", motion: "own", clip: false, lang: "en", line: 0, own: null, count: "1", wanted: null };
+
+// Until there is a photo to show, each idea is illustrated by a made-up business: which one, and which of its ads.
+const examples: Record<GoalId, [number, number]> = { intro: [0, 0], offer: [3, 1], new: [1, 1], festive: [2, 2], visit: [4, 0] };
+
+export function Create() {
+  const { brand, setBrand, items, keys, add, addPack, left, say, draft } = useStudio();
   const photos = usePhotos();
-  const [kind, setKind] = useState<Kind>("image");
-  // Until they choose, people with an account get a pack.
-  const [single, setSingle] = useState(false);
-  const [clip, setClip] = useState(false);
-  const [goalId, setGoal] = useState<GoalId>(goals.find((g) => g.id === start)?.id ?? "intro");
-  const [photo, setPhoto] = useState<string | null>(photos[0] ?? null);
-  const [subject, setSubject] = useState("");
-  const [detail, setDetail] = useState("");
-  const [lang, setLang] = useState<Lang>("en");
-  const [own, setOwn] = useState<string | null>(null);
-  const [line, setLine] = useState(0);
-  const [ai, setAi] = useState(false);
-  const [scene, setScene] = useState<SceneId>("studio");
-  const [motion, setMotion] = useState<MotionId>("reveal");
-  const [count, setCount] = useState(1);
-  const [size, setSize] = useState<Size>("4:5");
-  const [wanted, setWanted] = useState<ProviderId | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [d, setDraft] = useState<Draft>(draft.current ?? blank);
   const [problem, setProblem] = useState("");
   const [busy, setBusy] = useState(false);
+  const [over, setOver] = useState(false);
+  const words = useRef<HTMLInputElement>(null);
+  const set = (change: Partial<Draft>) => {
+    setProblem("");
+    setDraft((was) => ({ ...was, ...change }));
+  };
+  useEffect(() => {
+    draft.current = d;
+  }, [d, draft]);
 
-  const goal = goals.find((g) => g.id === goalId)!;
+  const goal = goals.find((g) => g.id === (d.goal ?? "intro"))!;
   const connected = serviceIds.filter((id) => keys[id]);
-  const pack = !!left && !single;
+  const provider = d.wanted && keys[d.wanted] ? d.wanted : connected[0];
   // The allowance is used first, and the person's own key when it runs out.
-  const covered = !!left?.on && left.image >= PACK_IMAGES && (!clip || left.clip >= 1);
-  const provider = wanted && keys[wanted] ? wanted : connected[0];
-  const headline = own ?? fillLine(goal.lines[lang][line], subject, lang);
-  const video = kind === "video";
-  const total = video ? 1 : count;
+  const covers = (clip: boolean) => !!left?.on && left.image >= PACK_IMAGES && (!clip || left.clip >= 1);
+  // Nothing that costs money is chosen for them.
+  const format = d.format === "pack" && !left ? "image" : (d.format ?? (covers(false) ? "pack" : "image"));
+  const pack = format === "pack";
+  const video = format === "video";
+  const covered = covers(d.clip);
+  const look = video ? d.motion : d.scene;
+  const ai = !pack && look !== "own";
+  const photo = d.photo === undefined ? (photos[0] ?? null) : d.photo;
+  const total = video || pack ? 1 : Number(d.count);
+  const paid = pack ? !covered : ai;
+  const headline = d.own ?? fillLine(goal.lines[d.lang][d.line], d.subject, d.lang);
 
-  const build = (n = 0) =>
+  const build = (n: number, g = goal, line = headline) =>
     newDoc({
       layout: layouts[n % layouts.length].id, font: brand.font, main: brand.main, on: brand.on, logo: brand.logo,
       media: photo ? { blob: photo, kind: "image" } : null,
-      name: brand.name, headline, detail, cta: goal.cta[lang],
+      name: brand.name, headline: line, detail: d.detail, cta: g.cta[d.lang],
     });
 
+  // The gallery shows their own words and photo as soon as there are any. It may lag behind quick typing.
+  const shown = useDeferredValue(d);
+  const previews = useMemo(
+    () => goals.map((g, i) => build(i, g, g === goal ? headline : fillLine(g.lines[shown.lang][0], shown.subject, shown.lang))),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [shown, brand, photo],
+  );
+
   async function upload(f: File | undefined) {
-    if (!f) return;
+    if (!f) return null;
     setProblem("");
     try {
       const id = await saveBlob(await shrink(f));
       setBrand({ ...brand, photos: [id, ...brand.photos] });
-      setPhoto(id);
+      return id;
     } catch (err) {
       setProblem(err instanceof Error ? err.message : "That photo didn't open.");
+      return null;
     }
   }
+  const takePhoto = async (f: File | undefined) => {
+    const id = await upload(f);
+    if (id) set({ photo: id });
+  };
+  const drop = (e: DragEvent) => {
+    e.preventDefault();
+    setOver(false);
+    takePhoto([...e.dataTransfer.files].find((f) => f.type.startsWith("image/")));
+  };
 
-  async function makePack() {
-    if (!subject.trim()) return setProblem("Add the name of what you’re promoting.");
-    if (!photo) return setProblem("Add a photo above. Every ad in the pack starts from it.");
-    if (!covered && !provider) return go("keys");
+  async function make() {
+    if (!d.subject.trim()) {
+      words.current?.focus();
+      return setProblem("Type the name of what you’re promoting.");
+    }
+    if (!photo && (!ai || video)) return setProblem(pack ? "Add a photo. Every ad in the set starts from it." : ai ? "Add a photo. An AI clip starts from one." : "Add a photo, or choose an AI picture.");
+    if (paid && !provider) return go("plan");
     setProblem("");
     setBusy(true);
+    const subject = d.subject.trim();
     try {
-      await addPack({ goal: goalId, lang, subject, detail, photo, clip }, covered ? "ours" : provider!);
-      go("library");
+      let last = "";
+      if (pack) await addPack({ goal: goal.id, lang: d.lang, subject: d.subject, detail: d.detail, photo: photo!, clip: d.clip }, covered ? "ours" : provider!);
+      else {
+        const brief: Brief = {
+          kind: format, goal: goal.id, scene: d.scene === "own" ? "studio" : d.scene, motion: d.motion === "own" ? "reveal" : d.motion,
+          subject: d.subject, business: brand.type, color: brand.main, hasPhoto: !!photo,
+        };
+        for (let n = 0; n < total; n++) {
+          const doc = build(d.goal ? goals.indexOf(goal) + n : n);
+          const item = await add({
+            name: total > 1 ? `${subject} ${n + 1}` : subject,
+            kind: format, size: video ? "9:16" : "4:5", status: ai ? "working" : "ready",
+            doc: ai ? { ...doc, media: null } : doc,
+            ...(ai && { ask: { provider: provider!, brief, photo } }),
+          });
+          last = item.id;
+        }
+      }
+      // The next ad keeps their photo, language and format, and starts with new words.
+      setDraft((was) => (draft.current = { ...was, subject: "", detail: "", goal: null, line: 0, own: null }));
+      go(ai || pack || total > 1 ? "library" : `edit-${last}`);
     } catch (err) {
       setProblem(err instanceof Error ? err.message : "That didn't work. Please try again.");
       setBusy(false);
     }
   }
 
-  async function make() {
-    if (!subject.trim()) return setProblem("Add the name of what you’re promoting.");
-    if (!photo && (!ai || video)) return setProblem(video && ai ? "An AI clip starts from a photo. Add one above." : "Add a photo above, or let AI make the picture.");
-    if (ai && !provider) return go("keys");
-    setProblem("");
-    setBusy(true);
+  // Opens the editor on a design of their own: just the photo, or nothing at all.
+  async function open(name: string, from: string | null, line: string) {
     try {
-      const brief: Brief = { kind, goal: goalId, scene, motion, subject, business: brand.type, color: brand.main, hasPhoto: !!photo };
-      let last = "";
-      for (let n = 0; n < total; n++) {
-        const doc = build(n);
-        const item = await add({
-          name: total > 1 ? `${subject.trim()} ${n + 1}` : subject.trim(),
-          kind, size, status: ai ? "working" : "ready",
-          doc: ai ? { ...doc, media: null } : doc,
-          ...(ai && { ask: { provider: provider!, brief, photo } }),
-        });
-        last = item.id;
-      }
-      go(ai || total > 1 ? "library" : `edit-${last}`);
+      const item = await add({
+        name, kind: "image", size: "4:5", status: "ready",
+        doc: newDoc({ layout: "overlay", font: brand.font, main: brand.main, on: brand.on, logo: brand.logo, media: from ? { blob: from, kind: "image" } : null, name: brand.name, headline: line, detail: "", cta: "" }),
+      });
+      go(`edit-${item.id}`);
     } catch (err) {
       say(err instanceof Error ? err.message : "That didn't work. Please try again.");
-      setBusy(false);
     }
   }
 
-  const pills = <T extends string | number>(legend: string, list: { id: T; label: string }[], value: T, set: (v: T) => void) => (
-    <fieldset className="field">
-      <legend>{legend}</legend>
-      <div className="pills">
-        {list.map((o) => <button key={o.id} type="button" aria-pressed={o.id === value} onClick={() => set(o.id)}>{o.label}</button>)}
-      </div>
-    </fieldset>
-  );
-  const cards = <T extends string>(legend: string, list: { id: T; label: string; about: string }[], value: T, set: (v: T) => void) => (
-    <fieldset className="field">
-      <legend>{legend}</legend>
-      <div className="cards">
-        {list.map((o) => <button key={o.id} type="button" aria-pressed={o.id === value} onClick={() => set(o.id)}><b>{o.label}</b><span>{o.about}</span></button>)}
-      </div>
-    </fieldset>
-  );
-  const price = provider && services[provider][kind];
+  const formats: Option<Format>[] = [
+    { id: "image", label: "Image", about: "For posts, stories and WhatsApp." },
+    { id: "video", label: "Video", about: "A short clip for Reels and Shorts." },
+    ...(left ? [{ id: "pack" as const, label: "Set of 3 images", about: "AI makes three different ads from one photo and writes the words." }] : []),
+  ];
+  const looks: Option<SceneId | MotionId | "own">[] = video
+    ? [{ id: "own", label: "Gentle movement", about: "Your photo zooms slowly. Free." }, ...motions.map((m) => ({ id: m.id, label: m.label, about: `AI clip. ${m.about}.` }))]
+    : [{ id: "own", label: "My photo as it is", about: "Free." }, ...scenes.map((s) => ({ id: s.id, label: s.label, about: `AI picture. ${s.about}.` }))];
+  const recent = items.filter((i) => i.status === "ready").slice(0, 11);
+  const service = provider && services[provider];
 
   return (
-    <div className="two">
-      <form className="form" onSubmit={(e) => { e.preventDefault(); pack ? makePack() : make(); }}>
-        <h1>New ad</h1>
-        {pills<Kind | "pack">("What do you want to make?", [...(left ? [{ id: "pack" as const, label: "Full pack" }] : []), { id: "image", label: "Image" }, { id: "video", label: "Video" }], pack ? "pack" : kind, (k) => {
-          setSingle(k !== "pack");
-          if (k !== "pack") setKind(k);
-        })}
-        {pack && <p className="lead">Three different image ads from one photo. We write the words and choose the settings. You can edit everything afterwards.</p>}
-        {pills("What is it for?", goals, goalId, (g) => { setGoal(g); setOwn(null); })}
-        <fieldset className="field">
-          <legend>Photo</legend>
-          <ul className="strip">
-            <li><label className="add">Add photo<input type="file" accept="image/*" onChange={(e) => { upload(e.target.files?.[0]); e.target.value = ""; }} /></label></li>
-            {photos.map((id, i) => (
-              <li key={id}><button type="button" aria-pressed={photo === id} aria-label={`Photo ${i + 1}`} onClick={() => setPhoto(photo === id ? null : id)}><BlobImg id={id} alt="" /></button></li>
+    <div className="make">
+      <h1 id="ask">{editing ? "What are you changing?" : "What are you promoting?"}</h1>
+      <div className="switch" role="group" aria-label="Create or edit">
+        <button type="button" aria-pressed={!editing} onClick={() => setEditing(false)}>Create</button>
+        <button type="button" aria-pressed={editing} onClick={() => setEditing(true)}>Edit</button>
+      </div>
+
+      {editing ? (
+        <section aria-labelledby="ask">
+          <ul className="ideas">
+            <li>
+              <label className="idea add-idea">
+                <span className="face"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></span>
+                <b>Start from a photo</b>
+                <input type="file" accept="image/*" onChange={async (e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = "";
+                  const id = await upload(f);
+                  if (id) open("My photo", id, "Your headline");
+                }} />
+              </label>
+            </li>
+            {recent.map((i) => (
+              <li key={i.id}><a className="idea" href={`#edit-${i.id}`}><span className="face"><AdCanvas doc={i.doc} size="4:5" label="" /></span><b>{i.name}</b></a></li>
             ))}
           </ul>
-        </fieldset>
-        <div className="pair">
-          <label className="field">
-            <span>What are you promoting?</span>
-            <input value={subject} maxLength={60} placeholder="Tan leather handbag" onChange={(e) => setSubject(e.target.value)} />
-          </label>
-          <label className="field">
-            <span>{goal.detail}</span>
-            <input value={detail} maxLength={40} onChange={(e) => setDetail(e.target.value)} />
-          </label>
-        </div>
-        {pills("Language", langs, lang, (l) => { setLang(l); setOwn(null); })}
-        {pack && pills("Add a video clip?", [{ id: "no", label: "Images only" }, { id: "yes", label: "Add a clip" }], clip ? "yes" : "no", (v) => setClip(v === "yes"))}
-        {!pack && <fieldset className="field">
-          <legend>Headline</legend>
-          <div className="lines">
-            {goal.lines[lang].map((l, i) => (
-              <button key={l} type="button" aria-pressed={own === null && line === i} onClick={() => { setLine(i); setOwn(null); }}>{fillLine(l, subject, lang)}</button>
-            ))}
-          </div>
-          <input aria-label="Headline" value={headline} maxLength={90} onChange={(e) => setOwn(e.target.value)} />
-        </fieldset>}
-        {!pack && cards(
-          video ? "Movement" : "Picture",
-          video
-            ? [{ id: "own", label: "Move my photo", about: "Slow zoom, words slide in. Free." }, { id: "ai", label: "AI clip", about: "Films a new clip from your photo." }]
-            : [{ id: "own", label: "Use my photo", about: "Your photo as it is. Free." }, { id: "ai", label: "AI picture", about: photo ? "Puts your product in a new setting." : "Makes a picture from the name." }],
-          ai ? "ai" : "own",
-          (v) => setAi(v === "ai"),
-        )}
-        {!pack && ai && !video && cards("Setting", scenes, scene, setScene)}
-        {!pack && ai && video && cards("What happens", motions, motion, setMotion)}
-        {(pack ? !covered : ai) && connected.length > 1 && pills("Made with", connected.map((id) => ({ id, label: services[id].name })), provider!, setWanted)}
-        {!pack && !video && pills("How many?", [1, 2, 3].map((n) => ({ id: n, label: String(n) })), count, setCount)}
-        <div className="finish">
           {problem && <p role="alert">{problem}</p>}
-          {(pack ? !covered : ai) && !provider ? (
-            <><p>AI pictures and clips need a key. You add it once.</p><a className="btn main" href="#keys">Connect a key</a></>
-          ) : pack ? (
-            <>
-              <button className="btn main" disabled={busy}>{busy ? "Starting…" : "Make my pack"}</button>
-              <p>{covered
-                ? `Uses ${PACK_IMAGES} images${clip ? " and 1 clip" : ""}. You have ${left!.image} images and ${left!.clip} ${left!.clip === 1 ? "clip" : "clips"} left.`
-                : `About ${services[provider!].image} a picture${clip ? ` and ${services[provider!].video} for the clip` : ""}, from your ${services[provider!].name} balance. A picture that needs a second try is charged twice.`}</p>
-            </>
-          ) : (
-            <>
-              <button className="btn main" disabled={busy}>{total > 1 ? `Make ${total} ads` : `Make ${video ? "video" : "image"}`}</button>
-              <p>{ai ? `About ${price}${total > 1 ? " each" : ""} from your ${services[provider!].name} balance.` : "Free. All three sizes are included."}</p>
-            </>
-          )}
-        </div>
-      </form>
-      <aside className="show">
-        <div className="pills" role="group" aria-label="Preview size">
-          {sizes.map((s) => <button key={s.id} type="button" aria-pressed={size === s.id} onClick={() => setSize(s.id)}>{s.label}</button>)}
-        </div>
-        <div className="fit" data-size={size}><AdCanvas doc={build()} size={size} label="Preview of your ad" /></div>
-        {pack && <p>This shows your brand and photo. The three ads will each look and read differently.</p>}
-        {!pack && ai && <p>AI will replace the photo. The words stay as shown.</p>}
-      </aside>
+          {!recent.length && <p className="aside">Ads you make will show here, ready to change.</p>}
+        </section>
+      ) : (
+        <>
+          <form className="composer" data-over={over || undefined} onSubmit={(e) => { e.preventDefault(); make(); }}
+            onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={drop}>
+            {d.goal && (
+              <div className="picked">
+                <p>Idea: <b>{goal.label}</b></p>
+                <button type="button" className="icon" aria-label={`Remove idea: ${goal.label}`} onClick={() => { set({ goal: null, line: 0, own: null }); words.current?.focus(); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17" /></svg></button>
+              </div>
+            )}
+            <div className="say">
+              {photo ? (
+                <Chip label="Photo" value="Change" face={<BlobImg id={photo} alt="" />}>
+                  {(close) => (
+                    <>
+                      <ul className="strip">
+                        <li><label className="add">Add photo<input type="file" accept="image/*" onChange={(e) => { takePhoto(e.target.files?.[0]).then(close); e.target.value = ""; }} /></label></li>
+                        {photos.map((id, i) => (
+                          <li key={id}><button type="button" aria-pressed={photo === id} aria-label={`Photo ${i + 1}`} onClick={() => { set({ photo: id }); close(); }}><BlobImg id={id} alt="" /></button></li>
+                        ))}
+                      </ul>
+                      <button type="button" className="link" onClick={() => { close(); set({ photo: null }); }}>Make it without a photo</button>
+                    </>
+                  )}
+                </Chip>
+              ) : photos.length ? (
+                <button type="button" className="well add" onClick={() => set({ photo: undefined })}>Use a photo</button>
+              ) : (
+                <label className="well add">Add photo<input type="file" accept="image/*" onChange={(e) => { takePhoto(e.target.files?.[0]); e.target.value = ""; }} /></label>
+              )}
+              <div className="lines">
+                <input ref={words} className="subject" aria-labelledby="ask" aria-describedby={problem ? "problem" : undefined} value={d.subject} maxLength={60} placeholder="Tan leather handbag" onChange={(e) => set({ subject: e.target.value })} />
+                <label><span>{goal.detail}</span><input value={d.detail} maxLength={40} placeholder="Optional" onChange={(e) => set({ detail: e.target.value })} /></label>
+              </div>
+            </div>
+            <div className="chips">
+              <Chip label="Format" value={formats.find((f) => f.id === format)!.label}>
+                {(close) => <Options legend="Format" list={formats} value={format} set={(v) => set({ format: v })} close={close} />}
+              </Chip>
+              {pack ? (
+                <Chip label="Video clip" value={d.clip ? "With a clip" : "No clip"}>
+                  {(close) => <Options legend="Video clip" list={[{ id: "no", label: "No clip" }, { id: "yes", label: "With a clip", about: "Adds one AI video to the set." }]} value={d.clip ? "yes" : "no"} set={(v) => set({ clip: v === "yes" })} close={close} />}
+                </Chip>
+              ) : (
+                <Chip label="Look" value={looks.find((l) => l.id === look)!.label}>
+                  {(close) => <Options legend="Look" list={looks} value={look} set={(v) => set(video ? { motion: v as MotionId } : { scene: v as SceneId })} close={close} />}
+                </Chip>
+              )}
+              <Chip label="Language" value={langs.find((l) => l.id === d.lang)!.label}>
+                {(close) => <Options legend="Language" list={langs} value={d.lang} set={(lang) => set({ lang, own: null })} close={close} />}
+              </Chip>
+              {(!pack || (paid && connected.length > 1)) && (
+                <Chip label="More options" value="More">
+                  {() => (
+                    <>
+                      {!pack && (
+                        <>
+                          <Options legend="Headline" list={goal.lines[d.lang].map((l, i) => ({ id: String(i), label: fillLine(l, d.subject, d.lang) }))} value={d.own === null ? String(d.line) : null} set={(v) => set({ line: Number(v), own: null })} />
+                          <label className="field"><span>Or write your own</span><input value={d.own ?? ""} maxLength={90} onChange={(e) => set({ own: e.target.value || null })} /></label>
+                        </>
+                      )}
+                      {!pack && !video && <Options row legend="How many" list={(["1", "2", "3"] as const).map((n) => ({ id: n, label: n }))} value={d.count} set={(count) => set({ count })} />}
+                      {paid && connected.length > 1 && <Options legend="Made with" list={connected.map((id) => ({ id, label: services[id].name }))} value={provider!} set={(wanted) => set({ wanted })} />}
+                    </>
+                  )}
+                </Chip>
+              )}
+              {paid && !provider
+                ? <a className="btn main" href="#plan">Connect an AI key</a>
+                : <button className="btn main" disabled={busy}>{busy ? "Starting…" : pack ? "Make my set" : total > 1 ? `Make ${total} images` : video ? "Make video" : "Make image"}</button>}
+            </div>
+          </form>
+          <div className="aside">
+            {problem && <p role="alert" id="problem">{problem}</p>}
+            <p>
+              {paid && !provider ? "AI pictures and clips need a key. Your work here is kept while you add it."
+                : pack && covered ? `Uses ${PACK_IMAGES} images${d.clip ? " and 1 clip" : ""}. You have ${left!.image} images and ${left!.clip} ${left!.clip === 1 ? "clip" : "clips"} left.`
+                : pack ? `About ${service!.image} a picture${d.clip ? ` and ${service!.video} for the clip` : ""}, from your ${service!.name} balance. A picture that needs a second try is charged twice.`
+                : ai ? `About ${service![format]}${total > 1 ? " each" : ""}, from your ${service!.name} balance.`
+                : "Free. You can change everything afterwards, and every size is included."}
+              {!brand.name && <> <a href="#brand">Add your logo and colours</a> to make ads look like yours.</>}
+            </p>
+          </div>
+
+          <section className="gallery" aria-labelledby="ideas">
+            <h2 id="ideas">Start from an idea</h2>
+            <ul className="ideas">
+              {goals.map((g, i) => {
+                const [b, n] = examples[g.id];
+                return (
+                  <li key={g.id}>
+                    <button type="button" className="idea" aria-pressed={d.goal === g.id} onClick={() => {
+                      set({ goal: g.id, line: 0, own: null });
+                      scrollTo({ top: 0 });
+                      words.current?.focus({ preventScroll: true });
+                    }}>
+                      <span className="face" aria-hidden="true">{photo ? <AdCanvas doc={previews[i]} size="4:5" label="" /> : <Ad business={businesses[b]} goal={n} size="4:5" />}</span>
+                      <b>{g.label}</b>
+                    </button>
+                  </li>
+                );
+              })}
+              <li>
+                <button type="button" className="idea add-idea" onClick={() => open("New design", photo, "Your headline")}>
+                  <span className="face"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></span>
+                  <b>Start blank</b>
+                </button>
+              </li>
+            </ul>
+          </section>
+        </>
+      )}
     </div>
   );
 }
