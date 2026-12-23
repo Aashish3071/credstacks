@@ -9,9 +9,10 @@ export const maxDuration = 60;
 export async function POST(req: Request) {
   try {
     const { user } = await whoIs(req);
-    const pack = readPack(await readData(req));
+    const data = await readData(req);
+    const pack = readPack(data);
     if (!pack || !isId(pack.photo)) throw new Shown("Some choices are missing. Please check the form.", 400);
-    return Response.json({ concepts: await concepts({ user }, pack) });
+    return Response.json({ concepts: await concepts({ user }, pack, typeof data.direction === "string" ? data.direction.slice(0,2400) : undefined) });
   } catch (err) {
     return answerError(err);
   }

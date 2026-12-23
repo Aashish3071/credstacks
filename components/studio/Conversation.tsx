@@ -1,0 +1,599 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { Storyboard } from "./Storyboard";
+import { Mark } from "../Chrome";
+import { BlobImg } from "./BrandPage";
+import { blank, usePhotos } from "./Create";
+import { useStudio } from "./Studio";
+import { concepts } from "@/lib/studio/api";
+import { shrink } from "@/lib/studio/media";
+import { direction, estimate, type Project } from "@/lib/studio/project";
+import { goals, langs, type Pack } from "@/lib/studio/recipes";
+import { newId, saveBlob } from "@/lib/studio/store";
+
+async function projects(project?: Project) {
+  const res = await fetch(
+    "/api/studio/projects",
+    project
+      ? { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(project) }
+      : { cache: "no-store" },
+  );
+  if (!res.ok) throw Error("Couldn’t sync projects. Check your connection and try again.");
+  return project ? [] : ((await res.json()) as Project[]);
+}
+const reason = (e: unknown) => (e instanceof Error ? e.message : "Please try again.");
+const credits = (n: number) => (n >= 100000 ? "Unlimited" : String(Math.max(0, n)));
+const cost = (n: number) => n + " clip credit" + (n === 1 ? "" : "s");
+
+export function Conversation({ account, manual }: { account: boolean; manual: () => void }) {
+  const { left, brand, items, setBrand, draft, addPack, retry } = useStudio();
+  const photos = usePhotos();
+  const [history, list] = useState<Project[]>([]);
+  const [current, show] = useState<Project>();
+  const [text, type] = useState("");
+  const [work, busy] = useState("");
+  const [error, report] = useState("");
+  const [open, expand] = useState(false);
+  const [picker, pick] = useState(false);
+  const [url, link] = useState("");
+  const [source, sourceText] = useState("");
+  const [filter, search] = useState("");
+  const [menu, toggle] = useState(false);
+  const [pending, unsaved] = useState(false);
+  const [pack, set] = useState<Pack>(() => ({
+    subject: draft.current?.subject ?? "",
+    detail: draft.current?.detail ?? "",
+    photo: draft.current?.photo ?? "",
+    goal: draft.current?.goal ?? "intro",
+    lang: draft.current?.lang ?? "en",
+    clip: false,
+  }));
+
+  const top = useRef<HTMLDivElement>(null);
+  const products = brand.entries?.filter((e) => e.kind === "Products") ?? [];
+  useEffect(() => {
+    let gone = false;
+    if (account)
+      projects()
+        .then((rows) => {
+          if (!gone) list((prev) => [...prev, ...rows.filter((r) => !prev.some((p) => p.id === r.id))]);
+        })
+        .catch((e) => {
+          if (!gone) report(reason(e));
+        });
+    return () => {
+      gone = true;
+    };
+  }, [account]);
+  function update(change: Partial<Pack>) {
+    set((old) => ({ ...old, ...change }));
+    report("");
+  }
+  function start(p?: Project) {
+    if (work) return;
+    show(p);
+    set(p?.pack ?? { subject: "", detail: "", photo: "", goal: "intro", lang: "en", clip: false });
+    type("");
+    report("");
+    pick(false);
+    toggle(false);
+    expand(false);
+    unsaved(false);
+    sourceText("");
+    link("");
+    if (!p) draft.current = null;
+    top.current?.scrollTo(0, 0);
+  }
+  function remember(p: Project) {
+    show(p);
+    list((rows) => [p, ...rows.filter((x) => x.id !== p.id)]);
+  }
+  async function sync(p: Project) {
+    remember(p);
+    unsaved(true);
+    await projects(p);
+    unsaved(false);
+  }
+  function result(p: Project) {
+    return items.find((i) => i.id === p.item || i.project === p.id);
+  }
+  const item = current && result(current);
+  const selected = current?.concepts[current.selected];
+  const balance = left?.clip ?? 0;
+  const quote = selected && estimate(selected, balance);
+  const rendered = !!(item || current?.item);
+  const changed =
+    current &&
+    (pack.photo !== current.pack.photo ||
+      pack.goal !== current.pack.goal ||
+      pack.lang !== current.pack.lang ||
+      pack.subject !== current.pack.subject ||
+      pack.detail !== current.pack.detail);
+  const failed = item?.failedShots ?? [];
+  const done = item?.doc.shots?.filter((s) => s.blob).length ?? 0;
+  const disabled = !!work;
+  async function upload(file?: File) {
+    if (!file) return;
+    busy("Saving photo");
+    report("");
+    try {
+      const photo = await saveBlob(await shrink(file));
+      setBrand({ ...brand, photos: [photo, ...brand.photos] });
+      update({ photo });
+      pick(false);
+    } catch (e) {
+      report(reason(e));
+    } finally {
+      busy("");
+    }
+  }
+  async function read(url: string) {
+    busy("Reading product page");
+    report("");
+    try {
+      const r = await fetch("/api/studio/brand/website", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url, product: true }),
+      });
+      if (!r.ok) throw Error("Couldn’t read the product page. Enter the details and upload a photo.");
+      const data = await r.json();
+      update({ subject: data.name, detail: "" });
+      sourceText(data.description);
+      expand(true);
+      pick(false);
+      type((t) => t.replace(url, "").trim());
+    } catch (e) {
+      report(reason(e));
+      expand(true);
+    } finally {
+      busy("");
+    }
+  }
+  async function plan() {
+    if (disabled) return;
+    const message = text.trim();
+    const address = message.match(/https?:\/\/[^\s]+/i)?.[0];
+    if (address) {
+      link(address);
+      return read(address);
+    }
+    if (!pack.photo) {
+      pick(true);
+      return report("Choose a product or add its photo first.");
+    }
+    if (!pack.subject.trim()) {
+      expand(true);
+      return report("Give the product a name so the captions use the right words.");
+    }
+    if (!account || !left?.on)
+      return report("AI planning needs a connected Studio account. You can still use the design editor.");
+    if (left.confirm) return report("Confirm your email to start planning.");
+    const messages = [
+      ...(current?.messages ?? []),
+      message || "Show three different video ideas for " + pack.subject + ".",
+    ];
+    if (messages.length > 12) return report("Start a new chat to explore more ideas.");
+    report("");
+    busy("Planning three storyboards");
+    expand(false);
+    pick(false);
+    try {
+      const ideas = await concepts(pack, direction(messages, selected));
+      if (ideas.length !== 3) throw Error("Please try a different brief.");
+      const next = { id: newId(), pack, messages, concepts: ideas, selected: 0, updated: Date.now() };
+      type("");
+      sourceText("");
+      link("");
+      top.current?.scrollTo(0, 0);
+      await sync(next);
+    } catch (e) {
+      report(reason(e));
+    } finally {
+      busy("");
+    }
+  }
+  async function save(p: Project) {
+    if (disabled) return;
+    busy("Saving storyboard");
+    report("");
+    try {
+      await sync(p);
+    } catch (e) {
+      report(reason(e));
+    } finally {
+      busy("");
+    }
+  }
+  async function render() {
+    if (!current || !selected || !quote || quote.missing || disabled || rendered || changed || pending || !left?.on)
+      return;
+    report("");
+    busy("Submitting the selected storyboard");
+    try {
+      const [made] = await addPack({ ...current.pack, story: selected }, current.id);
+      if (!made) throw Error("This render was removed. Start a new project.");
+      await sync({ ...current, item: made.id, updated: Date.now() });
+    } catch (e) {
+      report(reason(e));
+    } finally {
+      busy("");
+    }
+  }
+  function editor() {
+    draft.current = { ...blank, ...pack, photo: pack.photo || undefined, format: "image" };
+    manual();
+  }
+  const recent = history.filter((p) =>
+    (p.pack.subject + " " + p.messages.join(" ")).toLowerCase().includes(filter.toLowerCase()),
+  );
+  return (
+    <div className="chatShell">
+      <aside className="chatSide" data-visible={menu}>
+        <header>
+          <h1>Studio</h1>
+          <button onClick={() => toggle(false)} aria-label="Close projects">
+            ×
+          </button>
+        </header>
+        <button className="newChat" disabled={disabled} onClick={() => start()}>
+          ＋ New chat
+        </button>
+        <button disabled={disabled} onClick={editor}>
+          Image & video editor
+        </button>
+        <h2>Recent projects</h2>
+        {history.length > 3 && (
+          <input
+            type="search"
+            aria-label="Search projects"
+            placeholder="Search projects"
+            value={filter}
+            onChange={(e) => search(e.target.value)}
+          />
+        )}
+        {!recent.length && <small>{filter ? "No matches" : "Your storyboards will appear here."}</small>}
+        {recent.map((p) => (
+          <button
+            key={p.id}
+            className="chatRecent"
+            disabled={disabled}
+            aria-current={p.id === current?.id ? "true" : undefined}
+            onClick={() => start(p)}
+          >
+            <BlobImg id={p.pack.photo} alt="" />
+            <span>
+              <b>{p.pack.subject}</b>
+              <small>
+                {result(p)?.status ?? (p.item ? "Removed" : "Draft")} · {p.concepts[p.selected].title}
+              </small>
+            </span>
+          </button>
+        ))}
+      </aside>
+      <div className="chatMain">
+        <header className="chatTop">
+          <button onClick={() => toggle(true)}>☰ Projects</button>
+          <b>{current?.pack.subject ?? "New chat"}</b>
+          <a href="#plan">{left?.on ? credits(balance) + " clip credits" : "My plan"}</a>
+        </header>
+        <div className="chatStream" ref={top}>
+          <div className="chatThread" data-empty={!current}>
+            {!current && (
+              <div className="chatIntro">
+                <Mark />
+                <h2>What are we making?</h2>
+                <p>Share a product and a brief. Choose from three storyboards before spending clip credits.</p>
+              </div>
+            )}
+            {current && selected && quote && (
+              <>
+                {current.messages.length > 1 && (
+                  <details>
+                    <summary>Earlier brief · {current.messages.length - 1}</summary>
+                    {current.messages.slice(0, -1).map((m, i) => (
+                      <p key={i}>{m}</p>
+                    ))}
+                  </details>
+                )}
+                <div className="chatBubble">
+                  <BlobImg id={current.pack.photo} alt="" />
+                  <span>{current.messages.at(-1)}</span>
+                </div>
+                <div className="chatReply">
+                  <Mark />
+                  <div>
+                    <strong>{current.pack.subject}</strong>
+                    {current.pack.detail && " · " + current.pack.detail}
+                    <p>
+                      {rendered ? "Selected storyboard" : "Choose a direction or ask for changes."} Vertical video ·
+                      9:16 · {langs.find((l) => l.id === current.pack.lang)?.label}
+                    </p>
+                  </div>
+                </div>
+                <div className="chatBoards" role="group" aria-label="Storyboards">
+                  {current.concepts.map((c, i) => {
+                    const q = estimate(c, balance);
+                    return (
+                      <button
+                        key={i}
+                        aria-pressed={current.selected === i}
+                        disabled={disabled || rendered}
+                        onClick={() => save({ ...current, selected: i, updated: Date.now() })}
+                      >
+                        <div className="chatFrame">
+                          <Storyboard concept={c} />
+                          <span>{current.selected === i ? "✓" : "0" + (i + 1)}</span>
+                        </div>
+                        <div className="chatCopy">
+                          <b>{c.title}</b>
+                          <small>
+                            ~{q.seconds}s · {cost(q.credits)}
+                          </small>
+                          <strong>“{c.hook}”</strong>
+                          <p>{c.plot}</p>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+                <details className="chatShots" key={current.id + current.selected} open={!!item}>
+                  <summary>
+                    {item
+                      ? done + " of " + quote.credits + " shots ready"
+                      : selected.title + " · View " + quote.credits + " shots"}
+                  </summary>
+                  {selected.shots.map((shot, i) => (
+                    <div key={i}>
+                      <b>{item?.doc.shots?.[i]?.blob ? "✓" : failed.includes(i) ? "!" : i + 1}</b>
+                      <span>
+                        {shot.action}
+                        <small>{shot.line || shot.words}</small>
+                      </span>
+                      <small>{item?.doc.shots?.[i]?.seconds ?? shot.seconds}s</small>
+                    </div>
+                  ))}
+                </details>
+                {!rendered ? (
+                  <div className="chatQuote">
+                    <div>
+                      <b>Estimated cost · {cost(quote.credits)}</b>
+                      <small>
+                        {text.trim()
+                          ? "Send your revision or clear it to generate."
+                          : quote.missing
+                            ? "You need " + cost(quote.missing) + " more. Your storyboard can wait."
+                            : changed
+                              ? "Send your changes to update the storyboard."
+                              : "One credit per shot. Voice timing can change the length."}
+                      </small>
+                    </div>
+                    <button
+                      className="chatAction"
+                      disabled={!!(disabled || pending || changed || quote.missing || !left?.on || text.trim())}
+                      onClick={render}
+                    >
+                      Generate video
+                    </button>
+                  </div>
+                ) : (
+                  <div className="chatQuote">
+                    <div role="status">
+                      <b>
+                        {!item
+                          ? "Ad removed"
+                          : item.status === "ready"
+                            ? "Your video is ready"
+                            : item.status === "working"
+                              ? "Making your video"
+                              : "Render interrupted"}
+                      </b>
+                      <small>
+                        {item?.status === "failed"
+                          ? item.error
+                          : item?.status === "working"
+                            ? "You can leave Studio. Completed shots are saved."
+                            : ""}
+                      </small>
+                    </div>
+                    {item?.status === "ready" && (
+                      <a className="chatAction" href={"#edit-" + item.id}>
+                        Edit & export
+                      </a>
+                    )}
+                    {item?.status === "failed" && balance < failed.length && (
+                      <small>You need {cost(failed.length - balance)} more to resume.</small>
+                    )}
+                    {item?.status === "failed" && (
+                      <button
+                        className="chatAction"
+                        disabled={disabled || balance < failed.length}
+                        onClick={() => retry(item)}
+                      >
+                        Resume · {cost(failed.length)}
+                      </button>
+                    )}
+                  </div>
+                )}
+                {pending && !disabled && <button onClick={() => save(current)}>Retry saving project</button>}
+              </>
+            )}
+          </div>
+          <div className="chatDock">
+            {work && (
+              <p className="chatWait" role="status">
+                {work}…
+              </p>
+            )}
+            {error && <p role="alert">{error}</p>}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void plan();
+              }}
+            >
+              {picker && (
+                <div className="chatPicker">
+                  <label>
+                    ＋ Upload photo
+                    <input
+                      type="file"
+                      accept="image/*"
+                      disabled={disabled}
+                      onChange={(e) => upload(e.target.files?.[0])}
+                    />
+                  </label>
+                  {products.map((e) => (
+                    <button
+                      type="button"
+                      disabled={disabled}
+                      key={e.id}
+                      onClick={() => {
+                        update({ subject: e.name, detail: e.detail, photo: e.photo ?? "" });
+                        pick(false);
+                      }}
+                    >
+                      {e.photo && <BlobImg id={e.photo} alt="" />}
+                      {e.name}
+                    </button>
+                  ))}
+                  {photos
+                    .filter((id) => !products.some((e) => e.photo === id))
+                    .map((photo, i) => (
+                      <button
+                        type="button"
+                        disabled={disabled}
+                        key={photo}
+                        onClick={() => {
+                          update({ photo });
+                          pick(false);
+                        }}
+                      >
+                        <BlobImg id={photo} alt={"Photo " + (i + 1)} />
+                      </button>
+                    ))}
+                </div>
+              )}
+              {(open || !current) && (
+                <div className="chatFields">
+                  <input
+                    maxLength={60}
+                    aria-label="Product name"
+                    disabled={disabled}
+                    placeholder="Product name"
+                    value={pack.subject}
+                    onChange={(e) => update({ subject: e.target.value })}
+                  />
+                  <input
+                    maxLength={40}
+                    aria-label="Verified detail"
+                    disabled={disabled}
+                    placeholder="Offer or verified detail (optional)"
+                    value={pack.detail}
+                    onChange={(e) => update({ detail: e.target.value })}
+                  />
+                </div>
+              )}
+              {open && (
+                <div className="chatFields">
+                  <input
+                    type="url"
+                    aria-label="Product URL"
+                    placeholder="https://…"
+                    value={url}
+                    onChange={(e) => link(e.target.value)}
+                  />
+                  <button type="button" disabled={!url || disabled} onClick={() => read(url)}>
+                    Read page
+                  </button>
+                </div>
+              )}
+              {source && (
+                <details>
+                  <summary>Review listing details</summary>
+                  {source}
+                </details>
+              )}
+              <textarea
+                aria-label="Creative brief"
+                placeholder={
+                  current
+                    ? "Ask for a different hook, setting or camera move…"
+                    : "Describe your video or paste a product link…"
+                }
+                value={text}
+                maxLength={800}
+                disabled={disabled}
+                rows={current ? 2 : 3}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    void plan();
+                  }
+                }}
+                onChange={(e) => type(e.target.value)}
+              />
+              <div className="chatTools">
+                <button
+                  type="button"
+                  disabled={disabled}
+                  aria-label="Add product photo"
+                  aria-expanded={picker}
+                  title="Upload or choose a product"
+                  onClick={() => pick(!picker)}
+                >
+                  {pack.photo ? <BlobImg id={pack.photo} alt="" /> : "＋"}
+                </button>
+                <button
+                  type="button"
+                  title="Review product or import a URL"
+                  aria-expanded={open}
+                  onClick={() => expand(!open)}
+                >
+                  {open ? "Close" : "Product"}
+                </button>
+                <select
+                  disabled={disabled}
+                  aria-label="Goal"
+                  value={pack.goal}
+                  onChange={(e) => update({ goal: e.target.value as Pack["goal"] })}
+                >
+                  {goals.map((g) => (
+                    <option key={g.id} value={g.id}>
+                      {g.label}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  disabled={disabled}
+                  aria-label="Language"
+                  value={pack.lang}
+                  onChange={(e) => update({ lang: e.target.value as Pack["lang"] })}
+                >
+                  {langs.map((l) => (
+                    <option key={l.id} value={l.id}>
+                      {l.label}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  className="chatAction"
+                  title="Plan three storyboards"
+                  aria-label="Plan three storyboards"
+                  disabled={disabled || !!(current && !text.trim() && !changed)}
+                >
+                  ↑
+                </button>
+              </div>
+            </form>
+            <footer>
+              <span>Planning uses 0 clip credits</span>
+              <span>9:16 · Video</span>
+            </footer>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
