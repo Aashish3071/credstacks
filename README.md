@@ -20,8 +20,8 @@ npm run dev
 ## Turning on sign-ups
 
 1. Create a Supabase project and run `supabase/migrations/0001_early_access.sql`.
-2. Set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` on the server (see `.env.example`).
+2. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` (see `.env.example`), then build again.
 
 Until both are set, the form tells visitors that sign-ups aren't open yet.
 
-The page asks search engines not to list it. Remove `robots` in `app/layout.tsx` at launch.
+The website can only add addresses. Read them in the Supabase dashboard, in the `early_access` table.
