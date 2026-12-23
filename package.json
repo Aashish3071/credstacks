@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "node scripts/list-tables.mjs && npm run migrate && next build",
+    "build": "npm run migrate && next build",
     "migrate": "node scripts/migrate.mjs",
     "start": "next start",
     "typecheck": "tsc --noEmit"
