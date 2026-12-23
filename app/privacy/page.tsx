@@ -16,7 +16,7 @@ export default function Page() {
       </header>
       <main className="in prose">
         <h2>Your account</h2>
-        <p>We save your email address and a scrambled form of your password that we can&apos;t read back. While you are logged in, we also keep a record of the session, which includes your IP address and browser type, to keep your account safe.</p>
+        <p>We save your email address and a scrambled form of your password that we can&apos;t read back. While you are logged in, we also keep a record of the session, which includes your IP address and browser type, to keep your account safe. An email service sends you the messages your account needs, such as a link to reset your password.</p>
         <h2>Your work</h2>
         <p>We save the brand details, logo, photos and ads you add or make, so you can open them on any device. Deleting an ad in the studio removes it from your library.</p>
         <h2>AI pictures and clips</h2>
@@ -26,7 +26,7 @@ export default function Page() {
         <h2>Who handles it</h2>
         <p>The website, database and files run on hosting services that store and process data for us. We don&apos;t sell your data.</p>
         <h2>How to be removed</h2>
-        <p>Email <a className="more" href={`mailto:${site.email}`}>{site.email}</a> from the address you signed up with, and we&apos;ll delete your account and everything in it.</p>
+        <p>Open Account in the studio and choose Delete my account. Your account, brand, photos and ads are deleted straight away. You can also email <a className="more" href={`mailto:${site.email}`}>{site.email}</a> from the address you signed up with, and we&apos;ll do it for you. Email us to come off the early access list too.</p>
       </main>
     </Ground>
   );
