@@ -1,6 +1,6 @@
-// Accounts and the database, on the server only. Neon is ordinary Postgres, so any Postgres works for local testing.
+// Accounts and the check every studio route starts with. Server only.
 import { betterAuth } from "better-auth";
-import { Pool } from "pg";
+import { db } from "@/lib/db";
 import { Shown } from "./providers";
 
 // The studio has accounts once the database, the sign-in secret and file storage are all set.
@@ -9,9 +9,7 @@ export const accountsOn = () => !!(process.env.DATABASE_URL && process.env.BETTE
 const ours = ["www.credstacks.com", "credstacks.com", process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL, process.env.VERCEL_PROJECT_PRODUCTION_URL];
 
 function connect() {
-  const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 5, idleTimeoutMillis: 10_000 });
-  // Neon closes idle connections when it goes to sleep. Without this, that would crash the server.
-  pool.on("error", (err) => console.error("idle database connection closed:", err.message));
+  const pool = db()!;
   const auth = betterAuth({
     appName: "Credstacks",
     database: pool,
