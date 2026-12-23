@@ -7,13 +7,15 @@ import type { ProviderId } from "@/lib/studio/providers";
 import type { Pack } from "@/lib/studio/recipes";
 import { forgetPictures, posterOf, shrink } from "@/lib/studio/media";
 import { bringLocalWork, deleteItem, forgetCache, getBlob, getBrand, keepsWork, listItems, localWork, newId, openAccount, saveBlob, saveBrand, saveItem, thisBrowser, tidy, type Brand, type Item } from "@/lib/studio/store";
+import { AccountForm } from "@/components/AccountForm";
 import { Mark } from "@/components/Chrome";
+import { rememberSignedIn } from "@/components/NavAccount";
+import { Brief } from "./Brief";
 import { BrandPage } from "./BrandPage";
 import { Create } from "./Create";
 import { Editor } from "./Editor";
 import { KeysPage } from "./KeysPage";
 import { Library } from "./Library";
-import { SignIn } from "./SignIn";
 
 export const noBrand: Brand = { name: "", type: "", main: "#121212", on: "#ffffff", font: "sans", logo: null, photos: [] };
 
@@ -46,6 +48,7 @@ export function Studio({ accounts }: { accounts: boolean }) {
   const [person, setPersonState] = useState<Person | null | undefined>(accounts ? undefined : null);
   const [problem, setProblem] = useState("");
   const setPerson = useCallback((p: Person | null) => {
+    rememberSignedIn(!!p);
     openAccount(p?.id ?? null);
     setPersonState(p);
   }, []);
@@ -54,9 +57,9 @@ export function Studio({ accounts }: { accounts: boolean }) {
   }, [accounts, setPerson]);
   if (accounts && !person) {
     return (
-      <div className="studio">
-        <header className="bar"><a className="logo" aria-label="Credstacks" href="/"><Mark /><span>Credstacks</span></a></header>
-        <main>{problem ? <p role="alert">{problem}</p> : person === undefined ? <p className="opening">Opening your studio…</p> : <SignIn onEnter={setPerson} />}</main>
+      <div className="gate">
+        <a className="logo" href="/"><Mark />Credstacks</a>
+        <main>{problem ? <p role="alert">{problem}</p> : person === undefined ? <p>Opening your studio…</p> : <AccountForm onEnter={setPerson} />}</main>
       </div>
     );
   }
@@ -321,33 +324,27 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
   );
 
   const editing = route.startsWith("edit-") ? items.find((i) => i.id === route.slice(5)) : undefined;
-  const page = editing?.status === "ready" ? "edit" : ["new", "brand", "keys"].includes(route) ? route : "library";
-  const icons = {
-    library: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
-    brand: "M4 4h16v16H4zM4 15l5-5 4 4 3-3 4 4M15 8h1",
-    keys: "M14 13a6 6 0 1 0-3-3L3 18v3h4v-3h3zM17 7h.1",
-  };
-  const tab = (to: keyof typeof icons, label: string) => (
-    <a href={`#${to}`} aria-current={page === to ? "page" : undefined}>
-      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round"><path d={icons[to]} /></svg>
-      {label}
-    </a>
+  const page = editing?.status === "ready" ? "edit" : route.startsWith("new") ? "new" : ["brand", "keys", "brief"].includes(route) ? route : "library";
+  const tab = (to: string, label: string, icon: string) => (
+    <a href={`#${to}`} aria-current={page === to ? "page" : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>{label}</a>
   );
 
   return (
     <StudioCtx.Provider value={ctx}>
       <div className="studio" data-page={page}>
         <header className="bar">
-          <a className="logo" aria-label="Credstacks" href="#library"><Mark /><span>Credstacks</span></a>
+          <a className="logo" href="#library"><Mark />Credstacks</a>
           <nav aria-label="Studio">
-            {tab("library", "Library")}
-            {tab("brand", "Brand")}
-            {tab("keys", "AI keys")}
+            {tab("library", "Library", "M4 4h7v9H4zM13.5 4H20v5h-6.5zM13.5 11.5H20V20h-6.5zM4 15.5h7V20H4z")}
+            {tab("new", "Create", "M12 5v14M5 12h14")}
+            {tab("brief", "Brief", "M5 3h14v18H5zM8 8h8M8 12h8M8 16h4")}
+            {tab("brand", "Brand kit", "M12 3a9 9 0 1 0 0 18c2 0 1-3 3-3h3a3 3 0 0 0 3-3c0-7-4-12-9-12zM8 10h.01M12 7.5h.01M16 10h.01")}
+            {tab("keys", "AI keys", "M4 15a4 4 0 1 0 8 0 4 4 0 1 0-8 0M11 12l8-8M16 7l3 3")}
           </nav>
-          <a className="btn blue" href="#new" aria-current={page === "new" ? "page" : undefined}><span aria-hidden="true">+</span> New ad</a>
-          {person && page !== "edit" && (
-            <p className="who-line"><span>{person.email}</span> <button type="button" className="link" onClick={leave}>Sign out</button></p>
-          )}
+          <div className="who">
+            {left?.on && <p>{left.image} {left.image === 1 ? "image" : "images"} and {left.clip} {left.clip === 1 ? "clip" : "clips"} left</p>}
+            {person ? <><p className="mail">{person.email}</p><button type="button" className="link" onClick={leave}>Log out</button></> : <a className="link" href="/">Back to the website</a>}
+          </div>
         </header>
         <main ref={main} tabIndex={-1}>
           {!keeps && <p className="notice">This browser won’t let the studio save your work. Download anything you want to keep before you close this page.</p>}
@@ -359,7 +356,8 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
           )}
           {!ready ? <p className="opening">Opening your studio…</p>
             : page === "edit" ? <Editor key={editing!.id} item={editing!} />
-            : page === "new" ? <Create />
+            : page === "new" ? <Create key={route} start={route.slice(4)} />
+            : page === "brief" ? <Brief />
             : page === "brand" ? <BrandPage />
             : page === "keys" ? <KeysPage />
             : <Library />}

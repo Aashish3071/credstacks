@@ -19,6 +19,8 @@ export type Business = {
   focus: string;
   color: string;
   onColor: string;
+  // The 3D stack's colours on the homepage, from one end to the other.
+  ramp: string[];
   font: "serif" | "condensed" | "sans";
   goals: [Goal, Goal, Goal];
 };
@@ -39,6 +41,7 @@ export const businesses: Business[] = [
     focus: "50% 82%",
     color: "#4a2412",
     onColor: "#fff3e4",
+    ramp: ["#fff0de", "#e0a068", "#9a5426", "#4a2412"],
     font: "serif",
     goals: [
       { label: "Product intro", headline: { en: "The bag that goes with everything", hinglish: "Ek bag, har outfit ke saath", hi: "एक बैग, हर आउटफ़िट के साथ" }, detail: "₹3,499", cta: { en: "Shop now", hi: "अभी ख़रीदें" } },
@@ -55,6 +58,7 @@ export const businesses: Business[] = [
     focus: "50% 78%",
     color: "#14233d",
     onColor: "#ffffff",
+    ramp: ["#ffd2b0", "#93a9d2", "#3a5a9a", "#182a4c"],
     font: "condensed",
     goals: [
       { label: "Test drive", headline: { en: "Drive it before you decide", hinglish: "Pehle chalao, phir decide karo", hi: "पहले चलाइए, फिर तय कीजिए" }, detail: "Weekend slots open", cta: { en: "Book a test drive", hi: "टेस्ट ड्राइव बुक करें" } },
@@ -71,6 +75,7 @@ export const businesses: Business[] = [
     focus: "50% 55%",
     color: "#2f3d2a",
     onColor: "#f6f3e8",
+    ramp: ["#f6f3e8", "#b9c79c", "#6d8458", "#2f3d2a"],
     font: "serif",
     goals: [
       { label: "Signature service", headline: { en: "An hour with nothing to do", hinglish: "Ek ghanta, sirf aapke liye", hi: "एक घंटा, सिर्फ़ आपके लिए" }, detail: "60 minutes, ₹2,200", cta: { en: "Book your hour", hi: "अपना समय बुक करें" } },
@@ -87,6 +92,7 @@ export const businesses: Business[] = [
     focus: "50% 30%",
     color: "#7a2f1a",
     onColor: "#fff1e8",
+    ramp: ["#fff1e8", "#f0a07c", "#c2502c", "#7a2f1a"],
     font: "sans",
     goals: [
       { label: "New service", headline: { en: "Gloss that lasts past the weekend", hinglish: "Shine jo weekend ke baad bhi rahe", hi: "चमक जो वीकेंड के बाद भी रहे" }, detail: "Hair gloss, ₹1,800", cta: { en: "Book a chair", hi: "अपॉइंटमेंट लें" } },
@@ -103,6 +109,7 @@ export const businesses: Business[] = [
     focus: "50% 12%",
     color: "#0f4f78",
     onColor: "#ffffff",
+    ramp: ["#ffffff", "#9fd0ea", "#2b84b8", "#0f4f78"],
     font: "sans",
     goals: [
       { label: "Book a check-up", headline: { en: "Time for your six-month check-up?", hinglish: "Chhe mahine ho gaye? Check-up karaiye", hi: "छह महीने हो गए? चेक-अप कराइए" }, detail: "30 minutes, ₹500", cta: { en: "Book a visit", hi: "विज़िट बुक करें" } },
@@ -119,6 +126,7 @@ export const businesses: Business[] = [
     focus: "50% 82%",
     color: "#231a15",
     onColor: "#fbeedd",
+    ramp: ["#fbeedd", "#d2a57a", "#7a4c2e", "#33241c"],
     font: "condensed",
     goals: [
       { label: "Daily special", headline: { en: "Coffee and a croissant, ₹249", hinglish: "Coffee aur croissant, ₹249", hi: "कॉफ़ी और क्रोसाँ, ₹249" }, detail: "8 to 11 am", cta: { en: "Find us", hi: "रास्ता देखें" } },

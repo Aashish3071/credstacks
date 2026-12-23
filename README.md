@@ -13,9 +13,11 @@ npm run dev
 
 - `lib/site.ts`: product name, page title and prices.
 - `lib/samples.ts`: made-up businesses and ad copy used by the demo.
-- `components/Landing.tsx`, `Pricing.tsx`, `HowItWorks.tsx`: the three pages.
-- `components/Chrome.tsx`: menu, footer and the sections pages share.
-- `app/api/early-access/route.ts`: saves sign-ups, through `lib/db.ts`.
+- `components/Landing.tsx`, `Pricing.tsx`, `HowItWorks.tsx`: the main pages.
+- `components/AccountPage.tsx`, `AccountForm.tsx`: `/signup` and `/login`. They use the studio's accounts.
+- `components/Chrome.tsx`: menu, footer and the sections pages share. `Page` sets a page's colour, and the homepage changes it to match the sample business on show.
+- `app/globals.css`: the look of the website, and the colours, type and buttons the studio builds on. `app/studio/studio.css`: the rest of the studio.
+- `app/api/early-access/route.ts`: saved the old waiting list, through `lib/db.ts`. No page uses it now.
 
 ## The studio
 
@@ -25,7 +27,7 @@ npm run dev
 - `lib/studio/providers.ts`: FreeModel and fal.ai. Add or swap an AI service here.
 - `lib/studio/store.ts`: where work is kept: the person's account when signed in, otherwise their browser.
 
-People connect their own AI key at `/studio#keys`. It is kept in an HTTP-only cookie, so no key belongs in this repo. The studio is not linked from the public site and asks search engines not to list it.
+People connect their own AI key at `/studio#keys`. It is kept in an HTTP-only cookie, so no key belongs in this repo. The studio asks search engines not to list it.
 
 ## The engine
 
@@ -48,9 +50,9 @@ Sign-in is by email and password. It runs inside the app (Better Auth) on the sa
 
 Before customers join, add an email sender so people can confirm their address and reset a forgotten password. Neither exists yet.
 
-## Sign-ups
+## Early access list
 
-Addresses are saved in the `early_access` table of a Neon database. Connecting the database to the project in Vercel sets `DATABASE_URL`, and the next production build creates the table. Until then, the form tells visitors that sign-ups aren't open yet.
+People who joined the waiting list before sign-up opened are in the `early_access` table of the Neon database.
 
 Read the addresses in Vercel under Storage, or in the Neon console.
 

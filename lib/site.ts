@@ -3,9 +3,9 @@ export const site = {
   name: "Credstacks",
   email: "info@credstacks.com",
   url: "https://www.credstacks.com",
-  title: "On-brand ads for every business, without prompts",
+  title: "Product videos, creator briefs and image ads",
   description:
-    "Add your website, logo and photos once. Choose what to promote and get image and video ads you can edit with a click.",
+    "Create product videos and editable image ads from a photo, or plan a creator shoot with a script and shot list.",
 };
 
 // Planned prices. Keep in step with the plan before launch.

@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import "@fontsource-variable/archivo/wdth.css";
 import "@fontsource-variable/schibsted-grotesk/wght.css";
 import "@fontsource-variable/anek-devanagari/wght.css";
 import "@fontsource-variable/cormorant-garamond/wght.css";
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
   openGraph: { siteName: site.name, type: "website", locale: "en_IN" },
 };
 
-export const viewport: Viewport = { themeColor: "#ffffff" };
+export const viewport: Viewport = { themeColor: "#faf9f6" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

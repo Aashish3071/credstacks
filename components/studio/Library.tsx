@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { sizes } from "@/lib/studio/doc";
+import { goals } from "@/lib/studio/recipes";
 import type { Item } from "@/lib/studio/store";
 import { AdCanvas } from "./AdCanvas";
 import { Download } from "./Download";
@@ -23,28 +24,25 @@ export function Library() {
   const [saving, setSaving] = useState<Item | null>(null);
 
   if (!items.length) {
-    return (
-      <section className="first-use">
-        <h1>Library</h1>
-        <div className="start-row">
-          <div>
-            <h2>{brand.name ? "Make your first ad" : "Set up your brand"}</h2>
-            <p>{brand.name
-              ? "Use New ad to choose a goal and photo. Your saved ads will appear here."
-              : "Add your logo, colours and photos once to use them across your ads."}</p>
-          </div>
-          <a className="btn" href="#brand">{brand.name ? "Review brand" : "Get started"} →</a>
-        </div>
-        {!brand.name && <SampleBusinesses title="Explore with a sample business" then="new" />}
-      </section>
-    );
+    return <section className="starter">
+      <h1>{brand.name || "Your library"}</h1>
+      <p className="lead">Your ads will appear here. Choose a starting point.</p>
+      <div className="launch">
+        <a href="#new-video"><b>Product video ↗</b><span>Animate a photo or request an AI clip</span></a>
+        <a href="#new-image"><b>Image ad ↗</b><span>Create a still for feed, story or square</span></a>
+        <a href="#brief"><b>Creator brief ↗</b><span>Write and download a three-shot script</span></a>
+      </div>
+      <a className="more" href="#brand">{brand.name ? "Edit brand kit" : "Set up your brand"}</a>
+      {!brand.name && !brand.photos.length && !brand.logo && <SampleBusinesses title="Explore with a sample brand" then="new" />}
+    </section>;
   }
 
   const shown = items.filter((i) => (filter === "all" || i.kind === filter) && i.name.toLowerCase().includes(find.trim().toLowerCase()));
   return (
     <>
+      <h1>{brand.name || "Library"}</h1>
+      <div className="quick"><span>Start with a goal</span>{goals.map(g=><a key={g.id} href={"#new-"+g.id}>{g.label}</a>)}</div>
       <div className="head">
-        <h1>Library</h1>
         <div className="pills" role="group" aria-label="Show">
           {filters.map((f) => (
             <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}>{f.label}</button>
