@@ -16,8 +16,9 @@ import { go, useStudio } from "./Studio";
 
 export function usePhotos() {
   const { brand, items } = useStudio();
+  const productPhotos = (brand.entries ?? []).flatMap(e => e.kind === "Products" && e.photo ? [e.photo] : []);
   const made = items.flatMap((i) => (i.ask && i.kind === "image" && i.doc.media ? [i.doc.media.blob] : []));
-  return [...new Set([...brand.photos, ...made])];
+  return [...new Set([...brand.photos, ...productPhotos, ...made])];
 }
 
 // story: a product video of several AI shots, planned first as three concepts to choose from.
@@ -39,7 +40,7 @@ export type Draft = {
   own: string | null;
   count: "1" | "2" | "3";
 };
-const blank: Draft = { subject: "", detail: "", goal: null, format: null, scene: "own", motion: "own", clip: false, lang: "en", line: 0, own: null, count: "1" };
+export const blank: Draft = { subject: "", detail: "", goal: null, format: null, scene: "own", motion: "own", clip: false, lang: "en", line: 0, own: null, count: "1" };
 
 const examples: Record<GoalId, string> = {
   intro: "/limo.webp", offer: "/art2.webp", new: "/art0.webp",

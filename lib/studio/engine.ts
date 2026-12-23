@@ -647,7 +647,14 @@ export async function concepts(who: Who, pack: Pack): Promise<Concept[]> {
   if (!Object.keys(ourKeys()).length) throw notAvailable();
   const brand = await brandOf(pool, who.user);
   const photo = await jpeg(await readFile({ user_id: who.user, input: { pack } } as Job), 1024);
-  return planConcepts(pack, clean(String(brand.type ?? ""), 60), asPhoto(photo), thinker(who, { provider: null } as Job), canMake());
+  const entries = Array.isArray(brand.entries) ? brand.entries : [];
+  const avatar = entries.find(e => e?.kind === "Avatars" && e.preferred);
+  const voice = entries.find(e => e?.kind === "Voices" && e.preferred)?.voice;
+  return planConcepts(pack, clean(String(brand.type ?? ""), 60), asPhoto(photo), thinker(who, { provider: null } as Job), canMake(), {
+    description: clean(String(brand.description ?? ""), 320),
+    avatar: clean(String(avatar?.detail ?? ""), 250),
+    voice: voice === "male" || voice === "female" ? voice : undefined,
+  });
 }
 
 // ---- Single ads made in the browser's own flow (not packs)
