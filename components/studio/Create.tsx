@@ -190,7 +190,7 @@ export function Create() {
 
   return (
     <div className="make">
-      <h1 id="ask">{editing ? "What are you changing?" : "What are you promoting?"}</h1>
+      <h1 id="ask">{editing ? "Edit an ad" : "Create an ad"}</h1>
       <div className="switch" role="group" aria-label="Create or edit">
         <button type="button" aria-pressed={!editing} onClick={() => setEditing(false)}>Create</button>
         <button type="button" aria-pressed={editing} onClick={() => setEditing(true)}>Edit</button>
@@ -249,7 +249,7 @@ export function Create() {
                 <label className="well add">Add photo<input type="file" accept="image/*" onChange={(e) => { takePhoto(e.target.files?.[0]); e.target.value = ""; }} /></label>
               )}
               <div className="lines">
-                <input ref={words} className="subject" aria-labelledby="ask" aria-describedby={problem ? "problem" : undefined} value={d.subject} maxLength={60} placeholder="Tan leather handbag" onChange={(e) => set({ subject: e.target.value })} />
+                <input ref={words} className="subject" aria-label="Product or service" aria-describedby={problem ? "problem" : undefined} value={d.subject} maxLength={60} placeholder="Tan leather handbag" onChange={(e) => set({ subject: e.target.value })} />
                 <label><span>{goal.detail}</span><input value={d.detail} maxLength={40} placeholder="Optional" onChange={(e) => set({ detail: e.target.value })} /></label>
               </div>
             </div>

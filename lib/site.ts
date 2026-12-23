@@ -3,9 +3,9 @@ export const site = {
   name: "Credstacks",
   email: "info@credstacks.com",
   url: "https://www.credstacks.com",
-  title: "Turn a phone photo into ads ready to post",
+  title: "AI Ad Maker for Instagram and Facebook",
   description:
-    "Add a photo of your product, its name and its price. Get story, feed and square ads in your brand's colours, ready to change and post.",
+    "Create image and video ads from one photo. Edit your headline, preview Story, feed and square layouts, and download ads made with your own photos for free.",
 };
 
 // Planned prices. Keep in step with the plan before launch.
