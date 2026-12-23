@@ -14,8 +14,8 @@ export function Mark() {
 }
 
 const links = [
+  { href: "/#product", label: "Product" },
   { href: "/#examples", label: "Examples" },
-  { href: "/#how", label: "How it works" },
   { href: "/guides", label: "Guides" },
   { href: "/pricing", label: "Pricing" },
 ];
@@ -36,7 +36,7 @@ export function Page({ current, children }: { current?: string; children: ReactN
       {children}
       <footer>
         <div className="in">
-          <p><strong>Credstacks</strong> · Image and video ads for small businesses</p>
+          <a className="brand" href="/"><Mark />{site.name}</a>
           <div>
             {links.map((l) => <a key={l.href} href={l.href}>{l.label}</a>)}
             <a href="/privacy">Privacy</a>
@@ -51,7 +51,7 @@ export function Page({ current, children }: { current?: string; children: ReactN
 export function Questions({ items }: { items: { q: string; a: string }[] }) {
   return (
     <section className="faq in" aria-labelledby="faq">
-      <h2 id="faq">Frequently asked questions</h2>
+      <h2 id="faq">Common questions</h2>
       <div>
         {items.map((f) => (
           <details key={f.q}>
