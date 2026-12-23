@@ -14,7 +14,7 @@ export function Mark() {
 }
 
 const links = [
-  { href: "/#product", label: "Product" },
+  { href: "/how-it-works", label: "How it works" },
   { href: "/#examples", label: "Examples" },
   { href: "/guides", label: "Guides" },
   { href: "/pricing", label: "Pricing" },
