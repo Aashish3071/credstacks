@@ -28,8 +28,12 @@ export const removeKey = async () => void (await fetch("/api/studio/keys", { met
 export const makeImage = async (brief: Brief, photo: Blob | null): Promise<Blob> =>
   (await reach("/api/studio/image", { method: "POST", body: form(brief, photo) })).blob();
 
-export const startVideo = async (brief: Brief, photo: Blob): Promise<string> =>
-  (await (await reach("/api/studio/video", { method: "POST", body: form(brief, photo) })).json()).job;
+// main is the brand colour the clip's last frame ends on.
+export const startVideo = async (brief: Brief, photo: Blob, main: string): Promise<string> => {
+  const body = form(brief, photo);
+  body.set("main", main);
+  return (await (await reach("/api/studio/video", { method: "POST", body })).json()).job;
+};
 
 // Packs are made by the engine on our server, so they carry on after this page closes.
 export type Left = { on: boolean; image: number; clip: number };

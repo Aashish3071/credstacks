@@ -49,7 +49,11 @@ export type Doc = {
   nudge: Partial<Record<Size, Record<string, Nudge>>>;
   crop: Partial<Record<Size, Crop>>;
   focus?: Focus;
+  // Videos close on an end card with the same words (layout "end"). Off only when the person turns it off.
+  ending?: boolean;
 };
+export const endsWithCard = (doc: Doc) => doc.media?.kind === "video" && doc.ending !== false;
+export const asEndCard = (doc: Doc): Doc => ({ ...doc, layout: "end", nudge: {}, crop: {} });
 
 export const roleNames: Record<Role, string> = {
   name: "Business name", headline: "Headline", detail: "Details", cta: "Button", extra: "Text", price: "Price", was: "Old price", badge: "Offer",
@@ -171,6 +175,11 @@ export function coverOf(frame: { x: number; y: number; w: number; h: number }, s
 }
 
 const PAD = 6;
+// Where the photo sits on a Story or Reel end card. AI clips are asked to end on exactly this frame.
+export const endPhoto = (size: Size) => {
+  const w = 46;
+  return { x: (100 - w) / 2, y: heightOf(size) * 0.32 - w / 2, w, h: w, r: 3 };
+};
 type Region = { x: number; w: number; top: number; bottom: number };
 type Align = "left" | "center";
 
@@ -485,12 +494,11 @@ export function plan(pen: Pen, doc: Doc, size: Size, logoShape: number | null, p
       const m = mark(on, square ? 1.1 : 1.5);
       const items: [Box | null, number][] = [];
       if (doc.media) {
-        const w = square ? 24 : story ? 52 : 40;
-        photo = { x: (100 - w) / 2, y: 0, w, h: w, r: 3 };
+        photo = square ? { x: 38, y: 0, w: 24, h: 24, r: 3 } : story ? endPhoto(size) : { x: 30, y: 0, w: 40, h: 40, r: 3 };
       } else photo = { x: 0, y: 0, w: 0, h: 0 };
       const headline = of("headline");
       if (m) items.push([m, 5]);
-      const head = headline ? set(headline, headBase(headline, square ? 0.6 : 0.8), wide - 8, 3, on) : null;
+      const head = headline ? set(headline, headBase(headline, square ? 0.6 : 0.8), wide - 8, story && doc.media ? 2 : 3, on) : null;
       if (head) head.align = "center";
       items.push([head, 4]);
       const foot = footGroup({ x: PAD, w: wide, top: 0, bottom: h }, "center", on, btnMain, "bottom");
@@ -511,12 +519,25 @@ export function plan(pen: Pen, doc: Doc, size: Size, logoShape: number | null, p
       const shift = y - foot.top;
       for (const b of foot.boxes) b.y += shift;
       boxes.push(...foot.boxes);
-      // Centre everything, whatever the parts added up to.
-      const parts = [...boxes, ...(logo ? [logo as Box] : []), ...(photo.w ? [photo as Box] : [])];
-      const top = Math.min(...parts.map((b) => b.y));
-      const end = Math.max(...parts.map((b) => b.y + b.h));
-      const move = (h - (end - top)) / 2 - top;
-      for (const b of parts) b.y += move;
+      const words = [...boxes, ...(logo ? [logo as Box] : [])];
+      const span = (list: { y: number; h: number }[]) => [Math.min(...list.map((b) => b.y)), Math.max(...list.map((b) => b.y + b.h))];
+      if (story && photo.w) {
+        // A video's last frame lands on this photo, so it always sits in the same place. The words centre in the space below it.
+        const fixed = endPhoto(size);
+        const room = [fixed.y + fixed.h + 5, h - B];
+        const move = fixed.y - photo.y;
+        photo.y = fixed.y;
+        for (const b of words) b.y += move;
+        const [top, end] = words.length ? span(words) : [0, 0];
+        const down = Math.max(0, (room[1] - room[0] - (end - top)) / 2) + room[0] - top;
+        for (const b of words) b.y += down;
+      } else {
+        // Centre everything, whatever the parts added up to.
+        const parts = [...words, ...(photo.w ? [photo as Box] : [])];
+        const [top, end] = span(parts);
+        const move = (h - (end - top)) / 2 - top;
+        for (const b of parts) b.y += move;
+      }
       break;
     }
   }

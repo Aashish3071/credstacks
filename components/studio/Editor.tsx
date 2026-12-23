@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState, type PointerEvent as Press } from "react";
-import { centred, cropOf, fontCss, fonts, heightOf, layouts, readableOn, roleNames, sizes, still, type Box, type Crop, type Doc, type Nudge, type Plan, type Size, type Text } from "@/lib/studio/doc";
-import { draw, loadFonts, MOTION_SECONDS, type Assets } from "@/lib/studio/draw";
-import { shrink, stillAssets } from "@/lib/studio/media";
+import { asEndCard, centred, cropOf, endsWithCard, fontCss, fonts, heightOf, layouts, readableOn, roleNames, sizes, still, type Box, type Crop, type Doc, type Nudge, type Plan, type Size, type Text } from "@/lib/studio/doc";
+import { draw, END_SECONDS, loadFonts, MOTION_SECONDS, type Assets } from "@/lib/studio/draw";
+import { drawEnding, shrink, stillAssets } from "@/lib/studio/media";
 import { getBlob, newId, saveBlob, type Item } from "@/lib/studio/store";
 import { BlobImg } from "./BrandPage";
 import { usePhotos } from "./Create";
@@ -29,6 +29,8 @@ export function Editor({ item }: { item: Item }) {
   const [playing, setPlaying] = useState(false);
   const [saving, setSaving] = useState(false);
   const [looks, setLooks] = useState(false);
+  // Shows a video's end card instead of its first frame, to check its words.
+  const [seeEnd, setSeeEnd] = useState(false);
 
   const stage = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -113,17 +115,22 @@ export function Editor({ item }: { item: Item }) {
     c.width = w;
     c.height = Math.round((w * heightOf(size)) / 100);
     const pen = c.getContext("2d")!;
+    const ending = endsWithCard(doc);
     if (!playing) {
-      setPlan(draw(pen, w, doc, size, assets, { hide: typing ? (picked ?? undefined) : undefined }));
+      if (ending && seeEnd) draw(pen, w, asEndCard(doc), size, assets);
+      setPlan(ending && seeEnd ? null : draw(pen, w, doc, size, assets, { hide: typing ? (picked ?? undefined) : undefined }));
       return;
     }
     const v = clipId ? clip.current : null;
     let frame = 0;
     let began = 0;
+    // When the clip ends, its last frame fades into the end card.
+    let ended = 0;
     const stop = () => setPlaying(false);
+    const close = () => (ending ? (ended = performance.now()) : stop());
     if (v) {
       v.currentTime = 0;
-      v.addEventListener("ended", stop);
+      v.addEventListener("ended", close);
       v.play().catch(() => {
         say("This browser couldn't play the clip.");
         stop();
@@ -133,6 +140,13 @@ export function Editor({ item }: { item: Item }) {
       began ||= now;
       const time = v ? v.currentTime : (now - began) / 1000;
       const media = v && v.readyState >= 2 ? { source: v, w: v.videoWidth, h: v.videoHeight } : assets.media;
+      if (ended) {
+        const t = (now - ended) / 1000;
+        if (t > END_SECONDS) return stop();
+        drawEnding(pen, w, doc, size, { ...assets, media }, assets, t);
+        frame = requestAnimationFrame(tick);
+        return;
+      }
       draw(pen, w, doc, size, { ...assets, media }, { time, zoom: !v });
       if (!v && time > MOTION_SECONDS) return stop();
       frame = requestAnimationFrame(tick);
@@ -140,10 +154,10 @@ export function Editor({ item }: { item: Item }) {
     frame = requestAnimationFrame(tick);
     return () => {
       cancelAnimationFrame(frame);
-      v?.removeEventListener("ended", stop);
+      v?.removeEventListener("ended", close);
       v?.pause();
     };
-  }, [doc, size, assets, width, playing, typing, picked, clipId, say]);
+  }, [doc, size, assets, width, playing, typing, picked, clipId, say, seeEnd]);
 
   useEffect(() => {
     const keys = (e: KeyboardEvent) => {
@@ -360,7 +374,12 @@ export function Editor({ item }: { item: Item }) {
           {guide && <i className="guide" />}
         </div>
         {plan && !playing && plan.warnings.length > 0 && <ul className="warnings" role="status">{plan.warnings.map((w) => <li key={w}>{w}</li>)}</ul>}
-        {video && <button type="button" className="btn" onClick={() => { if (!playing) pick(null); setPlaying(!playing); }}>{playing ? "Stop" : "Play"}</button>}
+        {video && (
+          <div className="line">
+            <button type="button" className="btn" onClick={() => { if (!playing) pick(null); setSeeEnd(false); setPlaying(!playing); }}>{playing ? "Stop" : "Play"}</button>
+            {endsWithCard(doc) && !playing && <button type="button" className="btn" aria-pressed={seeEnd} onClick={() => { pick(null); setSeeEnd(!seeEnd); }}>{seeEnd ? "Show the start" : "Show the end card"}</button>}
+          </div>
+        )}
       </div>
 
       <div className="panel-side">
@@ -425,6 +444,15 @@ export function Editor({ item }: { item: Item }) {
             <div className="field"><span>Layout</span>
               <div className="pills">{layouts.map((l) => <button key={l.id} type="button" aria-pressed={doc.layout === l.id} onClick={() => change((d) => ({ ...d, layout: l.id, nudge: {} }))}>{l.label}</button>)}</div>
             </div>
+            {video && (
+              <div className="field"><span>End card</span>
+                <div className="pills">
+                  <button type="button" aria-pressed={doc.ending !== false} onClick={() => change((d) => ({ ...d, ending: true }))}>On</button>
+                  <button type="button" aria-pressed={doc.ending === false} onClick={() => { setSeeEnd(false); change((d) => ({ ...d, ending: false })); }}>Off</button>
+                </div>
+                <small>The video closes on your colours with the photo, headline, price and button. Change the words and they change there too.</small>
+              </div>
+            )}
             <div className="field"><span>Headline style</span>
               <div className="pills">{fonts.map((f) => <button key={f.id} type="button" aria-pressed={doc.font === f.id} style={{ fontFamily: f.family }} onClick={() => change((d) => ({ ...d, font: f.id }))}>{f.label}</button>)}</div>
             </div>

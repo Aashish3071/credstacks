@@ -36,6 +36,7 @@ Makes a full pack (three image ads and an optional clip) from one photo, a name 
 
 - `lib/studio/planner.ts`: reads the photo, plans the ideas and headlines, and checks each finished picture against the photo. Headlines with a price, number, discount or claim the person didn't give are dropped.
 - `lib/studio/engine.ts`: the jobs and the allowance. Jobs are rows in `studio_jobs`. The request that starts a pack keeps working after it answers, then hands over to a fresh one before Vercel's 300-second limit.
+- `lib/studio/frames.ts`: the frames a clip starts and ends on. It starts on the person's photo, filling a Story. On fal.ai it ends on the end card without its words (the photo in a rounded square on the brand colour). FreeModel takes no last frame, so there the clip fades into the end card instead. The words are drawn by the studio over the clip and on the end card (`drawEnding` in `lib/studio/media.ts`), so they stay sharp and can be changed.
 - `app/api/studio/packs/route.ts`: starts packs, tries a failed ad again, and gives the studio news. `app/api/studio/engine/route.ts` is the handover.
 
 Every picture and clip, in a pack or on its own, comes out of the account's allowance. `STUDIO_FREE_IMAGES` and `STUDIO_FREE_CLIPS` set how much each account gets (0 when unset), and accounts listed in `STUDIO_TEAM_EMAILS` (comma separated) have no limit. Extra allowance is a row in `studio_usage`. Failed ads are given back.

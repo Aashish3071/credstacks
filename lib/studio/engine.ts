@@ -7,6 +7,7 @@ import sharp from "sharp";
 import { site } from "@/lib/site";
 import { newDoc, readFacts, type Doc, type Layout } from "./doc";
 import { chooseLayouts } from "./choose";
+import { clipFrames } from "./frames";
 import { readLook, type Look } from "./look";
 import { findFault, fixes, planPack, warnings, type Fault, type Idea, type Think } from "./planner";
 import { notAvailable, ourKeys, providers, Shown, type Photo, type ProviderId } from "./providers";
@@ -393,9 +394,10 @@ async function makeClip(pool: Pool, who: Who, job: Job & { was: string }) {
   if (!job.outside_id) {
     // It may already have been started and charged for, so it isn't started twice.
     if (job.was === "running") throw new Shown("This stopped before it finished. Please try again.");
-    const photo = asPhoto(await sharp(await readFile(job)).rotate().flatten({ background: "#ffffff" }).resize(720, 1280, { fit: "cover" }).jpeg({ quality: 90 }).toBuffer());
-    const prompt = writePrompt(briefOf("video", pack, await brandOf(pool, job.user_id)), idea?.look);
-    const started = await firstAnswer(servicesFor(job), (id, key) => providers[id].startVideo(key, prompt, photo));
+    const brand = await brandOf(pool, job.user_id);
+    const { first, last } = await clipFrames(await readFile(job), brand.main ?? "#121212");
+    const prompt = writePrompt(briefOf("video", pack, brand), idea?.look);
+    const started = await firstAnswer(servicesFor(job), (id, key) => providers[id].startVideo(key, prompt, first, last));
     job.outside_id = started.answer;
     job.provider = started.by;
     return void (await later(pool, job, "waiting", 20, { began: Date.now() }));

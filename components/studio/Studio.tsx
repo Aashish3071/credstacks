@@ -109,7 +109,7 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
           let job = item.job;
           if (!job) {
             if (!photo) throw new Error("The photo for this video is missing.");
-            job = await api.startVideo(ask.brief, await shrink(photo, 1280, 9 / 16));
+            job = await api.startVideo(ask.brief, await shrink(photo, 1600), item.doc.main);
             await patch(id, { job });
           }
           let misses = 0;

@@ -12,7 +12,8 @@ type Provider = {
   // Reads pictures and answers in words. The engine asks for JSON and checks what comes back.
   think(key: string, rules: string, ask: string, photos: Photo[]): Promise<string>;
   image(key: string, prompt: string, photo: Photo | null, signal?: AbortSignal): Promise<Response | Uint8Array<ArrayBuffer>>;
-  startVideo(key: string, prompt: string, photo: Photo): Promise<string>;
+  // first is the opening frame. Services that can also take a last frame end the clip on it.
+  startVideo(key: string, prompt: string, first: Photo, last?: Photo): Promise<string>;
   videoState(key: string, job: string): Promise<JobState>;
   videoFile(key: string, job: string): Promise<Response>;
 };
@@ -114,6 +115,7 @@ const freemodel: Provider = {
     if (typeof image?.url === "string" && new URL(image.url).protocol === "https:") return fetch(image.url, { signal: quick() });
     throw new Shown("FreeModel sent back no picture. Please try again.");
   },
+  // FreeModel takes no last frame, so the studio fades the clip into the end card instead.
   async startVideo(key, prompt, photo) {
     const res = await fetch(`${FM}/videos`, {
       method: "POST",
@@ -173,11 +175,12 @@ const fal: Provider = {
     if (!res.ok) await explain(res, "fal.ai");
     return falFile((await res.json())?.images?.[0]?.url);
   },
-  async startVideo(key, prompt, photo) {
+  async startVideo(key, prompt, first, last) {
+    const ending = last ? " In the final second the camera settles so the shot ends exactly on the given last frame: the same product in a rounded square on a plain background." : "";
     const res = await fetch(`https://queue.fal.run/${FAL_VIDEO}/image-to-video`, {
       method: "POST",
       headers: { Authorization: `Key ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ prompt, image_url: dataUrl(photo), duration: 5, resolution: "768P" }),
+      body: JSON.stringify({ prompt: prompt + ending, image_url: dataUrl(first), ...(last && { end_image_url: dataUrl(last) }), duration: 6, resolution: "768P" }),
       signal: slow(),
     });
     if (!res.ok) await explain(res, "fal.ai");

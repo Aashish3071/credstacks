@@ -5,6 +5,9 @@ import { coverOf, fontCss, plan, type Box, type Doc, type Pen, type Plan, type S
 export type Picture = { source: CanvasImageSource; w: number; h: number };
 export type Assets = { media: Picture | null; logo: Picture | null };
 export const MOTION_SECONDS = 6;
+// How long a video's end card shows, and how long the clip takes to fade into it.
+export const END_SECONDS = 3;
+export const END_FADE = 0.5;
 
 // Fonts load only when something uses them, and a canvas doesn't wait for them.
 const wanted = [
@@ -36,12 +39,36 @@ const ease = (n: number) => 1 - (1 - Math.min(1, Math.max(0, n))) ** 3;
 const withAlpha = (hex: string, a: number) => hex + Math.round(a * 255).toString(16).padStart(2, "0");
 
 // time is in seconds. Leave it out for a finished, still ad.
-export function draw(pen: Pen, width: number, doc: Doc, size: Size, assets: Assets, opts: { time?: number; hide?: string; zoom?: boolean } = {}): Plan {
-  const { time, hide } = opts;
+export function draw(pen: Pen, width: number, doc: Doc, size: Size, assets: Assets, opts: { time?: number; hide?: string; zoom?: boolean; layer?: "base" | "words" } = {}): Plan {
+  const { time, hide, layer } = opts;
   const unit = width / 100;
   const media = assets.media;
   const p = plan(pen, doc, size, assets.logo ? assets.logo.w / assets.logo.h : null, media ? media.w / media.h : undefined);
   pen.setTransform(unit, 0, 0, unit, 0, 0);
+  if (layer !== "words") base(pen, p, doc, size, media, time, opts.zoom);
+  if (layer !== "base") {
+    const enter = (i: number, paint: () => void) => {
+      if (time === undefined) return paint();
+      const n = ease((time - 0.25 - i * 0.18) / 0.7);
+      if (n <= 0) return;
+      pen.save();
+      pen.globalAlpha *= n;
+      pen.translate(0, (1 - n) * 3);
+      paint();
+      pen.restore();
+    };
+    if (p.logo && assets.logo) {
+      const { x, y, w, h } = p.logo;
+      enter(0, () => pen.drawImage(assets.logo!.source, x, y, w, h));
+    }
+    p.boxes.forEach((b, i) => b.id !== hide && enter(i + (p.logo ? 1 : 0), () => words(pen, b)));
+  }
+  pen.setTransform(1, 0, 0, 1, 0, 0);
+  return p;
+}
+
+// The ground, shapes, photo and fades: everything under the words.
+function base(pen: Pen, p: Plan, doc: Doc, size: Size, media: Picture | null, time: number | undefined, zoom: boolean | undefined) {
   pen.fillStyle = p.ground;
   pen.fillRect(0, 0, 100, p.h + 1);
   fill(pen, p.shapes);
@@ -51,16 +78,15 @@ export function draw(pen: Pen, width: number, doc: Doc, size: Size, assets: Asse
     shape(pen, p.photo);
     pen.clip();
     if (media) {
-      const push = time !== undefined && opts.zoom ? 1.14 - 0.14 * Math.min(1, time / MOTION_SECONDS) : 1;
+      const push = time !== undefined && zoom ? 1.14 - 0.14 * Math.min(1, time / MOTION_SECONDS) : 1;
       const c = coverOf(p.photo, media.w / media.h, doc.crop[size], doc.focus, p.aim);
       const cx = p.photo.x + p.photo.w / 2;
       const cy = p.photo.y + p.photo.h / 2;
       pen.drawImage(media.source, cx + (c.x - cx) * push, cy + (c.y - cy) * push, c.w * push, c.h * push);
     } else {
       pen.fillStyle = "#8a8a8a";
-      pen.globalAlpha = 0.35;
+      pen.globalAlpha *= 0.35;
       pen.fillRect(p.photo.x, p.photo.y, p.photo.w, p.photo.h);
-      pen.globalAlpha = 1;
     }
     pen.restore();
   }
@@ -73,24 +99,6 @@ export function draw(pen: Pen, width: number, doc: Doc, size: Size, assets: Asse
     pen.fillRect(0, y0, 100, y1 - y0);
   }
   fill(pen, p.over);
-
-  const enter = (i: number, paint: () => void) => {
-    if (time === undefined) return paint();
-    const n = ease((time - 0.25 - i * 0.18) / 0.7);
-    if (n <= 0) return;
-    pen.save();
-    pen.globalAlpha = n;
-    pen.translate(0, (1 - n) * 3);
-    paint();
-    pen.restore();
-  };
-  if (p.logo && assets.logo) {
-    const { x, y, w, h } = p.logo;
-    enter(0, () => pen.drawImage(assets.logo!.source, x, y, w, h));
-  }
-  p.boxes.forEach((b, i) => b.id !== hide && enter(i + (p.logo ? 1 : 0), () => words(pen, b)));
-  pen.setTransform(1, 0, 0, 1, 0, 0);
-  return p;
 }
 
 function words(pen: Pen, b: Box) {
