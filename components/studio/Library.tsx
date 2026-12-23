@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { HeroStack } from "../HeroStack";
 import { sizes } from "@/lib/studio/doc";
 import type { Item } from "@/lib/studio/store";
 import { AdCanvas } from "./AdCanvas";
@@ -25,19 +26,24 @@ export function Library() {
   if (!items.length) {
     return (
       <section className="empty">
-        <h1>{brand.name ? "Make your first ad" : "Welcome to your studio"}</h1>
-        {brand.name ? (
-          <>
-            <p>Choose what to promote and add a photo. Everything you make is kept here, ready to edit.</p>
-            <a className="btn blue" href="#new">New ad</a>
-          </>
-        ) : (
-          <>
-            <p>Add your logo, colours and photos once, and every ad will use them.</p>
-            <a className="btn blue" href="#brand">Set up your brand</a>
-            <SampleBusinesses title="Or look around with a made-up business" then="new" />
-          </>
-        )}
+        <div className="welcome">
+          <div>
+            <h1>{brand.name ? "Make your first ad" : "Welcome to your studio"}</h1>
+            {brand.name ? (
+              <>
+                <p>Choose what to promote and add a photo. Everything you make is kept here, ready to edit.</p>
+                <a className="btn blue" href="#new">New ad</a>
+              </>
+            ) : (
+              <>
+                <p>Add your logo, colours and photos once, and every ad will use them.</p>
+                <a className="btn blue" href="#brand">Set up your brand</a>
+              </>
+            )}
+          </div>
+          <HeroStack compact />
+        </div>
+        {!brand.name && <SampleBusinesses title="Or look around with a made-up business" then="new" />}
       </section>
     );
   }

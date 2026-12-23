@@ -50,7 +50,7 @@ export function Studio({ accounts }: { accounts: boolean }) {
   if (accounts && !person) {
     return (
       <div className="studio">
-        <header className="bar"><a className="logo" href="/"><Mark /><span>Credstacks</span></a></header>
+        <header className="bar"><a className="logo" aria-label="Credstacks" href="/"><Mark /><span>Credstacks</span></a></header>
         <main>{problem ? <p role="alert">{problem}</p> : person === undefined ? <p className="opening">Opening your studio…</p> : <SignIn onEnter={setPerson} />}</main>
       </div>
     );
@@ -272,21 +272,29 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
 
   const editing = route.startsWith("edit-") ? items.find((i) => i.id === route.slice(5)) : undefined;
   const page = editing?.status === "ready" ? "edit" : ["new", "brand", "keys"].includes(route) ? route : "library";
-  const tab = (to: string, label: string) => (
-    <a href={`#${to}`} aria-current={page === to ? "page" : undefined}>{label}</a>
+  const icons = {
+    library: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
+    brand: "M4 4h16v16H4zM4 15l5-5 4 4 3-3 4 4M15 8h1",
+    keys: "M14 13a6 6 0 1 0-3-3L3 18v3h4v-3h3zM17 7h.1",
+  };
+  const tab = (to: keyof typeof icons, label: string) => (
+    <a href={`#${to}`} aria-current={page === to ? "page" : undefined}>
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round"><path d={icons[to]} /></svg>
+      {label}
+    </a>
   );
 
   return (
     <StudioCtx.Provider value={ctx}>
       <div className="studio" data-page={page}>
         <header className="bar">
-          <a className="logo" href="#library"><Mark /><span>Credstacks</span></a>
+          <a className="logo" aria-label="Credstacks" href="#library"><Mark /><span>Credstacks</span></a>
           <nav aria-label="Studio">
             {tab("library", "Library")}
             {tab("brand", "Brand")}
             {tab("keys", "AI keys")}
           </nav>
-          <a className="btn blue" href="#new">New ad</a>
+          <a className="btn blue" href="#new"><span aria-hidden="true">+</span> New ad</a>
         </header>
         {person && page !== "edit" && (
           <p className="who-line">{person.email} <button type="button" className="link" onClick={leave}>Sign out</button></p>

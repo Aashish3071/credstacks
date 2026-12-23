@@ -28,7 +28,7 @@ export function Landing() {
         <div className="hero" id="start">
           <HeroStack />
           <div className="band">
-            <h1>Ads for your business, without writing prompts</h1>
+            <h1>Ads for your business, <em>without writing prompts</em></h1>
             <p>Add your website, logo and photos once. Choose what to promote, and get image and video ads you can edit with a click.</p>
             <EarlyAccessForm id="email-top" />
           </div>
