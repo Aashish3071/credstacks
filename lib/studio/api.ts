@@ -39,7 +39,9 @@ export const startVideo = async (provider: ProviderId, brief: Brief, photo: Blob
 export type Left = { on: boolean; image: number; clip: number };
 const ask = async (body: object): Promise<Item[]> =>
   (await reach("/api/studio/packs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })).json();
-export const startPack = (pack: Pack, source: ProviderId | "ours") => ask({ ...pack, source });
+// The request id lets the server spot the same request sent twice, for example after a dropped connection.
+const requestId = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, "0")).join("");
+export const startPack = (pack: Pack, source: ProviderId | "ours") => ask({ ...pack, source, request: requestId() });
 export const makeAgain = (id: string) => ask({ again: id });
 export const packNews = async (ids: string[]): Promise<{ items: Item[]; left: Left }> => (await reach(`/api/studio/packs?ids=${ids.join(",")}`)).json();
 

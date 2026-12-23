@@ -4,7 +4,7 @@ export type Lang = "en" | "hinglish" | "hi";
 export type Kind = "image" | "video";
 export type GoalId = "intro" | "offer" | "new" | "festive" | "visit";
 export type SceneId = "studio" | "daylight" | "inuse" | "festive" | "place";
-export type MotionId = "reveal" | "hands" | "presenter";
+export type MotionId = "reveal" | "hands";
 
 export const langs: { id: Lang; label: string }[] = [
   { id: "en", label: "English" },
@@ -83,8 +83,7 @@ export const scenes: { id: SceneId; label: string; about: string; look: string }
 
 export const motions: { id: MotionId; label: string; about: string; look: string }[] = [
   { id: "reveal", label: "Slow reveal", about: "Camera glides in on it", look: "The camera glides slowly towards the subject while the light moves gently across it. Smooth, steady and cinematic." },
-  { id: "hands", label: "In someone's hands", about: "Picked up and shown", look: "A person's hands pick it up and turn it to show it from another side, filmed on a phone in natural light like a real customer's video." },
-  { id: "presenter", label: "Person showing it", about: "A customer-style clip", look: "A friendly Indian adult shows it to the camera in a relaxed selfie-style video, smiles and nods. They do not speak. Natural light, slight handheld movement." },
+  { id: "hands", label: "In someone's hands", about: "Picked up and shown", look: "A person's hands pick it up and turn it to show it from another side, filmed on a phone in natural light. Only the hands are seen." },
 ];
 
 export type Brief = {

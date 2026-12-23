@@ -18,7 +18,7 @@ export async function POST(req: Request) {
     else {
       const pack = readPack(body);
       if (!pack || !isId(pack.photo)) throw new Shown("Some choices are missing. Please check the form.", 400);
-      items = await startPack(who, pack, body.source);
+      items = await startPack(who, pack, body.source, typeof body.request === "string" && /^[0-9a-f]{24}$/.test(body.request) ? body.request : null);
     }
     after(() => keepWorking(who));
     return Response.json(items);

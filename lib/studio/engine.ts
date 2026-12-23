@@ -77,13 +77,23 @@ async function afford(db: PoolClient, user: string, need: { image: number; clip:
 
 const MOST_OPEN = 12;
 
-export async function startPack(who: Who, pack: Pack, source: unknown): Promise<Item[]> {
+// The same request again, or the same pack asked for twice within two minutes, gets the first pack back, not a second one.
+const SAME_PACK = `select pack_id from studio_jobs where user_id = $1 and kind = 'plan'
+  and (input->>'request' = $2 or (input->'pack' = $3 and input->>'source' = $4 and created_at > now() - interval '2 minutes'))
+  order by created_at desc limit 1`;
+
+export async function startPack(who: Who, pack: Pack, source: unknown, request: string | null): Promise<Item[]> {
   const { pool } = backend();
   const own = source !== "ours";
   if (own && !(isProvider(source) && who.keys[source])) throw new Shown("Connect a key for this AI service first.", 401);
   const pack_id = newId();
   return together(pool, async (db) => {
     await queueUp(db, who.user);
+    const same = await db.query(SAME_PACK, [who.user, request, pack, String(source)]);
+    if (same.rows[0]) {
+      const { rows } = await db.query("select data from studio_items where user_id = $1 and data->>'pack' = $2 order by (data->>'created')::bigint desc", [who.user, same.rows[0].pack_id]);
+      return rows.map((r) => r.data);
+    }
     const open = await db.query("select count(*)::int as n from studio_jobs where user_id = $1 and state in ('blocked', 'queued', 'running', 'waiting')", [who.user]);
     if (open.rows[0].n >= MOST_OPEN) throw new Shown("You already have several packs being made. Wait for one to finish.", 429);
     const photo = await db.query("select 1 from studio_files where user_id = $1 and id = $2", [who.user, pack.photo]);
@@ -103,7 +113,7 @@ export async function startPack(who: Who, pack: Pack, source: unknown): Promise<
     }));
     const add = (id: string, item: string | null, kind: Job["kind"], state: string) =>
       db.query("insert into studio_jobs (id, user_id, pack_id, item_id, kind, state, own_key, provider, input) values ($1, $2, $3, $4, $5, $6, $7, $8, $9)", [
-        id, who.user, pack_id, item, kind, state, own, provider, { pack },
+        id, who.user, pack_id, item, kind, state, own, provider, kind === "plan" ? { pack, request, source: String(source) } : { pack },
       ]);
     await add(newId(), null, "plan", "queued");
     for (const [n, item] of items.entries()) {
@@ -273,19 +283,24 @@ function servicesFor(who: Who, job: Job): [ProviderId, string][] {
   return (Object.entries(keys) as [ProviderId, string][]).filter(([id]) => !job.provider || id === job.provider);
 }
 
-async function firstAnswer<T>(services: [ProviderId, string][], ask: (id: ProviderId, key: string) => Promise<T>): Promise<T> {
+// Moves to the next service only when the first one turned the request away before taking it: a refused key, no
+// balance, or too many requests. After a timeout or any other error the first request may already be paid for, so
+// it never goes to a second service.
+const turnedAway = (err: unknown) => err instanceof Shown && [401, 402, 429].includes(err.status);
+async function firstAnswer<T>(services: [ProviderId, string][], ask: (id: ProviderId, key: string) => Promise<T>): Promise<{ answer: T; by: ProviderId }> {
   let last: unknown = new Shown("Connect an AI key first.", 401);
   for (const [id, key] of services) {
     try {
-      return await ask(id, key);
+      return { answer: await ask(id, key), by: id };
     } catch (err) {
       last = err;
+      if (!turnedAway(err)) break;
     }
   }
   throw last;
 }
 const thinker = (who: Who, job: Job): Think => (rules, ask, photos) =>
-  firstAnswer(servicesFor(who, job), (id, key) => providers[id].think(key, rules, ask, photos));
+  firstAnswer(servicesFor(who, job), (id, key) => providers[id].think(key, rules, ask, photos)).then((r) => r.answer);
 
 // ---- Files
 
@@ -331,25 +346,26 @@ async function plan(pool: Pool, who: Who, job: Job) {
 const briefOf = (kind: "image" | "video", pack: Pack, brand: Partial<Brand>) =>
   ({ kind, goal: pack.goal, scene: "studio", motion: "reveal", subject: pack.subject, business: clean(String(brand.type ?? ""), 60), color: /^#[0-9a-f]{6}$/i.test(String(brand.main)) ? brand.main! : "#121212", hasPhoto: true }) as const;
 
-async function makeImage(pool: Pool, who: Who, job: Job) {
-  if (job.tries > 4) throw new Shown("This kept stopping before it finished. Please try again.");
+async function makeImage(pool: Pool, who: Who, job: Job & { was: string }) {
+  // A request that stopped while the service was making the picture may already have been paid for, so it isn't sent again by itself.
+  if (job.was === "running") throw new Shown("This stopped before it finished. Please try again.");
   const { pack, idea, fix } = job.input;
   const original = await readFile(job);
   const photo = asPhoto(await jpeg(original, 1600));
   const prompt = [writePrompt(briefOf("image", pack, await brandOf(pool, job.user_id)), idea?.look), fix && fixes[fix]].filter(Boolean).join(" ");
   const signal = AbortSignal.timeout(PICTURE_TIME);
-  const raw = await firstAnswer(servicesFor(who, job), async (id, key) => {
+  const { answer: raw, by } = await firstAnswer(servicesFor(who, job), async (id, key) => {
     const made = await providers[id].image(key, prompt, photo, signal);
-    if (made instanceof Response && !made.ok) throw new Shown("The finished picture couldn’t be downloaded. Please try again.", 503);
+    if (made instanceof Response && !made.ok) throw new Shown("The finished picture couldn’t be downloaded. Please try again.", 502);
     return made instanceof Response ? new Uint8Array(await made.arrayBuffer()) : made;
   });
   const picture = await jpeg(raw, 2000);
   const small = asPhoto(await jpeg(picture, 1024));
-  const fault = await findFault(asPhoto(await jpeg(original, 1024)), small, thinker(who, job));
+  const check = await findFault(asPhoto(await jpeg(original, 1024)), small, thinker(who, job));
   // One more go, on us. After that the person sees it with a warning.
-  if (fault && !fix) return void (await later(pool, job, "queued", 0, { fix: fault }));
+  if (check !== "passed" && check !== "unchecked" && !fix) return void (await later(pool, job, "queued", 0, { fix: check }));
   const blob = await keep(pool, job, picture, "image/jpeg");
-  await finish(pool, job, (item) => ({ status: "ready", error: undefined, note: fault ? warnings[fault] : undefined, doc: { ...item.doc, media: { blob, kind: "image" } } }));
+  await finish(pool, job, (item) => ({ status: "ready", error: undefined, made: { by, check }, note: check === "passed" ? undefined : warnings[check], doc: { ...item.doc, media: { blob, kind: "image" } } }));
 }
 
 async function makeClip(pool: Pool, who: Who, job: Job & { was: string }) {
@@ -359,10 +375,9 @@ async function makeClip(pool: Pool, who: Who, job: Job & { was: string }) {
     if (job.was === "running") throw new Shown("This stopped before it finished. Please try again.");
     const photo = asPhoto(await sharp(await readFile(job)).rotate().flatten({ background: "#ffffff" }).resize(720, 1280, { fit: "cover" }).jpeg({ quality: 90 }).toBuffer());
     const prompt = writePrompt(briefOf("video", pack, await brandOf(pool, job.user_id)), idea?.look);
-    await firstAnswer(servicesFor(who, job), async (id, key) => {
-      job.outside_id = await providers[id].startVideo(key, prompt, photo);
-      job.provider = id;
-    });
+    const started = await firstAnswer(servicesFor(who, job), (id, key) => providers[id].startVideo(key, prompt, photo));
+    job.outside_id = started.answer;
+    job.provider = started.by;
     return void (await later(pool, job, "waiting", 20, { began: Date.now() }));
   }
   const [service] = servicesFor(who, job);
@@ -377,7 +392,8 @@ async function makeClip(pool: Pool, who: Who, job: Job & { was: string }) {
   const clip = Buffer.from(await (await providers[id].videoFile(key, job.outside_id)).arrayBuffer());
   const blob = await keep(pool, job, clip, "video/mp4");
   // The clip starts from the photo, so the photo stands in for it until it plays.
-  await finish(pool, job, (item) => ({ status: "ready", error: undefined, doc: { ...item.doc, media: { blob, kind: "video", poster: pack.photo } } }));
+  // Clips aren't checked automatically yet, so every clip says so.
+  await finish(pool, job, (item) => ({ status: "ready", error: undefined, made: { by: id, check: "unchecked" }, note: warnings.unchecked, doc: { ...item.doc, media: { blob, kind: "video", poster: pack.photo } } }));
 }
 
 // ---- Carrying on after a request runs out of time

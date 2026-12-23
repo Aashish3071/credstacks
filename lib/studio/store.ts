@@ -21,6 +21,8 @@ export type Item = {
   from?: string;
   // Something the person should look at before using the ad.
   note?: string;
+  // Which AI service made it, and what the automatic check found.
+  made?: { by: string; check: string };
   doc: Doc;
   size: Size;
   created: number;
