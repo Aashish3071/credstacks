@@ -53,7 +53,7 @@ body:has(.studio) { background: #f7f7f8; }
 .studio .pills [aria-pressed="true"] { background: var(--ink); color: #fff; }
 
 .field { display: block; border: 0; margin: 0; padding: 0; }
-.field > span, .field > legend { display: block; font-weight: 600; margin-bottom: 8px; padding: 0; }
+.field > span, .field > legend, .field > label > span { display: block; font-weight: 600; margin-bottom: 8px; padding: 0; }
 .field small { display: block; margin-top: 8px; }
 .studio input:not([type="color"], [type="range"], [type="file"], [type="radio"]), .studio select, .field textarea { width: 100%; font: inherit; min-height: 48px; padding: 10px 14px; border: 1.5px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); }
 .field textarea { display: block; resize: vertical; }
@@ -331,6 +331,8 @@ input[type="color"]::-moz-color-swatch { border: 0; }
 .concepts .title { font-size: 13px; color: var(--soft); text-transform: uppercase; letter-spacing: .04em; font-weight: 600; }
 .concepts .hook { font-size: 19px; font-weight: 600; line-height: 1.3; }
 .concepts ol { margin: 4px 0 0; padding-left: 20px; color: var(--soft); font-size: 14px; display: grid; gap: 4px; }
+.concepts .tags { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 2px 0 0; list-style: none; }
+.concepts .tags li { font-size: 13px; padding: 3px 10px; border-radius: 99px; background: #eef0f3; }
 .concepts .cost { margin-top: auto; padding-top: 6px; font-size: 14px; color: var(--soft); }
 .concepts .btn { align-self: flex-start; }
 .panel-side .hint { color: var(--soft); font-size: 14px; }

@@ -349,8 +349,15 @@ export function Create() {
                       <p className="title">{i + 1} · {c.title}</p>
                       <p className="hook">“{c.hook}”</p>
                       <p>{c.plot}</p>
-                      <ol>{c.shots.map((s, n) => <li key={n}>{s.words || "No caption"} <small>{s.seconds} s</small></li>)}</ol>
-                      <p className="cost">{c.shots.length} shots · {secs} s · uses {c.shots.length} AI clips, plus your end card</p>
+                      {(c.voice || c.presenter) && (
+                        <ul className="tags" aria-label="Sound">
+                          {c.voice && <li>{c.voice === "male" ? "Male" : "Female"} voice</li>}
+                          {c.music && <li>Music</li>}
+                          {c.presenter && <li>AI presenter, labelled</li>}
+                        </ul>
+                      )}
+                      <ol>{c.shots.map((s, n) => <li key={n}>{s.line ? <>{s.talk ? "Presenter: " : ""}“{s.line}”</> : s.words || "No caption"} <small>{s.line ? "" : `${s.seconds} s`}</small></li>)}</ol>
+                      <p className="cost">{c.shots.length} shots · {c.voice ? "about " : ""}{secs} s · uses {c.shots.length} AI clips, plus your end card{c.voice ? ". Voice and music are free." : ""}</p>
                       <button type="button" className="btn main" disabled={busy || !enough} onClick={() => film(c)}>{enough ? "Film this one" : "Not enough clips left"}</button>
                     </li>
                   );

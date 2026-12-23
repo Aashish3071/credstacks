@@ -1,5 +1,5 @@
 import { after } from "next/server";
-import { allowance, keepWorking, stalled, startPack, tryAgain } from "@/lib/studio/engine";
+import { allowance, canMake, keepWorking, stalled, startPack, tryAgain } from "@/lib/studio/engine";
 import { answerError, Shown } from "@/lib/studio/providers";
 import { readPack } from "@/lib/studio/recipes";
 import { readConcept } from "@/lib/studio/story";
@@ -21,7 +21,7 @@ export async function POST(req: Request) {
       if (!pack || !isId(pack.photo)) throw new Shown("Some choices are missing. Please check the form.", 400);
       // A product video: the concept they chose, checked again here because it came back from the browser.
       if (body.story !== undefined) {
-        const story = readConcept(body.story, pack);
+        const story = readConcept(body.story, pack, undefined, canMake());
         if (!story) throw new Shown("That video plan couldn’t be read. Choose a concept again.", 400);
         pack.story = story;
       }

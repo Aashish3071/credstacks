@@ -1,6 +1,6 @@
 // Turning files into pictures, and ads into files.
 import { CanvasSource, CanvasSink, AudioBufferSink, AudioBufferSource, Input, BlobSource, ALL_FORMATS, Output, Mp4OutputFormat, BufferTarget, QUALITY_HIGH, getFirstEncodableVideoCodec, getFirstEncodableAudioCodec } from "mediabunny";
-import { asEndCard, endsWithCard, heightOf, type Doc, type Size } from "./doc";
+import { asEndCard, captionAt, endsWithCard, hasSound, heightOf, type Doc, type Size } from "./doc";
 import { draw, END_FADE, END_SECONDS, loadFonts, MOTION_SECONDS, type Assets, type Picture } from "./draw";
 import { getBlob } from "./store";
 
@@ -115,6 +115,62 @@ export function drawEnding(pen: CanvasRenderingContext2D, w: number, doc: Doc, s
   draw(pen, w, card, size, assets, { layer: "words", time: t });
 }
 
+// ---- A product video's own timeline and sound
+
+// When each shot starts and how long it lasts, and the whole length with the end card.
+export function timeline(doc: Doc) {
+  let at = 0;
+  const parts = (doc.shots ?? []).map((s) => {
+    const part = { start: at, seconds: s.seconds };
+    at += s.seconds;
+    return part;
+  });
+  return { parts, shots: at, total: at + (endsWithCard(doc) ? END_SECONDS : 0) };
+}
+
+const RATE = 48_000;
+const decoded = new Map<string, Promise<AudioBuffer | null>>();
+function soundOf(id: string, ctx: BaseAudioContext): Promise<AudioBuffer | null> {
+  let hit = decoded.get(id);
+  if (!hit) {
+    hit = getBlob(id).then(async (b) => (b ? ctx.decodeAudioData(await b.arrayBuffer()) : null)).catch(() => {
+      decoded.delete(id);
+      return null;
+    });
+    decoded.set(id, hit);
+  }
+  return hit;
+}
+
+// The voice of each shot at its start, with the music under all of it, quieter under the voice and fading at the end.
+export async function mixSound(doc: Doc): Promise<AudioBuffer> {
+  const { parts, total } = timeline(doc);
+  const ctx = new OfflineAudioContext(2, Math.max(1, Math.ceil(total * RATE)), RATE);
+  const shots = doc.shots ?? [];
+  const [voices, music] = await Promise.all([
+    Promise.all(shots.map((s) => (s.voice ? soundOf(s.voice, ctx) : null))),
+    doc.music ? soundOf(doc.music, ctx) : null,
+  ]);
+  voices.forEach((v, i) => {
+    if (!v) return;
+    const node = new AudioBufferSourceNode(ctx, { buffer: v });
+    node.connect(ctx.destination);
+    // A line never runs into the next shot.
+    node.start(parts[i].start, 0, Math.min(v.duration, parts[i].seconds));
+  });
+  if (music) {
+    const gain = new GainNode(ctx, { gain: 0 });
+    const level = voices.some(Boolean) ? 0.18 : 0.5;
+    gain.gain.linearRampToValueAtTime(level, 0.4);
+    gain.gain.setValueAtTime(level, Math.max(0.5, total - 1.5));
+    gain.gain.linearRampToValueAtTime(0, total);
+    const node = new AudioBufferSourceNode(ctx, { buffer: music, loop: music.duration < total });
+    node.connect(gain).connect(ctx.destination);
+    node.start(0);
+  }
+  return ctx.startRendering();
+}
+
 export async function exportVideo(doc: Doc, size: Size, onProgress: (n: number) => void): Promise<Blob> {
   await loadFonts();
   const w = OUT;
@@ -143,9 +199,15 @@ export async function exportVideo(doc: Doc, size: Size, onProgress: (n: number) 
       const first = await track.getFirstTimestamp();
       return { track, sound: sound && (await sound.canDecode()) ? sound : null, first, length: (await track.computeDuration()) - first };
     }));
-    // Sound comes from the shots. It keeps the first shot's format. A shot in another format stays quiet.
-    const heard = inputs.find((i) => i.sound)?.sound ?? null;
-    const soundCodec = heard ? await getFirstEncodableAudioCodec(["aac", "opus"], { numberOfChannels: heard.numberOfChannels, sampleRate: heard.sampleRate }) : null;
+    // A video with its own voice or music plays to its own timeline: each shot lasts its planned length, holding its
+    // last frame if the clip is shorter, and the sound is the mix. Otherwise sound comes from the shots, in the
+    // first shot's format, and a shot in another format stays quiet.
+    const timed = hasSound(doc) && !!doc.shots?.length;
+    const mixed = timed ? await mixSound(doc) : null;
+    if (timed) inputs.forEach((i, n) => (i.length = doc.shots![n].seconds));
+    const heard = timed ? null : (inputs.find((i) => i.sound)?.sound ?? null);
+    const shape = mixed ?? heard;
+    const soundCodec = shape ? await getFirstEncodableAudioCodec(["aac", "opus"], { numberOfChannels: shape.numberOfChannels, sampleRate: shape.sampleRate }) : null;
     const audio = soundCodec ? new AudioBufferSource({ codec: soundCodec, bitrate: QUALITY_HIGH }) : null;
     if (audio) output.addAudioTrack(audio);
     await output.start();
@@ -157,18 +219,34 @@ export async function exportVideo(doc: Doc, size: Size, onProgress: (n: number) 
     let last: HTMLCanvasElement | null = null;
     let offset = 0;
     let at = 0;
+    const words = (n: number, t: number) => (doc.shots?.[n] ? captionAt(doc.shots[n], t) : parts[n].words);
     for (const [n, { track, first, length: own }] of inputs.entries()) {
+      let held: HTMLCanvasElement | OffscreenCanvas | null = null;
+      let next = 0;
       for await (const frame of new CanvasSink(track, { poolSize: 2 }).canvases()) {
         const t = frame.timestamp - first;
+        if (timed && t >= own - 0.001) break;
         at = offset + t;
+        held = frame.canvas;
         const media = { source: frame.canvas, w: frame.canvas.width, h: frame.canvas.height };
-        draw(pen, w, doc, size, { ...assets, media }, { time: t, caption: parts[n].words });
+        draw(pen, w, doc, size, { ...assets, media }, { time: t, caption: words(n, t) });
         if (ending && n === inputs.length - 1) {
           last ??= canvasOf(frame.canvas.width, frame.canvas.height);
           last.getContext("2d")!.drawImage(frame.canvas, 0, 0);
         }
-        await source.add(at, frame.duration);
+        const length = timed ? Math.min(frame.duration, own - t) : frame.duration;
+        await source.add(at, length);
+        next = t + length;
         onProgress((at / total) * 0.9);
+      }
+      // A clip shorter than its shot holds its last frame for the rest.
+      if (timed && held) {
+        const media = { source: held, w: held.width, h: held.height };
+        for (let t = next; t < own - 0.001; t += 1 / FPS) {
+          at = offset + t;
+          draw(pen, w, doc, size, { ...assets, media }, { time: t, caption: words(n, t) });
+          await source.add(at, Math.min(1 / FPS, own - t));
+        }
       }
       offset += own;
     }
@@ -185,7 +263,8 @@ export async function exportVideo(doc: Doc, size: Size, onProgress: (n: number) 
         }
       }
     }
-    if (audio && heard) {
+    if (audio && mixed) await audio.add(mixed);
+    else if (audio && heard) {
       const { numberOfChannels, sampleRate } = heard;
       const quiet = (secs: number) => (secs > 0.02 ? audio.add(new AudioBuffer({ length: Math.round(secs * sampleRate), numberOfChannels, sampleRate })) : undefined);
       // Each shot's sound fills exactly its own length, so sound stays in step with the picture.
