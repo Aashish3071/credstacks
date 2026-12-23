@@ -25,7 +25,19 @@ npm run dev
 - `lib/studio/providers.ts`: FreeModel and fal.ai. Add or swap an AI service here.
 - `lib/studio/store.ts`: where work is kept: the person's account when signed in, otherwise their browser.
 
-People connect their own AI key at `/studio#keys`. It is kept in an HTTP-only cookie, so no key belongs in this repo or in environment variables. Before launch this has to become credits and our own server-side keys. The studio is not linked from the public site and asks search engines not to list it.
+People connect their own AI key at `/studio#keys`. It is kept in an HTTP-only cookie, so no key belongs in this repo. The studio is not linked from the public site and asks search engines not to list it.
+
+## The engine
+
+Makes a full pack (three image ads and an optional clip) from one photo, a name and a goal. It needs accounts to be on.
+
+- `lib/studio/planner.ts`: reads the photo, plans the ideas and headlines, and checks each finished picture against the photo. Headlines with a price, number, discount or claim the person didn't give are dropped.
+- `lib/studio/engine.ts`: the jobs and the allowance. Jobs are rows in `studio_jobs`. The request that starts a pack keeps working after it answers, then hands over to a fresh one before Vercel's 300-second limit.
+- `app/api/studio/packs/route.ts`: starts packs, tries a failed ad again, and gives the studio news. `app/api/studio/engine/route.ts` is the handover.
+
+Packs use the account's allowance when `FREEMODEL_API_KEY` or `FAL_KEY` is set on the server, and otherwise the person's own key. `STUDIO_FREE_IMAGES` and `STUDIO_FREE_CLIPS` set how much each account gets. Extra allowance is a row in `studio_usage`. Failed ads are given back.
+
+People's own keys are never saved in the database. Packs on their own key pause if they need longer than one request, and carry on when the studio is open again.
 
 ## Studio accounts
 

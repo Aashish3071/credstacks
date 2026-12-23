@@ -98,7 +98,24 @@ export type Brief = {
   hasPhoto: boolean;
 };
 
-const clean = (s: string, max: number) => s.replace(/[\u0000-\u001f"]+/g, " ").trim().slice(0, max);
+// What the engine needs to make a whole pack. Everything else comes from the brand and the photo.
+export type Pack = { goal: GoalId; lang: Lang; subject: string; detail: string; photo: string; clip: boolean };
+export const PACK_IMAGES = 3;
+
+export function readPack(b: Record<string, unknown>): Pack | null {
+  if (!goals.some((g) => g.id === b.goal) || !langs.some((l) => l.id === b.lang)) return null;
+  if (typeof b.subject !== "string" || !b.subject.trim() || typeof b.photo !== "string") return null;
+  return {
+    goal: b.goal as GoalId,
+    lang: b.lang as Lang,
+    subject: clean(b.subject, 60),
+    detail: clean(typeof b.detail === "string" ? b.detail : "", 40),
+    photo: b.photo,
+    clip: b.clip === true,
+  };
+}
+
+export const clean = (s: string, max: number) => s.replace(/[\u0000-\u001f"]+/g, " ").trim().slice(0, max);
 
 export function readBrief(raw: unknown): Brief | null {
   if (!raw || typeof raw !== "object") return null;
@@ -121,15 +138,16 @@ export function readBrief(raw: unknown): Brief | null {
 // The price, headline and logo are placed by code afterwards, so the AI must leave them out.
 const noText = "Do not add any text, letters, numbers, prices, logos, watermarks or borders.";
 
-export function writePrompt(b: Brief): string {
+// `look` replaces the setting or movement from the lists above. The engine passes the one it planned for this photo.
+export function writePrompt(b: Brief, look?: string): string {
   const what = `"${b.subject}"${b.business ? ` from a business of this type: ${b.business}` : ""}`;
   if (b.kind === "video") {
     const motion = motions.find((m) => m.id === b.motion)!;
-    return `Vertical advertising video of ${what}, starting from the photo given. ${motion.look} Keep the subject's shape, colours, material, label and proportions exactly as in the photo. No scene cuts. Quiet, natural background sound, no speech and no singing. ${noText}`;
+    return `Vertical advertising video of ${what}, starting from the photo given. ${look ?? motion.look} Keep the subject's shape, colours, material, label and proportions exactly as in the photo. No scene cuts. Quiet, natural background sound, no speech and no singing. ${noText}`;
   }
   const scene = scenes.find((s) => s.id === b.scene)!;
   const keep = b.hasPhoto
     ? "Use the subject in the photo given. Keep its shape, colours, material, label and proportions exactly the same, and change only its surroundings and light."
     : "Show it as a real, believable example with no brand name on it.";
-  return `Realistic advertising photograph of ${what}. ${keep} Setting: ${scene.look}. Let the accents of the setting quietly suit the colour ${b.color}. Vertical photo, the subject whole and centred in the upper two thirds, with calm empty space in the lower third. Looks like a photo from a professional camera, not an illustration or 3D render. ${noText}`;
+  return `Realistic advertising photograph of ${what}. ${keep} Setting: ${look ?? scene.look}. Let the accents of the setting quietly suit the colour ${b.color}. Vertical photo, the subject whole and centred in the upper two thirds, with calm empty space in the lower third. Looks like a photo from a professional camera, not an illustration or 3D render. ${noText}`;
 }
