@@ -13,6 +13,7 @@ import { readLook, type Look } from "./look";
 import { findFault, fixes, planPack, warnings, type Fault, type Idea, type Think } from "./planner";
 import { notAvailable, ourKeys, providers, Shown, type Photo, type ProviderId } from "./providers";
 import { clean, goals, PACK_IMAGES, writePrompt, type Pack } from "./recipes";
+import { mailOn } from "./mail";
 import { backend, filePath } from "./server";
 import type { Brand, Item } from "./store";
 
@@ -58,15 +59,18 @@ async function together<T>(pool: Pool, act: (db: PoolClient) => Promise<T>): Pro
 const free = (name: string) => Math.max(0, Math.floor(Number(process.env[name]) || 0));
 
 // Accounts in STUDIO_TEAM_EMAILS (comma separated) have no limit, for testing.
+// Once emails can be sent, nothing is free until the address is confirmed, so made-up addresses can't spend our money.
 const NO_LIMIT = 1_000_000;
 async function left(db: Pool | PoolClient, user: string) {
   const { rows } = await db.query(
-    `select u.email, k.kind, coalesce(sum(s.amount), 0)::int as total from "user" u cross join (values ('image'), ('clip')) k(kind)
-     left join studio_usage s on s.user_id = u.id and s.kind = k.kind where u.id = $1 group by u.email, k.kind`, [user]);
+    `select u.email, u."emailVerified" as confirmed, k.kind, coalesce(sum(s.amount), 0)::int as total from "user" u cross join (values ('image'), ('clip')) k(kind)
+     left join studio_usage s on s.user_id = u.id and s.kind = k.kind where u.id = $1 group by u.email, u."emailVerified", k.kind`, [user]);
   const team = (process.env.STUDIO_TEAM_EMAILS ?? "").toLowerCase().split(",").map((e) => e.trim()).filter(Boolean);
-  if (rows[0] && team.includes(String(rows[0].email).toLowerCase())) return { image: NO_LIMIT, clip: NO_LIMIT };
+  const confirm = mailOn() && !rows[0]?.confirmed;
+  if (rows[0] && !confirm && team.includes(String(rows[0].email).toLowerCase())) return { image: NO_LIMIT, clip: NO_LIMIT, confirm };
   const of = (kind: Kind) => rows.find((r) => r.kind === kind)?.total ?? 0;
-  return { image: free("STUDIO_FREE_IMAGES") + of("image"), clip: free("STUDIO_FREE_CLIPS") + of("clip") };
+  const start = (name: string) => (confirm ? 0 : free(name));
+  return { image: start("STUDIO_FREE_IMAGES") + of("image"), clip: start("STUDIO_FREE_CLIPS") + of("clip"), confirm };
 }
 export const allowance = async (user: string) => ({ on: Object.keys(ourKeys()).length > 0, ...(await left(backend().pool, user)) });
 
@@ -80,6 +84,7 @@ async function afford(db: PoolClient, user: string, need: { image: number; clip:
   if (!Object.keys(ourKeys()).length) throw notAvailable();
   const has = await left(db, user);
   if (has.image < need.image || has.clip < need.clip) {
+    if (has.confirm) throw new Shown("Confirm your email first. The note at the top of the studio can send you a new link.", 403);
     throw new Shown(`You don’t have enough left for this. Left in your account: images ${Math.max(0, has.image)}, clips ${Math.max(0, has.clip)}.`, 402);
   }
 }

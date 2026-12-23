@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { signOutOthers } from "@/lib/studio/account";
 import { useStudio } from "./Studio";
 
 export function PlanPage() {
@@ -23,8 +24,11 @@ export function PlanPage() {
   );
 }
 
-export function AccountPage({ email, onLeave }: { email?: string; onLeave: () => Promise<void> }) {
+export function AccountPage({ email, onLeave, onErase }: { email?: string; onLeave: () => Promise<void>; onErase: (password: string) => Promise<void> }) {
+  const { say } = useStudio();
   const [busy, setBusy] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const [problem, setProblem] = useState("");
   return (
     <div className="narrow">
       <h1>Account</h1>
@@ -32,6 +36,37 @@ export function AccountPage({ email, onLeave }: { email?: string; onLeave: () =>
         <>
           <p className="lead">You’re logged in as <b>{email}</b>. Your brand, photos and ads open on any device you log in on.</p>
           <div className="line"><button type="button" className="btn" disabled={busy} onClick={() => { setBusy(true); onLeave().finally(() => setBusy(false)); }}>{busy ? "Logging out…" : "Log out"}</button><a className="link" href="/">Go to the website</a></div>
+          <section>
+            <h2>Other devices</h2>
+            <p className="lead">If you used a shared or lost device, log it out from here. You stay logged in on this one.</p>
+            <button type="button" className="btn" disabled={busy} onClick={() => {
+              setBusy(true);
+              signOutOthers().then(() => say("Every other device is logged out."), (err) => say(err.message)).finally(() => setBusy(false));
+            }}>Log out other devices</button>
+          </section>
+          <section>
+            <h2>Delete account</h2>
+            <p className="lead">This deletes your brand, photos, ads and anything left on your plan. It can’t be undone, so download what you want to keep first.</p>
+            {asking ? (
+              <form className="erase" onSubmit={(e) => {
+                e.preventDefault();
+                const password = String(new FormData(e.currentTarget).get("password"));
+                setBusy(true);
+                setProblem("");
+                onErase(password).catch((err) => {
+                  setProblem(err.message);
+                  setBusy(false);
+                });
+              }}>
+                <label className="field"><span>Your password</span><input name="password" type="password" autoComplete="current-password" maxLength={128} required autoFocus /></label>
+                {problem && <p role="alert">{problem}</p>}
+                <div className="line">
+                  <button className="btn danger" disabled={busy}>{busy ? "Deleting…" : "Delete my account for good"}</button>
+                  <button type="button" className="link" disabled={busy} onClick={() => { setAsking(false); setProblem(""); }}>Keep my account</button>
+                </div>
+              </form>
+            ) : <button type="button" className="btn" onClick={() => setAsking(true)}>Delete my account</button>}
+          </section>
         </>
       ) : (
         <>

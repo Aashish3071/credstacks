@@ -15,10 +15,14 @@ npm run dev
 - `lib/samples.ts`: made-up businesses and ad copy used by the demo.
 - `components/Landing.tsx`, `Pricing.tsx`, `HowItWorks.tsx`: the main pages.
 - `components/HeroPhone.tsx`: the homepage's 3D phone and prints. The ads on it are drawn by the studio's own `draw.ts`. Browsers without 3D get a flat ad.
-- `components/AccountPage.tsx`, `AccountForm.tsx`: `/signup` and `/login`. They use the studio's accounts.
+- `components/AccountPage.tsx`, `AccountForm.tsx`: `/signup` and `/login`. `ResetForms.tsx`: `/forgot` and `/reset`. They use the studio's accounts.
 - `components/Chrome.tsx`: menu, footer and the sections pages share. `Page` sets a page's colour, and the homepage changes it to match the sample business on show.
 - `app/globals.css`: the look of the website, and the colours, type and buttons the studio builds on. `app/studio/studio.css`: the rest of the studio.
 - `app/api/early-access/route.ts`: saved the old waiting list, through `lib/db.ts`. No page uses it now.
+
+## What we are building
+
+`docs/PRD.md` and `docs/BRD.md` are the product and business requirements. Two later decisions replace parts of them: ads are made only with Credstacks' own AI keys, and AI presenters are allowed when they are always labelled as AI-generated and never pose as a real customer.
 
 ## The studio
 
@@ -49,7 +53,9 @@ Sign-in is by email and password. It runs inside the app (Better Auth) on the sa
 - `lib/studio/server.ts`: sign-in settings and the check every studio route starts with.
 - `lib/studio/account.ts`: sign-in from the browser's side.
 
-Before customers join, add an email sender so people can confirm their address and reset a forgotten password. Neither exists yet.
+- `lib/studio/mail.ts`: the emails for confirming an address and resetting a password, sent through Resend. They switch on when `RESEND_API_KEY` and `MAIL_FROM` are both set. From then on, the free allowance starts only after a person confirms their email, and that includes accounts made earlier.
+- `/forgot` and `/reset`: password reset. It logs the person out on every device.
+- Deleting an account, in the studio under Account, removes the person's files and then every row they own.
 
 ## Early access list
 

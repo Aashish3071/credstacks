@@ -305,6 +305,7 @@ footer a:hover { text-decoration: underline; text-underline-offset: 4px; }
 .choices p { max-width:55em; }
 .enter .account { padding:clamp(18px,3vw,36px); background:white; border-radius:18px; border:1px solid var(--line); margin:auto; }
 .enter .beside { border-radius:18px; }
+.enter:not(:has(.beside)) { grid-template-columns:minmax(0,1fr); }
 .intro:has(+.prose) { padding-bottom:10px; }
 @media(max-width:860px) {
   .lesson { grid-template-columns:1fr; gap:24px; padding-block:32px; }

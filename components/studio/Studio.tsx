@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type RefObject } from "react";
-import { currentPerson, signOut, type Person } from "@/lib/studio/account";
+import { currentPerson, deleteAccount, sendConfirmation, signOut, type Person } from "@/lib/studio/account";
 import * as api from "@/lib/studio/api";
 import type { Pack } from "@/lib/studio/recipes";
 import { forgetPictures, posterOf, shrink } from "@/lib/studio/media";
@@ -42,7 +42,7 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const message = (err: unknown) => (err instanceof Error ? err.message : "Something went wrong. Please try again.");
 
 // Shows sign-in when accounts are on, and starts the studio afresh when the person changes.
-export function Studio({ accounts }: { accounts: boolean }) {
+export function Studio({ accounts, mail }: { accounts: boolean; mail: boolean }) {
   const [person, setPersonState] = useState<Person | null | undefined>(accounts ? undefined : null);
   const [problem, setProblem] = useState("");
   const setPerson = useCallback((p: Person | null) => {
@@ -57,7 +57,7 @@ export function Studio({ accounts }: { accounts: boolean }) {
     return (
       <div className="gate">
         <a className="logo" href="/"><Mark />Credstacks</a>
-        <main>{problem ? <p role="alert">{problem}</p> : person === undefined ? <p>Opening your studio…</p> : <AccountForm onEnter={setPerson} />}</main>
+        <main>{problem ? <p role="alert">{problem}</p> : person === undefined ? <p>Opening your studio…</p> : <AccountForm mail={mail} onEnter={setPerson} />}</main>
       </div>
     );
   }
@@ -73,6 +73,7 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
   const [left, setLeft] = useState<api.Left | null>(null);
   const [waiting, setWaiting] = useState(0);
   const [bringing, setBringing] = useState(false);
+  const [sending, setSending] = useState(false);
   const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null);
   const live = useRef(new Map<string, Item>());
   const main = useRef<HTMLElement>(null);
@@ -241,6 +242,11 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
     }
     setBringing(false);
   }
+  async function sendAgain() {
+    setSending(true);
+    await sendConfirmation(person!.email).then(() => say(`Sent to ${person!.email}. It can take a minute to arrive.`), (err) => say(message(err)));
+    setSending(false);
+  }
   async function leave() {
     try {
       // Saved copies, and any AI key cookie from before, must not stay behind for the next person on this computer.
@@ -253,6 +259,22 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
       say(message(err));
     }
   }
+  // Errors go to the form that asked, next to the password.
+  async function erase(password: string) {
+    await deleteAccount(password);
+    await Promise.all([api.removeKey(), forgetCache().catch(() => {})]);
+    forgetPictures();
+    rememberSignedIn(false);
+    location.assign("/");
+  }
+
+  // The link in the confirmation email opens the studio with how it went.
+  useEffect(() => {
+    const asked = new URLSearchParams(location.search);
+    if (!asked.has("confirmed")) return;
+    say(asked.has("error") ? "That link has expired or doesn’t work. Send a new one from the note above." : "Your email is confirmed.");
+    history.replaceState(null, "", location.pathname + location.hash);
+  }, [say]);
 
   useEffect(() => {
     const read = () => {
@@ -344,6 +366,12 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
         </header>
         <main ref={main} tabIndex={-1}>
           {!keeps && <p className="notice">This browser won’t let the studio save your work. Download anything you want to keep before you close this page.</p>}
+          {person && left?.confirm && (
+            <p className="notice">
+              Confirm your email to use AI pictures and clips. Open the link we sent to {person.email}, or ask for a new one.
+              <button type="button" className="link" disabled={sending} onClick={sendAgain}>{sending ? "Sending…" : "Send a new link"}</button>
+            </p>
+          )}
           {waiting > 0 && ready && (page === "library" || page === "studio") && (
             <p className="notice">
               {waiting === 1 ? "1 ad was" : `${waiting} ads were`} made in this browser before you signed in.
@@ -355,7 +383,7 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
             : page === "library" ? <Library />
             : page === "brand" ? <BrandPage />
             : page === "plan" ? <PlanPage />
-            : page === "account" ? <AccountPage email={person?.email} onLeave={leave} />
+            : page === "account" ? <AccountPage email={person?.email} onLeave={leave} onErase={erase} />
             : <Create />}
         </main>
         <div className="toast" role="status">
