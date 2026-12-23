@@ -1,6 +1,6 @@
-// Where the studio keeps its work: the person's Supabase account when they are signed in, otherwise this
+// Where the studio keeps its work: the person's account when they are signed in, otherwise this
 // browser. Every screen goes through the functions at the end of this file and doesn't know which it is.
-import { supabase } from "./account";
+import { upload } from "@vercel/blob/client";
 import type { ProviderId } from "./providers";
 import type { Brief, Kind } from "./recipes";
 import type { Doc, Font, Size } from "./doc";
@@ -41,9 +41,8 @@ type Place = {
   saveBrand(brand: Brand): Promise<void>;
   blob(id: string): Promise<Blob | undefined>;
   saveBlob(id: string, blob: Blob): Promise<void>;
-  // Files added more than a day ago, so one still being used by an unsaved ad is never removed.
-  oldBlobs(): Promise<string[]>;
-  deleteBlobs(ids: string[]): Promise<void>;
+  // Removes files that no ad and no brand uses any more.
+  tidy(used: Set<string>): Promise<void>;
 };
 
 const NAMES = ["items", "blobs", "kv"] as const;
@@ -94,8 +93,11 @@ function browser(name: string): Place & { clear(): Promise<void> } {
     blob: (id) => get<Blob>("blobs", id),
     saveBlob: (id, b) => put("blobs", id, b),
     // Only this browser writes here, and it tidies before anything new is made.
-    oldBlobs: async () => ((await db()) ? ((await run("blobs", "readonly", (o) => o.getAllKeys())) as string[]) : []),
-    deleteBlobs: async (ids) => void (await Promise.all(ids.map((id) => drop("blobs", id)))),
+    async tidy(used) {
+      if (!(await db())) return;
+      const all = (await run("blobs", "readonly", (o) => o.getAllKeys())) as string[];
+      await Promise.all(all.filter((id) => !used.has(id)).map((id) => drop("blobs", id)));
+    },
     async clear() {
       for (const n of NAMES) {
         if (await db()) await run(n, "readwrite", (o) => o.clear());
@@ -110,68 +112,42 @@ const local = browser("credstacks-studio");
 const cache = browser("credstacks-cache");
 
 function account(user: string): Place {
-  const failed = (what: string, error: { message: string }): never => {
-    console.error(`${what}:`, error.message);
-    throw new Error(`Couldn’t ${what}. Check your connection and try again.`);
-  };
-  const files = async () => (await supabase()).storage.from("studio");
-  const path = (id: string) => `${user}/${id}`;
-  const now = () => new Date().toISOString();
+  async function ask(path: string, method = "GET", body?: object) {
+    const res = await fetch(`/api/studio/${path}`, { method, ...(body && { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }) }).catch(() => {
+      throw new Error("Couldn’t reach Credstacks. Check your connection and try again.");
+    });
+    if (res.ok) return res;
+    const said = await res.json().catch(() => null);
+    throw new Error(said?.error ?? "Something went wrong. Please try again.");
+  }
   return {
     keeps: async () => true,
-    async items() {
-      const all: Item[] = [];
-      for (;;) {
-        const { data, error } = await (await supabase()).from("studio_items").select("data").eq("user_id", user).order("id").range(all.length, all.length + 499);
-        if (error) return failed("open your library", error);
-        all.push(...data.map((r) => r.data as Item));
-        if (data.length < 500) return all;
-      }
-    },
-    async saveItem(item) {
-      const { error } = await (await supabase()).from("studio_items").upsert({ user_id: user, id: item.id, data: item, updated_at: now() });
-      if (error) failed("save your ad", error);
-    },
-    async deleteItem(id) {
-      const { error } = await (await supabase()).from("studio_items").delete().eq("user_id", user).eq("id", id);
-      if (error) failed("delete that ad", error);
-    },
-    async brand() {
-      const { data, error } = await (await supabase()).from("studio_brands").select("data").eq("user_id", user).maybeSingle();
-      if (error) return failed("open your brand", error);
-      return data?.data as Brand | undefined;
-    },
-    async saveBrand(brand) {
-      const { error } = await (await supabase()).from("studio_brands").upsert({ user_id: user, data: brand, updated_at: now() });
-      if (error) failed("save your brand", error);
-    },
+    items: async () => (await ask("items")).json(),
+    saveItem: async (item) => void (await ask("items", "PUT", item)),
+    deleteItem: async (id) => void (await ask(`items?id=${id}`, "DELETE")),
+    brand: async () => (await (await ask("brand")).json()) ?? undefined,
+    saveBrand: async (brand) => void (await ask("brand", "PUT", brand)),
     async blob(id) {
       const near = await cache.blob(id).catch(() => undefined);
       if (near) return near;
-      const { data, error } = await (await files()).download(path(id));
-      if (error || !data) return undefined;
-      cache.saveBlob(id, data).catch(() => {});
-      return data;
+      const res = await fetch(`/api/studio/files?id=${id}`);
+      if (res.status === 404) return undefined;
+      if (!res.ok) throw new Error("A file from your account didn’t load. Please try again.");
+      const blob = await res.blob();
+      cache.saveBlob(id, blob).catch(() => {});
+      return blob;
     },
     async saveBlob(id, blob) {
-      const { error } = await (await files()).upload(path(id), blob, { contentType: blob.type });
-      if (error) failed("upload that file", error);
+      try {
+        await upload(`studio/${user}/${id}`, blob, { access: "private", handleUploadUrl: "/api/studio/files", contentType: blob.type });
+      } catch (err) {
+        console.error(err);
+        throw new Error("Couldn’t save that file to your account. Please try again.");
+      }
       cache.saveBlob(id, blob).catch(() => {});
     },
-    async oldBlobs() {
-      const yesterday = Date.now() - 86_400_000;
-      const old: string[] = [];
-      for (let offset = 0; ; offset += 1000) {
-        const { data, error } = await (await files()).list(user, { limit: 1000, offset, sortBy: { column: "name", order: "asc" } });
-        if (error) return failed("check your files", error);
-        old.push(...data.filter((f) => f.created_at && Date.parse(f.created_at) < yesterday).map((f) => f.name));
-        if (data.length < 1000) return old;
-      }
-    },
-    async deleteBlobs(ids) {
-      for (let i = 0; i < ids.length; i += 100) await (await files()).remove(ids.slice(i, i + 100).map(path));
-      await cache.deleteBlobs(ids);
-    },
+    // The server works out which files are unused, because it sees every device's ads.
+    tidy: async () => void (await ask("files", "DELETE")),
   };
 }
 
@@ -198,12 +174,8 @@ export async function saveBlob(blob: Blob) {
 const filesOf = (items: Item[], brand: Brand | undefined) =>
   new Set([brand?.logo, ...(brand?.photos ?? []), ...items.flatMap((i) => [i.doc.media?.blob, i.doc.media?.poster, i.doc.logo, i.ask?.photo])].filter((b): b is string => !!b));
 
-// Removes files that no ad and no brand uses any more. Runs when the studio opens, so undo after delete still works.
-export async function tidy(items: Item[], brand: Brand | undefined) {
-  const used = filesOf(items, brand);
-  const spare = (await place.oldBlobs()).filter((id) => !used.has(id));
-  if (spare.length) await place.deleteBlobs(spare);
-}
+// Runs when the studio opens, so undo after delete still works.
+export const tidy = (items: Item[], brand: Brand | undefined) => place.tidy(filesOf(items, brand));
 
 export const localWork = async () => (await local.items()).length;
 

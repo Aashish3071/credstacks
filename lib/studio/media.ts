@@ -23,11 +23,16 @@ export async function openPicture(blob: Blob): Promise<Picture> {
 }
 
 const cache = new Map<string, Promise<Picture | null>>();
+export const forgetPictures = () => cache.clear();
 export function pictureOf(id: string | null | undefined): Promise<Picture | null> {
   if (!id) return Promise.resolve(null);
   let hit = cache.get(id);
   if (!hit) {
-    hit = getBlob(id).then((b) => (b ? openPicture(b) : null)).catch(() => null);
+    hit = getBlob(id).then((b) => (b ? openPicture(b) : null)).catch(() => {
+      // Try again next time. A photo from an account can fail once on a weak connection.
+      cache.delete(id);
+      return null;
+    });
     cache.set(id, hit);
     // Phones run out of memory with many decoded photos.
     if (cache.size > 40) cache.delete(cache.keys().next().value!);

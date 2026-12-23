@@ -1,9 +1,9 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { hasAccounts, signOut, watchUser } from "@/lib/studio/account";
+import { currentPerson, signOut, type Person } from "@/lib/studio/account";
 import * as api from "@/lib/studio/api";
-import { posterOf, shrink } from "@/lib/studio/media";
+import { forgetPictures, posterOf, shrink } from "@/lib/studio/media";
 import { bringLocalWork, deleteItem, forgetCache, getBlob, getBrand, keepsWork, listItems, localWork, newId, openAccount, saveBlob, saveBrand, saveItem, thisBrowser, tidy, type Brand, type Item } from "@/lib/studio/store";
 import { Mark } from "@/components/Chrome";
 import { BrandPage } from "./BrandPage";
@@ -36,31 +36,29 @@ export const go = (to: string) => {
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const message = (err: unknown) => (err instanceof Error ? err.message : "Something went wrong. Please try again.");
 
-type Person = { id: string; email: string };
-
 // Shows sign-in when accounts are on, and starts the studio afresh when the person changes.
-export function Studio() {
-  const [person, setPerson] = useState<Person | null | undefined>(hasAccounts ? undefined : null);
-  useEffect(() => {
-    if (!hasAccounts) return;
-    return watchUser((user) => {
-      openAccount(user?.id ?? null);
-      // Supabase reports the same person again each time the tab is opened.
-      setPerson((was) => (user && was?.id === user.id ? was : user ? { id: user.id, email: user.email ?? "" } : null));
-    });
+export function Studio({ accounts }: { accounts: boolean }) {
+  const [person, setPersonState] = useState<Person | null | undefined>(accounts ? undefined : null);
+  const [problem, setProblem] = useState("");
+  const setPerson = useCallback((p: Person | null) => {
+    openAccount(p?.id ?? null);
+    setPersonState(p);
   }, []);
-  if (hasAccounts && !person) {
+  useEffect(() => {
+    if (accounts) currentPerson().then(setPerson, (err) => setProblem(message(err)));
+  }, [accounts, setPerson]);
+  if (accounts && !person) {
     return (
       <div className="studio">
         <header className="bar"><a className="logo" href="/"><Mark /><span>Credstacks</span></a></header>
-        <main>{person === undefined ? <p className="opening">Opening your studio…</p> : <SignIn />}</main>
+        <main>{problem ? <p role="alert">{problem}</p> : person === undefined ? <p className="opening">Opening your studio…</p> : <SignIn onEnter={setPerson} />}</main>
       </div>
     );
   }
-  return <Workspace key={person?.id ?? "local"} person={person ?? null} />;
+  return <Workspace key={person?.id ?? "local"} person={person ?? null} onLeave={() => setPerson(null)} />;
 }
 
-function Workspace({ person }: { person: Person | null }) {
+function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => void }) {
   const [ready, setReady] = useState(false);
   const [keeps, setKeeps] = useState(true);
   const [items, setItems] = useState<Item[]>([]);
@@ -205,9 +203,15 @@ function Workspace({ person }: { person: Person | null }) {
     setBringing(false);
   }
   async function leave() {
-    // Keys and saved copies must not stay behind for the next person on this computer.
-    await Promise.allSettled([api.removeKey("freemodel"), api.removeKey("fal"), forgetCache()]);
-    await signOut();
+    try {
+      // Keys and saved copies must not stay behind for the next person on this computer.
+      await Promise.all([api.removeKey("freemodel"), api.removeKey("fal"), forgetCache()]);
+      await signOut();
+      forgetPictures();
+      onLeave();
+    } catch (err) {
+      say(message(err));
+    }
   }
 
   useEffect(() => {

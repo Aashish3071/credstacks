@@ -1,42 +1,38 @@
 "use client";
 
 import { useState } from "react";
-import { sendLink } from "@/lib/studio/account";
+import { enter, type Person } from "@/lib/studio/account";
 
-export function SignIn() {
-  const [sent, setSent] = useState("");
+export function SignIn({ onEnter }: { onEnter: (p: Person) => void }) {
+  const [isNew, setIsNew] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
-  if (sent) {
-    return (
-      <section className="empty">
-        <h1>Check your email</h1>
-        <p>We sent a sign-in link to {sent}. Open it on this device. It can take a minute, and it may be in spam.</p>
-        <button type="button" className="btn" onClick={() => setSent("")}>Use another email</button>
-      </section>
-    );
-  }
   return (
     <section className="empty">
-      <h1>Sign in to your studio</h1>
-      <p>Enter your email and we’ll send you a link. No password needed. If you’re new, this makes your account.</p>
+      <h1>{isNew ? "Create your account" : "Sign in to your studio"}</h1>
+      <p>{isNew ? "Your brand, photos and ads are saved to your account, so you can open them on any device." : "Open your brand, photos and ads on any device."}</p>
       <form className="signin" onSubmit={async (e) => {
         e.preventDefault();
-        const email = String(new FormData(e.currentTarget).get("email")).trim();
+        const form = new FormData(e.currentTarget);
         setBusy(true);
         setProblem("");
         try {
-          await sendLink(email);
-          setSent(email);
+          onEnter(await enter(String(form.get("email")).trim(), String(form.get("password")), isNew));
         } catch (err) {
           setProblem(err instanceof Error ? err.message : "That didn’t work. Please try again.");
+          setBusy(false);
         }
-        setBusy(false);
       }}>
         <label className="field"><span>Email</span><input name="email" type="email" autoComplete="email" required /></label>
-        <button className="btn blue" disabled={busy}>{busy ? "Sending…" : "Send link"}</button>
+        <label className="field">
+          <span>Password</span>
+          <input name="password" type="password" minLength={isNew ? 8 : undefined} maxLength={128} autoComplete={isNew ? "new-password" : "current-password"} required />
+          {isNew && <small>At least 8 characters. Password reset isn’t available yet, so keep it somewhere safe.</small>}
+        </label>
         {problem && <p role="alert">{problem}</p>}
+        <button className="btn blue" disabled={busy}>{busy ? "One moment…" : isNew ? "Create account" : "Sign in"}</button>
       </form>
+      <button type="button" className="link" onClick={() => { setIsNew(!isNew); setProblem(""); }}>{isNew ? "I already have an account" : "Create an account"}</button>
     </section>
   );
 }

@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import { Studio } from "@/components/studio/Studio";
+import { accountsOn } from "@/lib/studio/server";
 import "./studio.css";
+
+// Checked on each visit, so accounts switch on without a new build.
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Credstacks studio",
@@ -9,5 +13,5 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  return <Studio />;
+  return <Studio accounts={accountsOn()} />;
 }

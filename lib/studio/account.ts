@@ -1,35 +1,29 @@
-// Sign-in. Accounts are on when both public Supabase settings are present. Without them the studio
-// works as before and keeps everything in this browser.
-import type { SupabaseClient, User } from "@supabase/supabase-js";
+// Sign-in, from the browser's side.
+export type Person = { id: string; email: string };
 
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-export const hasAccounts = !!(url && key);
-
-let made: Promise<SupabaseClient> | null = null;
-export const supabase = () => (made ??= import("@supabase/supabase-js").then((m) => m.createClient(url!, key!)));
-
-// Calls back with the person now, and again whenever they sign in or out.
-export function watchUser(tell: (user: User | null) => void) {
-  let stop = () => {};
-  let gone = false;
-  supabase().then((s) => {
-    if (gone) return;
-    const { data } = s.auth.onAuthStateChange((_, session) => tell(session?.user ?? null));
-    stop = () => data.subscription.unsubscribe();
-  });
-  return () => {
-    gone = true;
-    stop();
-  };
+async function call(path: string, body?: object) {
+  const res = await fetch(`/api/auth/${path}`, body && { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
+  if (!res) throw new Error("Couldn’t reach Credstacks. Check your connection and try again.");
+  return { ok: res.ok, status: res.status, data: await res.json().catch(() => null) };
 }
 
-export async function sendLink(email: string) {
-  const { error } = await (await supabase()).auth.signInWithOtp({ email, options: { emailRedirectTo: `${location.origin}/studio` } });
-  if (!error) return;
-  console.error("sign-in email failed:", error.message);
-  if (error.status === 429) throw new Error("Too many sign-in emails were sent. Wait a few minutes, then try again.");
-  throw new Error("We couldn’t send the email. Check the address and try again.");
+export async function currentPerson(): Promise<Person | null> {
+  const { ok, data } = await call("get-session");
+  if (!ok) throw new Error("Couldn’t open your account. Please reload the page.");
+  return data?.user ? { id: data.user.id, email: data.user.email } : null;
 }
 
-export const signOut = async () => void (await (await supabase()).auth.signOut({ scope: "local" }));
+export async function enter(email: string, password: string, isNew: boolean): Promise<Person> {
+  const { ok, status, data } = await call(isNew ? "sign-up/email" : "sign-in/email", { email, password, ...(isNew && { name: email.split("@")[0] }) });
+  if (ok) return { id: data.user.id, email: data.user.email };
+  if (status === 429) throw new Error("Too many tries. Wait a minute, then try again.");
+  if (isNew && String(data?.code).startsWith("USER_ALREADY_EXISTS")) throw new Error("There’s already an account with this email. Sign in instead.");
+  if (!isNew && status === 401) throw new Error("That email and password don’t match.");
+  if (status === 400 && data?.code === "INVALID_EMAIL") throw new Error("Please check the email address.");
+  throw new Error("That didn’t work. Please try again.");
+}
+
+export async function signOut() {
+  const { ok } = await call("sign-out", {});
+  if (!ok) throw new Error("Couldn’t sign you out. Please try again.");
+}
