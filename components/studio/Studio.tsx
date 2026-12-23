@@ -3,6 +3,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { currentPerson, signOut, type Person } from "@/lib/studio/account";
 import * as api from "@/lib/studio/api";
+import type { ProviderId } from "@/lib/studio/providers";
+import type { Pack } from "@/lib/studio/recipes";
 import { forgetPictures, posterOf, shrink } from "@/lib/studio/media";
 import { bringLocalWork, deleteItem, forgetCache, getBlob, getBrand, keepsWork, listItems, localWork, newId, openAccount, saveBlob, saveBrand, saveItem, thisBrowser, tidy, type Brand, type Item } from "@/lib/studio/store";
 import { Mark } from "@/components/Chrome";
@@ -25,6 +27,9 @@ type Ctx = {
   patch: (id: string, change: Partial<Item>) => Promise<void>;
   remove: (item: Item) => Promise<void>;
   retry: (item: Item) => void;
+  // Null when ads are kept in this browser, because the engine needs an account.
+  left: api.Left | null;
+  addPack: (pack: Pack, source: ProviderId | "ours") => Promise<void>;
   say: (text: string, undo?: () => void) => void;
 };
 const StudioCtx = createContext<Ctx>(null!);
@@ -65,6 +70,7 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
   const [brand, setBrandState] = useState<Brand>(noBrand);
   const [keys, setKeys] = useState<api.Keys>({ freemodel: false, fal: false });
   const [route, setRoute] = useState("library");
+  const [left, setLeft] = useState<api.Left | null>(null);
   const [waiting, setWaiting] = useState(0);
   const [bringing, setBringing] = useState(false);
   const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null);
@@ -150,7 +156,7 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
       setReady(true);
       tidy(saved, mine).catch(() => {});
       for (const i of saved) {
-        if (i.status !== "working") continue;
+        if (i.status !== "working" || i.pack) continue;
         // Another device is making this one. Leave it alone unless that device has clearly stopped.
         if (i.maker && i.maker !== thisBrowser() && Date.now() - i.updated < 30 * 60_000) continue;
         if (i.job) make(i);
@@ -160,12 +166,45 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
       setReady(true);
       say(message(err));
     });
+    if (person) api.packNews([]).then((n) => !gone && setLeft(n.left)).catch(() => {});
     if (person) localWork().then((n) => !gone && setWaiting(n)).catch(() => {});
     api.getKeys().then((k) => !gone && setKeys(k)).catch(() => {});
     return () => {
       gone = true;
     };
   }, [make, patch, say, person]);
+
+  // Asks the engine for news while it is making something. Asking also restarts work that has stopped.
+  const making = items.filter((i) => i.pack && i.status === "working").map((i) => i.id).join(",");
+  useEffect(() => {
+    if (!person || !making) return;
+    let gone = false;
+    const look = async () => {
+      if (document.visibilityState !== "visible") return;
+      const news = await api.packNews(making.split(",")).catch(() => null);
+      if (!news || gone) return;
+      setLeft(news.left);
+      const there = new Map(news.items.map((i) => [i.id, i]));
+      for (const id of making.split(",")) {
+        const next = there.get(id);
+        const was = live.current.get(id);
+        // Deleted here or on another device.
+        if (!was) continue;
+        if (!next) live.current.delete(id);
+        else if (next.updated > was.updated) {
+          live.current.set(id, next);
+          if (next.status === "ready") say(`“${next.name}” is ready.`);
+        }
+      }
+      show();
+    };
+    const t = setInterval(look, 5000);
+    look();
+    return () => {
+      gone = true;
+      clearInterval(t);
+    };
+  }, [person, making, say]);
 
   // Picks up changes made on another device when the person comes back to this tab.
   useEffect(() => {
@@ -264,10 +303,21 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
           if (back.status === "working") make(back);
         });
       },
-      retry: (item) => void make(item),
+      retry: (item) => {
+        if (!item.pack) return void make(item);
+        api.makeAgain(item.id).then(([next]) => {
+          live.current.set(next.id, next);
+          show();
+        }).catch((err) => say(message(err)));
+      },
+      left,
+      addPack: async (pack, source) => {
+        for (const i of await api.startPack(pack, source)) live.current.set(i.id, i);
+        show();
+      },
       say,
     }),
-    [items, brand, keys, patch, make, say],
+    [items, brand, keys, left, patch, make, say],
   );
 
   const editing = route.startsWith("edit-") ? items.find((i) => i.id === route.slice(5)) : undefined;
