@@ -20,7 +20,7 @@ export default function Page() {
         <h2>Your work</h2>
         <p>We save the brand details, logo, photos and ads you add or make, so you can open them on any device. Deleting an ad in the studio removes it from your library.</p>
         <h2>AI pictures and clips</h2>
-        <p>When you ask for one, your photo and what you typed about it go to the AI service that makes it. Ads made from your own photos without AI are not sent to an AI service.</p>
+        <p>For AI features, we send your product photo and brief to the services that plan and generate your ad. These can include fal.ai for media and OpenRouter and its model providers for planning and visual checks. We may compare generated images with the original to check product details. Ads made from your own photos without AI are not sent to an AI service.</p>
         <h2>Early access list</h2>
         <p>If you joined the early access list, we saved your email address and the time you joined. We use it only to email you about Credstacks.</p>
         <h2>Who handles it</h2>
