@@ -294,11 +294,11 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
             {tab("brand", "Brand")}
             {tab("keys", "AI keys")}
           </nav>
-          <a className="btn blue" href="#new"><span aria-hidden="true">+</span> New ad</a>
+          <a className="btn blue" href="#new" aria-current={page === "new" ? "page" : undefined}><span aria-hidden="true">+</span> New ad</a>
+          {person && page !== "edit" && (
+            <p className="who-line"><span>{person.email}</span> <button type="button" className="link" onClick={leave}>Sign out</button></p>
+          )}
         </header>
-        {person && page !== "edit" && (
-          <p className="who-line">{person.email} <button type="button" className="link" onClick={leave}>Sign out</button></p>
-        )}
         <main ref={main} tabIndex={-1}>
           {!keeps && <p className="notice">This browser won’t let the studio save your work. Download anything you want to keep before you close this page.</p>}
           {waiting > 0 && ready && page === "library" && (

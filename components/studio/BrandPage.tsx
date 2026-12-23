@@ -45,7 +45,8 @@ export function SampleBusinesses({ title, then }: { title: string; then: string 
           <li key={b.id}>
             <button type="button" onClick={() => use(b)}>
               <img src={b.photo} alt="" style={{ objectPosition: b.focus }} />
-              <span>{b.type}</span>
+              <span><b>{b.name}</b><small>{b.type}</small></span>
+              <span aria-hidden="true">→</span>
             </button>
           </li>
         ))}
@@ -100,17 +101,19 @@ export function BrandPage() {
       <div className="form">
         <h1>Your brand</h1>
         <p className="lead">Every new ad uses these. Changes save as you make them.</p>
-        <label className="field">
-          <span>Business name</span>
-          <input value={brand.name} maxLength={40} autoComplete="organization" onChange={(e) => set({ name: e.target.value })} />
-        </label>
-        <label className="field">
-          <span>Type of business</span>
-          <select value={types.includes(brand.type) || !brand.type ? brand.type : "Other"} onChange={(e) => set({ type: e.target.value })}>
-            <option value="" disabled>Choose one</option>
-            {types.map((t) => <option key={t}>{t}</option>)}
-          </select>
-        </label>
+        <div className="pair">
+          <label className="field">
+            <span>Business name</span>
+            <input value={brand.name} maxLength={40} autoComplete="organization" onChange={(e) => set({ name: e.target.value })} />
+          </label>
+          <label className="field">
+            <span>Type of business</span>
+            <select value={types.includes(brand.type) || !brand.type ? brand.type : "Other"} onChange={(e) => set({ type: e.target.value })}>
+              <option value="" disabled>Choose one</option>
+              {types.map((t) => <option key={t}>{t}</option>)}
+            </select>
+          </label>
+        </div>
         <div className="field">
           <span>Logo</span>
           <div className="line">
@@ -151,9 +154,9 @@ export function BrandPage() {
           <small>Products, your shop, your team or your work.</small>
         </div>
         <a className="btn blue" href="#new">Make an ad</a>
-        {!brand.name && !brand.photos.length && <SampleBusinesses title="Just looking? Fill this in with a made-up business" then="brand" />}
+        {!brand.name && !brand.photos.length && <details><summary>Use a sample business</summary><SampleBusinesses title="Choose a sample to fill in your brand details" then="brand" /></details>}
       </div>
-      <aside className="show"><AdCanvas doc={preview} size="4:5" label="Preview of an ad in your brand" /></aside>
+      <aside className="show"><h2>Brand preview</h2><AdCanvas doc={preview} size="4:5" label="Preview of an ad in your brand" /></aside>
     </div>
   );
 }

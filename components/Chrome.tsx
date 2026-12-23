@@ -18,14 +18,14 @@ const links = [
   { href: "/pricing", label: "Pricing" },
 ];
 
-export function Nav({ current }: { current?: string }) {
+export function Nav({ current, joinHref = "#join" }: { current?: string; joinHref?: string }) {
   return (
     <nav aria-label="Main">
       <a className="brand" href="/"><Mark />{site.name}</a>
       {links.map((l) => (
         <a key={l.href} href={l.href} aria-current={l.href === current ? "page" : undefined}>{l.label}</a>
       ))}
-      <a className="cta" href="#join">Get early access</a>
+      <a className="cta" href={joinHref}>Get early access</a>
     </nav>
   );
 }
@@ -33,7 +33,7 @@ export function Nav({ current }: { current?: string }) {
 export function JoinBand() {
   return (
     <section className="join-band band" id="join">
-      <h2>Be first to try it with your own business</h2>
+      <h2>Get early access to Credstacks</h2>
       <EarlyAccessForm id="email-end" />
     </section>
   );
@@ -52,7 +52,7 @@ export function Footer() {
 export function Questions({ items }: { items: { q: string; a: string }[] }) {
   return (
     <section className="faq band">
-      <h2>Questions</h2>
+      <h2>Common questions</h2>
       <div>
         {items.map((f) => (
           <details key={f.q}>

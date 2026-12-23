@@ -1,18 +1,12 @@
-import { businesses } from "@/lib/samples";
 import { packs } from "@/lib/site";
-import { Ad } from "./Ad";
 import { Footer, JoinBand, Nav, Questions } from "./Chrome";
 
-const spa = businesses.find((b) => b.id === "spa")!;
 
 const rows: [string, string, string][] = [
   ["Image ads", "20", "40 every month"],
   ["Short videos", "2", "8 every month"],
   ["Videos with AI footage", "Not included", "2 of the 8"],
   ["What you can promote", "One product or service", "Anything you sell or offer"],
-  ["Sizes", "Story, feed and square", "Story, feed and square"],
-  ["Languages", "English, Hinglish, Hindi", "English, Hinglish, Hindi"],
-  ["Click-to-edit", "Included", "Included"],
 ];
 
 const faqs = [
@@ -30,14 +24,14 @@ export function Pricing() {
       <header className="band page-top">
         <Nav current="/pricing" />
         <h1>Pay per pack, in rupees</h1>
-        <p>These are our planned launch prices, with GST included. They may change before we open.</p>
+        <p>Choose a one-time pack or a monthly supply of ads. Prices may change before launch.</p>
       </header>
       <main>
         <section className="compare band" aria-label="Compare the packs">
           <table>
             <thead>
               <tr>
-                <td />
+                <td>Launch pricing<br />GST included</td>
                 {packs.map((p) => (
                   <th key={p.name} scope="col">
                     {p.name}
@@ -56,16 +50,12 @@ export function Pricing() {
               ))}
             </tbody>
           </table>
+          <p className="included">Both packs include story, feed and square sizes, English, Hinglish and Hindi, and unlimited click-to-edit changes.</p>
         </section>
 
         <section className="counts band">
-          <div className="set">
-            <figure><Ad business={spa} goal={0} size="9:16" /><figcaption>Story</figcaption></figure>
-            <figure><Ad business={spa} goal={0} size="4:5" /><figcaption>Feed</figcaption></figure>
-            <figure><Ad business={spa} goal={0} size="1:1" /><figcaption>Square</figcaption></figure>
-          </div>
+          <h2>How packs are counted</h2>
           <div>
-            <h2>This counts as one image</h2>
             <dl>
               <dt>One image</dt>
               <dd>One ad idea, in all three sizes.</dd>

@@ -111,8 +111,8 @@ export function Create() {
     <div className="two">
       <form className="form" onSubmit={(e) => { e.preventDefault(); make(); }}>
         <h1>New ad</h1>
-        {pills("What do you want to make?", [{ id: "image", label: "Image" }, { id: "video", label: "Video" }], kind, setKind)}
-        {pills("What is it for?", goals, goalId, (g) => { setGoal(g); setOwn(null); })}
+        {pills("Ad type", [{ id: "image", label: "Image" }, { id: "video", label: "Video" }], kind, setKind)}
+        {pills("Goal", goals, goalId, (g) => { setGoal(g); setOwn(null); })}
         <fieldset className="field">
           <legend>Photo</legend>
           <ul className="strip">
@@ -124,7 +124,7 @@ export function Create() {
         </fieldset>
         <div className="pair">
           <label className="field">
-            <span>What are you promoting?</span>
+            <span>Product or service</span>
             <input value={subject} maxLength={60} placeholder="Tan leather handbag" onChange={(e) => setSubject(e.target.value)} />
           </label>
           <label className="field">
@@ -135,11 +135,14 @@ export function Create() {
         {pills("Language", langs, lang, (l) => { setLang(l); setOwn(null); })}
         <fieldset className="field">
           <legend>Headline</legend>
-          <div className="lines">
-            {goal.lines[lang].map((l, i) => (
-              <button key={l} type="button" aria-pressed={own === null && line === i} onClick={() => { setLine(i); setOwn(null); }}>{fillLine(l, subject, lang)}</button>
-            ))}
-          </div>
+          <details className="suggestions">
+            <summary>Suggested headlines</summary>
+            <div className="lines">
+              {goal.lines[lang].map((l, i) => (
+                <button key={l} type="button" aria-pressed={own === null && line === i} onClick={() => { setLine(i); setOwn(null); }}>{fillLine(l, subject, lang)}</button>
+              ))}
+            </div>
+          </details>
           <input aria-label="Headline" value={headline} maxLength={90} onChange={(e) => setOwn(e.target.value)} />
         </fieldset>
         {cards(
@@ -153,7 +156,7 @@ export function Create() {
         {ai && !video && cards("Setting", scenes, scene, setScene)}
         {ai && video && cards("What happens", motions, motion, setMotion)}
         {ai && connected.length > 1 && pills("Made with", connected.map((id) => ({ id, label: services[id].name })), provider!, setWanted)}
-        {!video && pills("How many?", [1, 2, 3].map((n) => ({ id: n, label: String(n) })), count, setCount)}
+        {!video && pills("Number of images", [1, 2, 3].map((n) => ({ id: n, label: String(n) })), count, setCount)}
         <div className="finish">
           {problem && <p role="alert">{problem}</p>}
           {ai && !provider ? (
@@ -167,6 +170,7 @@ export function Create() {
         </div>
       </form>
       <aside className="show">
+        <h2>Ad preview</h2>
         <div className="pills" role="group" aria-label="Preview size">
           {sizes.map((s) => <button key={s.id} type="button" aria-pressed={size === s.id} onClick={() => setSize(s.id)}>{s.label}</button>)}
         </div>

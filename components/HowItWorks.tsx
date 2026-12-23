@@ -11,13 +11,13 @@ export function HowItWorks() {
       <header className="band page-top">
         <Nav current="/how-it-works" />
         <h1>From your website to finished ads</h1>
-        <p>You set up your business once. After that, every new ad starts with a choice, not a blank box.</p>
+        <p>Set up your brand once. Choose a goal, review your creative and download the sizes you need.</p>
       </header>
       <main>
         <ol className="walk band">
           <li>
             <div>
-              <h2>1. Add your business</h2>
+              <h2>Add your business</h2>
               <p>Paste your website link. We draft your name, logo, colours, fonts and tone of voice, and you correct anything we got wrong.</p>
               <p>No website? Upload your logo and photos, and pick your colours by hand.</p>
             </div>
@@ -32,7 +32,7 @@ export function HowItWorks() {
           </li>
           <li>
             <div>
-              <h2>2. Choose what to promote</h2>
+              <h2>Choose what to promote</h2>
               <p>The choices fit your kind of business. Each one already knows its layout, its length and the way it should be worded.</p>
               <p>You add the facts, such as the price, the offer and the dates.</p>
             </div>
@@ -49,7 +49,7 @@ export function HowItWorks() {
           </li>
           <li>
             <div>
-              <h2>3. Get the whole set</h2>
+              <h2>Get the whole set</h2>
               <p>Each ad comes in the sizes for stories, feed posts and square placements, in English, Hinglish or Hindi.</p>
               <p>Videos are made the same way. An intro video uses your photos. A demo uses a clip you record on your phone, which we cut and caption.</p>
             </div>
@@ -61,7 +61,7 @@ export function HowItWorks() {
           </li>
           <li>
             <div>
-              <h2>4. Check, edit and download</h2>
+              <h2>Check, edit and download</h2>
               <p>Nothing is final until you say so. Click any part of an ad to change it, then download it and post it wherever you advertise.</p>
             </div>
             <ul className="checks">

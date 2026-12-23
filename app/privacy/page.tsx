@@ -11,7 +11,7 @@ export default function Page() {
   return (
     <>
       <header className="band page-top">
-        <Nav />
+        <Nav joinHref="/#join" />
         <h1>Privacy</h1>
         <p>This covers the Credstacks website and early access list.</p>
       </header>

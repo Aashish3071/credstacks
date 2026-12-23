@@ -1,17 +1,11 @@
-import { businesses } from "@/lib/samples";
-import { Ad } from "./Ad";
 import { AdDemo } from "./AdDemo";
-import { AdSlider } from "./AdSlider";
 import { Footer, JoinBand, Nav, Questions } from "./Chrome";
 import { HeroStack } from "./HeroStack";
 import { EarlyAccessForm } from "./EarlyAccessForm";
 
-const shop = businesses[0];
-
-
 const faqs = [
   { q: "Will it work for my kind of business?", a: "If you sell a product or a service, yes. Shops, car dealers and garages, spas, salons, clinics, cafés, gyms and other local businesses each get goals that fit them, such as a test drive, a check-up or a weekday offer." },
-  { q: "Do I ever have to write a prompt?", a: "No. You choose what to promote from buttons, and you can change any ad by clicking on it." },
+  { q: "Do I ever have to write a prompt?", a: "No. Choose a goal from buttons, and you can change any ad by clicking on it." },
   { q: "Can I edit an ad after it's made?", a: "Yes. Click the words to type over them, click the photo to replace or move it, change the colours, or drag things where you want them. The other sizes pick up your new words, photo and colours." },
   { q: "Will it change my product, place or people?", a: "It's designed not to. Your own photos go into the ad, and AI is used for backgrounds and movement around them. You approve every ad before you use it." },
   { q: "I run a clinic. What about medical claims?", a: "Ads will use only the facts you give us. We won't invent results, guarantees or patient reviews. You should still check each ad against the rules for your profession." },
@@ -36,56 +30,33 @@ export function Landing() {
       </header>
 
       <main>
-        <AdSlider />
-
         <section className="try band" id="try">
-          <h2>Pick your business and see the ads change</h2>
+          <h2>Try a sample ad</h2>
           <AdDemo />
-          <p className="note">Samples for made-up businesses, with AI-generated photos. Your ads will use your own.</p>
+          <p className="note">Sample ads use fictional businesses and AI-generated photos.</p>
         </section>
 
         <section className="how band" id="how">
-          <h2>Set up once. After that, just choose.</h2>
+          <h2>From brand to finished ad</h2>
           <div className="steps">
             <article>
-              <div className="stage">
-                <img src={shop.photo} alt="" width={572} height={676} loading="lazy" />
-                <dl>
-                  <div><dt>Name</dt><dd className="serif">Maru Leather</dd></div>
-                  <div><dt>Colours</dt><dd className="sw"><i style={{ background: "#4a2412" }} /><i style={{ background: "#b0622a" }} /><i style={{ background: "#fff3e4" }} /></dd></div>
-                  <div><dt>Tone</dt><dd>Warm, unhurried</dd></div>
-                </dl>
-              </div>
-              <h3>We learn your brand</h3>
+              <h3>Set up your brand</h3>
               <p>Paste your website link. We draft your name, colours, fonts and tone, and you correct anything we got wrong.</p>
             </article>
             <article>
-              <div className="stage picks">
-                <ul>
-                  <li>Product intro</li>
-                  <li className="on">Sale</li>
-                  <li>Gifting</li>
-                  <li>New arrival</li>
-                  <li>Festival</li>
-                </ul>
-              </div>
-              <h3>You choose what to promote</h3>
-              <p>Each goal already knows its layout, length and wording style. The choices match your kind of business.</p>
+              <h3>Choose a goal</h3>
+              <p>Promote a sale, a new service or a test drive. The layout and wording follow your choice.</p>
             </article>
             <article>
-              <div className="stage out">
-                <Ad business={shop} goal={1} size="4:5" />
-                <Ad business={shop} goal={1} size="1:1" lang="hinglish" />
-              </div>
-              <h3>You get a ready set</h3>
-              <p>Every size, in English, Hinglish or Hindi. Click any ad to change its words, photo or colours.</p>
+              <h3>Edit and export</h3>
+              <p>Adjust the copy, photo and colours, then download story, feed and square versions.</p>
             </article>
           </div>
           <p><a className="more" href="/how-it-works">See how it works, step by step</a></p>
         </section>
 
         <section className="videos band">
-          <h2>Short videos, from what you already have</h2>
+          <h2>Two ways to make a video</h2>
           <div>
             <article>
               <h3>Intro video</h3>
