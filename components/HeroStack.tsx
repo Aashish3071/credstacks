@@ -135,7 +135,7 @@ export function HeroStack({ ramp, paused = false }: { ramp: string[]; paused?: b
         const wide = width > 800;
         camera.position.set(0, 0, wide ? 17 : 19);
         const half = Math.tan((camera.fov * Math.PI) / 360) * camera.position.z * camera.aspect;
-        stack.position.x = wide ? half * 0.58 : half * 0.15;
+        stack.position.x = half * (wide ? (width < 1320 ? 0.72 : 0.58) : 0.15);
         camera.updateProjectionMatrix();
         draw(clock);
       };
