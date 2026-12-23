@@ -19,7 +19,7 @@ export type Business = {
   focus: string;
   color: string;
   onColor: string;
-  // The 3D stack's colours on the homepage, from one end to the other.
+  // Colours for the phone and prints in the homepage's 3D picture, from light to dark.
   ramp: string[];
   font: "serif" | "condensed" | "sans";
   goals: [Goal, Goal, Goal];
