@@ -3,8 +3,8 @@ import { Pricing } from "@/components/Pricing";
 import { site } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: `Pricing | ${site.name}`,
-  description: "Packs of image and video ads in rupees, with GST included. Compare the Starter and Monthly packs.",
+  title: `Ad Maker Pricing and Free Features | ${site.name}`,
+  description: "See what you can create free with your photos and compare planned Starter and Monthly packs for AI images and short videos.",
 };
 
 export default function Page() {

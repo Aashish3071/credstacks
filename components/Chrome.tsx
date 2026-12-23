@@ -16,6 +16,7 @@ export function Mark() {
 const links = [
   { href: "/#examples", label: "Examples" },
   { href: "/#how", label: "How it works" },
+  { href: "/guides", label: "Guides" },
   { href: "/pricing", label: "Pricing" },
 ];
 
@@ -35,7 +36,7 @@ export function Page({ current, children }: { current?: string; children: ReactN
       {children}
       <footer>
         <div className="in">
-          <p>The examples use fictional brands and AI-generated photos.</p>
+          <p><strong>Credstacks</strong> · Image and video ads for small businesses</p>
           <div>
             {links.map((l) => <a key={l.href} href={l.href}>{l.label}</a>)}
             <a href="/privacy">Privacy</a>
@@ -50,7 +51,7 @@ export function Page({ current, children }: { current?: string; children: ReactN
 export function Questions({ items }: { items: { q: string; a: string }[] }) {
   return (
     <section className="faq in" aria-labelledby="faq">
-      <h2 id="faq">Questions</h2>
+      <h2 id="faq">Frequently asked questions</h2>
       <div>
         {items.map((f) => (
           <details key={f.q}>
