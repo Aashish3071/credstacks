@@ -1,0 +1,135 @@
+// What people choose from when they make an ad, and the instructions Credstacks writes from those choices.
+// People never see or write a prompt, so everything the AI is told comes from this file.
+export type Lang = "en" | "hinglish" | "hi";
+export type Kind = "image" | "video";
+export type GoalId = "intro" | "offer" | "new" | "festive" | "visit";
+export type SceneId = "studio" | "daylight" | "inuse" | "festive" | "place";
+export type MotionId = "reveal" | "hands" | "presenter";
+
+export const langs: { id: Lang; label: string }[] = [
+  { id: "en", label: "English" },
+  { id: "hinglish", label: "Hinglish" },
+  { id: "hi", label: "हिन्दी" },
+];
+
+type Goal = { id: GoalId; label: string; detail: string; cta: Record<Lang, string>; lines: Record<Lang, string[]> };
+
+// {x} becomes the name of what is being promoted.
+export const goals: Goal[] = [
+  {
+    id: "intro",
+    label: "Introduce it",
+    detail: "Price, such as ₹1,499",
+    cta: { en: "Shop now", hinglish: "Abhi dekhein", hi: "अभी देखें" },
+    lines: {
+      en: ["{x}, made for every day", "Meet the {x}", "Say hello to the {x}"],
+      hinglish: ["Miliye {x} se", "{x}, roz ke liye", "Ab aapke liye: {x}"],
+      hi: ["मिलिए {x} से", "{x}, हर दिन के लिए", "अब आपके लिए: {x}"],
+    },
+  },
+  {
+    id: "offer",
+    label: "Offer or sale",
+    detail: "The offer, such as 20% off",
+    cta: { en: "Get the offer", hinglish: "Offer dekhein", hi: "ऑफ़र देखें" },
+    lines: {
+      en: ["{x}, now for less", "This week only: {x}", "A better price on the {x}"],
+      hinglish: ["{x}, ab kam daam mein", "Sirf is hafte: {x}", "{x} par khaas offer"],
+      hi: ["{x}, अब कम दाम में", "सिर्फ़ इस हफ़्ते: {x}", "{x} पर ख़ास ऑफ़र"],
+    },
+  },
+  {
+    id: "new",
+    label: "New arrival",
+    detail: "Price or date",
+    cta: { en: "See it first", hinglish: "Pehle dekhein", hi: "पहले देखें" },
+    lines: {
+      en: ["Just in: {x}", "The {x} is here", "New this week: {x}"],
+      hinglish: ["Naya aaya hai: {x}", "Aa gaya {x}", "Is hafte naya: {x}"],
+      hi: ["नया आया है: {x}", "नया: {x}", "इस हफ़्ते नया: {x}"],
+    },
+  },
+  {
+    id: "festive",
+    label: "Festival or gift",
+    detail: "Price, or Gift wrapped",
+    cta: { en: "Send a gift", hinglish: "Gift bhejein", hi: "तोहफ़ा भेजें" },
+    lines: {
+      en: ["A gift to remember: {x}", "{x}, for someone you love", "This season's gift: {x}"],
+      hinglish: ["Is tyohaar, gift karein {x}", "Apnon ke liye {x}", "{x} ke saath celebrate karein"],
+      hi: ["इस त्योहार, तोहफ़े में {x}", "अपनों के लिए {x}", "{x} के साथ मनाएँ ख़ुशियाँ"],
+    },
+  },
+  {
+    id: "visit",
+    label: "Book or visit",
+    detail: "Timing or price",
+    cta: { en: "Book now", hinglish: "Abhi book karein", hi: "अभी बुक करें" },
+    lines: {
+      en: ["Book your {x} today", "Time for {x}?", "{x}, whenever suits you"],
+      hinglish: ["Aaj hi book karein {x}", "{x} ka time ho gaya?", "{x}, aapke time par"],
+      hi: ["आज ही बुक करें {x}", "{x} का समय हो गया?", "{x}, आपके समय पर"],
+    },
+  },
+];
+
+export const scenes: { id: SceneId; label: string; about: string; look: string }[] = [
+  { id: "studio", label: "Clean studio", about: "Plain backdrop, soft shadow", look: "a premium studio set with a plain seamless backdrop, one soft key light and a gentle natural shadow" },
+  { id: "daylight", label: "Morning light", about: "Window light, natural surface", look: "a natural stone or wood surface beside a window, with soft morning sunlight and long gentle shadows" },
+  { id: "inuse", label: "Being used", about: "A person using it", look: "a candid moment of an Indian adult using it naturally in a real, tidy home or workplace, hands and product both sharp" },
+  { id: "festive", label: "Festive", about: "Diyas, marigolds, warm glow", look: "a tasteful Indian festive setting with a few brass diyas and marigold flowers, warm glow and an uncluttered background" },
+  { id: "place", label: "At your place", about: "Inside a shop, salon or clinic", look: "the inside of a well-kept, welcoming business of this kind, softly out of focus behind the subject" },
+];
+
+export const motions: { id: MotionId; label: string; about: string; look: string }[] = [
+  { id: "reveal", label: "Slow reveal", about: "Camera glides in on it", look: "The camera glides slowly towards the subject while the light moves gently across it. Smooth, steady and cinematic." },
+  { id: "hands", label: "In someone's hands", about: "Picked up and shown", look: "A person's hands pick it up and turn it to show it from another side, filmed on a phone in natural light like a real customer's video." },
+  { id: "presenter", label: "Person showing it", about: "A customer-style clip", look: "A friendly Indian adult shows it to the camera in a relaxed selfie-style video, smiles and nods. They do not speak. Natural light, slight handheld movement." },
+];
+
+export type Brief = {
+  kind: Kind;
+  goal: GoalId;
+  scene: SceneId;
+  motion: MotionId;
+  subject: string;
+  business: string;
+  color: string;
+  hasPhoto: boolean;
+};
+
+const clean = (s: string, max: number) => s.replace(/[\u0000-\u001f"]+/g, " ").trim().slice(0, max);
+
+export function readBrief(raw: unknown): Brief | null {
+  if (!raw || typeof raw !== "object") return null;
+  const b = raw as Record<string, unknown>;
+  const has = (list: { id: string }[], v: unknown) => list.some((i) => i.id === v);
+  if ((b.kind !== "image" && b.kind !== "video") || !has(goals, b.goal) || !has(scenes, b.scene) || !has(motions, b.motion)) return null;
+  if (typeof b.subject !== "string" || !b.subject.trim()) return null;
+  return {
+    kind: b.kind,
+    goal: b.goal as GoalId,
+    scene: b.scene as SceneId,
+    motion: b.motion as MotionId,
+    subject: clean(b.subject, 80),
+    business: clean(typeof b.business === "string" ? b.business : "", 60),
+    color: /^#[0-9a-f]{6}$/i.test(String(b.color)) ? String(b.color) : "#121212",
+    hasPhoto: b.hasPhoto === true,
+  };
+}
+
+// The price, headline and logo are placed by code afterwards, so the AI must leave them out.
+const noText = "Do not add any text, letters, numbers, prices, logos, watermarks or borders.";
+
+export function writePrompt(b: Brief): string {
+  const what = `"${b.subject}"${b.business ? ` from a business of this type: ${b.business}` : ""}`;
+  if (b.kind === "video") {
+    const motion = motions.find((m) => m.id === b.motion)!;
+    return `Vertical advertising video of ${what}, starting from the photo given. ${motion.look} Keep the subject's shape, colours, material, label and proportions exactly as in the photo. No scene cuts. Quiet, natural background sound, no speech and no singing. ${noText}`;
+  }
+  const scene = scenes.find((s) => s.id === b.scene)!;
+  const keep = b.hasPhoto
+    ? "Use the subject in the photo given. Keep its shape, colours, material, label and proportions exactly the same, and change only its surroundings and light."
+    : "Show it as a real, believable example with no brand name on it.";
+  return `Realistic advertising photograph of ${what}. ${keep} Setting: ${scene.look}. Let the accents of the setting quietly suit the colour ${b.color}. Vertical photo, the subject whole and centred in the upper two thirds, with calm empty space in the lower third. Looks like a photo from a professional camera, not an illustration or 3D render. ${noText}`;
+}
