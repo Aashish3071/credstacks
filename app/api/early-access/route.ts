@@ -13,22 +13,20 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Please check the email address." }, { status: 400 });
   }
 
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) {
     return NextResponse.json({ error: "Sign-ups aren't open yet. Please check back soon." }, { status: 503 });
   }
 
   try {
-    const res = await fetch(`${url}/rest/v1/early_access?on_conflict=email`, {
+    const res = await fetch(`${url}/rest/v1/rpc/join_early_access`, {
       method: "POST",
       headers: {
         apikey: key,
-        Authorization: `Bearer ${key}`,
         "Content-Type": "application/json",
-        Prefer: "resolution=ignore-duplicates,return=minimal",
       },
-      body: JSON.stringify({ email }),
+      body: JSON.stringify({ address: email }),
       signal: AbortSignal.timeout(8000),
     });
     if (!res.ok) throw new Error(`Supabase answered ${res.status}`);
