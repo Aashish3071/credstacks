@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   openGraph: { siteName: site.name, type: "website", locale: "en_IN" },
 };
 
-export const viewport: Viewport = { themeColor: "#f5f1e9" };
+export const viewport: Viewport = { themeColor: "#f7f8fa" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

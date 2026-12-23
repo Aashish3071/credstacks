@@ -6,6 +6,7 @@ import { site } from "@/lib/site";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
+  robots: { index: false, follow: true },
   title: `Log in | ${site.name}`,
   description: "Log in to your Credstacks studio.",
 };

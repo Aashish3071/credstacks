@@ -18,8 +18,9 @@ export function Pricing() {
     <Page current="/pricing">
       <main>
         <header className="intro in">
-          <h1>Free while we’re starting</h1>
-          <p>Make and download ads from your own photos at no cost. Paid packs with more AI pictures and clips are planned.</p>
+          <span className="eyeline">Pricing</span>
+          <h1>Make ads free with your photos</h1>
+          <p>Use your own photo for a static ad or add a gentle zoom for video. Edit the headline and download different sizes at no cost. AI scenes and generated clips use your account allowance.</p>
           <a className="btn main" href="/signup">Create your account</a>
         </header>
 
@@ -54,6 +55,11 @@ export function Pricing() {
           </div>
         </section>
 
+        <section className="in prose choices">
+          <h2>Which pack would fit my campaign?</h2>
+          <p>For a single product launch, the planned Starter pack would cover 20 image ads and two short videos. If you refresh offers every week, the Monthly pack would allow ten images and two videos per week over four weeks. Two of those eight videos could use AI footage.</p>
+          <p>Need help choosing a format? <a className="more" href="/guides/photo-to-video-ad">Compare a photo zoom with an AI clip</a>.</p>
+        </section>
         <Questions items={faqs} />
       </main>
     </Page>
