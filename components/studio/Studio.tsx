@@ -3,7 +3,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { currentPerson, signOut, type Person } from "@/lib/studio/account";
 import * as api from "@/lib/studio/api";
-import type { ProviderId } from "@/lib/studio/providers";
 import type { Pack } from "@/lib/studio/recipes";
 import { forgetPictures, posterOf, shrink } from "@/lib/studio/media";
 import { bringLocalWork, deleteItem, forgetCache, getBlob, getBrand, keepsWork, listItems, localWork, newId, openAccount, saveBlob, saveBrand, saveItem, thisBrowser, tidy, type Brand, type Item } from "@/lib/studio/store";
@@ -21,8 +20,6 @@ export const noBrand: Brand = { name: "", type: "", main: "#121212", on: "#fffff
 type Ctx = {
   items: Item[];
   brand: Brand;
-  keys: api.Keys;
-  setKeys: (k: api.Keys) => void;
   setBrand: (b: Brand) => void;
   add: (made: Omit<Item, "id" | "created" | "updated">) => Promise<Item>;
   patch: (id: string, change: Partial<Item>) => Promise<void>;
@@ -30,7 +27,7 @@ type Ctx = {
   retry: (item: Item) => void;
   // Null when ads are kept in this browser, because the engine needs an account.
   left: api.Left | null;
-  addPack: (pack: Pack, source: ProviderId | "ours") => Promise<void>;
+  addPack: (pack: Pack) => Promise<void>;
   say: (text: string, undo?: () => void) => void;
   // What is filled in on the studio page, kept while the person looks at another page.
   draft: RefObject<Draft | null>;
@@ -72,7 +69,6 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
   const [keeps, setKeeps] = useState(true);
   const [items, setItems] = useState<Item[]>([]);
   const [brand, setBrandState] = useState<Brand>(noBrand);
-  const [keys, setKeys] = useState<api.Keys>({ freemodel: false, fal: false });
   const [route, setRoute] = useState("studio");
   const [left, setLeft] = useState<api.Left | null>(null);
   const [waiting, setWaiting] = useState(0);
@@ -105,7 +101,7 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
         await patch(id, { status: "working", error: undefined, maker: thisBrowser() });
         const photo = ask.photo ? await getBlob(ask.photo) : null;
         if (item.kind === "image") {
-          const made = await api.makeImage(ask.provider, ask.brief, photo ? await shrink(photo, 1600) : null);
+          const made = await api.makeImage(ask.brief, photo ? await shrink(photo, 1600) : null);
           if (!current()) return;
           const blob = await saveBlob(await shrink(made));
           await patch(id, { status: "ready", doc: { ...current()!.doc, media: { blob, kind: "image" } } });
@@ -113,7 +109,7 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
           let job = item.job;
           if (!job) {
             if (!photo) throw new Error("The photo for this video is missing.");
-            job = await api.startVideo(ask.provider, ask.brief, await shrink(photo, 1280, 9 / 16));
+            job = await api.startVideo(ask.brief, await shrink(photo, 1280, 9 / 16));
             await patch(id, { job });
           }
           let misses = 0;
@@ -122,7 +118,7 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
             if (Date.now() - began > 20 * 60_000) throw new Error("This is taking much longer than usual. Try again to keep checking. You won't pay twice.");
             let state;
             try {
-              state = await api.videoState(ask.provider, job);
+              state = await api.videoState(job);
               misses = 0;
             } catch (err) {
               if (++misses < 5) continue;
@@ -135,7 +131,7 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
             }
             if (state.status === "ready") break;
           }
-          const clip = await api.videoFile(ask.provider, job);
+          const clip = await api.videoFile(job);
           const poster = await saveBlob(await posterOf(clip));
           const blob = await saveBlob(clip);
           if (!current()) return;
@@ -173,7 +169,6 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
     });
     if (person) api.packNews([]).then((n) => !gone && setLeft(n.left)).catch(() => {});
     if (person) localWork().then((n) => !gone && setWaiting(n)).catch(() => {});
-    api.getKeys().then((k) => !gone && setKeys(k)).catch(() => {});
     return () => {
       gone = true;
     };
@@ -248,8 +243,8 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
   }
   async function leave() {
     try {
-      // Keys and saved copies must not stay behind for the next person on this computer.
-      await Promise.all([api.removeKey("freemodel"), api.removeKey("fal"), forgetCache()]);
+      // Saved copies, and any AI key cookie from before, must not stay behind for the next person on this computer.
+      await Promise.all([api.removeKey(), forgetCache()]);
       await signOut();
       forgetPictures();
       go("studio");
@@ -280,8 +275,6 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
     () => ({
       items,
       brand,
-      keys,
-      setKeys,
       setBrand: (b) => {
         setBrandState(b);
         saveBrand(b).catch((err) => say(message(err)));
@@ -317,14 +310,14 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
         }).catch((err) => say(message(err)));
       },
       left,
-      addPack: async (pack, source) => {
-        for (const i of await api.startPack(pack, source)) live.current.set(i.id, i);
+      addPack: async (pack) => {
+        for (const i of await api.startPack(pack)) live.current.set(i.id, i);
         show();
       },
       say,
       draft,
     }),
-    [items, brand, keys, left, patch, make, say],
+    [items, brand, left, patch, make, say],
   );
 
   const editing = route.startsWith("edit-") ? items.find((i) => i.id === route.slice(5)) : undefined;

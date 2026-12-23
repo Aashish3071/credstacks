@@ -5,13 +5,11 @@ import { businesses } from "@/lib/samples";
 import { fillLine, layouts, newDoc } from "@/lib/studio/doc";
 import { goals, langs, motions, PACK_IMAGES, scenes, type Brief, type GoalId, type Lang, type MotionId, type SceneId } from "@/lib/studio/recipes";
 import { shrink } from "@/lib/studio/media";
-import type { ProviderId } from "@/lib/studio/providers";
 import { saveBlob } from "@/lib/studio/store";
 import { Ad } from "@/components/Ad";
 import { AdCanvas } from "./AdCanvas";
 import { BlobImg } from "./BrandPage";
 import { Chip, Options, type Option } from "./Chip";
-import { serviceIds, services } from "./PlanPage";
 import { go, useStudio } from "./Studio";
 
 export function usePhotos() {
@@ -37,15 +35,14 @@ export type Draft = {
   line: number;
   own: string | null;
   count: "1" | "2" | "3";
-  wanted: ProviderId | null;
 };
-const blank: Draft = { subject: "", detail: "", goal: null, format: null, scene: "own", motion: "own", clip: false, lang: "en", line: 0, own: null, count: "1", wanted: null };
+const blank: Draft = { subject: "", detail: "", goal: null, format: null, scene: "own", motion: "own", clip: false, lang: "en", line: 0, own: null, count: "1" };
 
 // Until there is a photo to show, each idea is illustrated by a made-up business: which one, and which of its ads.
 const examples: Record<GoalId, [number, number]> = { intro: [0, 0], offer: [3, 1], new: [1, 1], festive: [2, 2], visit: [4, 0] };
 
 export function Create() {
-  const { brand, setBrand, items, keys, add, addPack, left, say, draft } = useStudio();
+  const { brand, setBrand, items, add, addPack, left, say, draft } = useStudio();
   const photos = usePhotos();
   const [editing, setEditing] = useState(false);
   const [d, setDraft] = useState<Draft>(draft.current ?? blank);
@@ -62,9 +59,7 @@ export function Create() {
   }, [d, draft]);
 
   const goal = goals.find((g) => g.id === (d.goal ?? "intro"))!;
-  const connected = serviceIds.filter((id) => keys[id]);
-  const provider = d.wanted && keys[d.wanted] ? d.wanted : connected[0];
-  // The allowance is used first, and the person's own key when it runs out.
+  // AI pictures and clips come out of the account's allowance.
   const covers = (clip: boolean) => !!left?.on && left.image >= PACK_IMAGES && (!clip || left.clip >= 1);
   // Nothing that costs money is chosen for them.
   const format = d.format === "pack" && !left ? "image" : (d.format ?? (covers(false) ? "pack" : "image"));
@@ -75,7 +70,11 @@ export function Create() {
   const ai = !pack && look !== "own";
   const photo = d.photo === undefined ? (photos[0] ?? null) : d.photo;
   const total = video || pack ? 1 : Number(d.count);
-  const paid = pack ? !covered : ai;
+  const paid = pack || ai;
+  // What this ad takes from the allowance, and whether there is enough.
+  const need = pack ? { image: PACK_IMAGES, clip: d.clip ? 1 : 0 } : ai ? { image: video ? 0 : total, clip: video ? 1 : 0 } : { image: 0, clip: 0 };
+  const afford = !!left?.on && left.image >= need.image && left.clip >= need.clip;
+  const count = (n: number, one: string) => (n >= 100_000 ? `unlimited ${one}s` : `${n} ${n === 1 ? one : `${one}s`}`);
   const headline = d.own ?? fillLine(goal.lines[d.lang][d.line], d.subject, d.lang);
 
   const build = (n: number, g = goal, line = headline) =>
@@ -121,13 +120,13 @@ export function Create() {
       return setProblem("Type the name of what you’re promoting.");
     }
     if (!photo && (!ai || video)) return setProblem(pack ? "Add a photo. Every ad in the set starts from it." : ai ? "Add a photo. An AI clip starts from one." : "Add a photo, or choose an AI picture.");
-    if (paid && !provider) return go("plan");
+    if (paid && !afford) return;
     setProblem("");
     setBusy(true);
     const subject = d.subject.trim();
     try {
       let last = "";
-      if (pack) await addPack({ goal: goal.id, lang: d.lang, subject: d.subject, detail: d.detail, photo: photo!, clip: d.clip }, covered ? "ours" : provider!);
+      if (pack) await addPack({ goal: goal.id, lang: d.lang, subject: d.subject, detail: d.detail, photo: photo!, clip: d.clip });
       else {
         const brief: Brief = {
           kind: format, goal: goal.id, scene: d.scene === "own" ? "studio" : d.scene, motion: d.motion === "own" ? "reveal" : d.motion,
@@ -139,7 +138,7 @@ export function Create() {
             name: total > 1 ? `${subject} ${n + 1}` : subject,
             kind: format, size: video ? "9:16" : "4:5", status: ai ? "working" : "ready",
             doc: ai ? { ...doc, media: null } : doc,
-            ...(ai && { ask: { provider: provider!, brief, photo } }),
+            ...(ai && { ask: { brief, photo } }),
           });
           last = item.id;
         }
@@ -175,7 +174,6 @@ export function Create() {
     ? [{ id: "own", label: "Gentle movement", about: "Your photo zooms slowly. Free." }, ...motions.map((m) => ({ id: m.id, label: m.label, about: `AI clip. ${m.about}.` }))]
     : [{ id: "own", label: "My photo as it is", about: "Free." }, ...scenes.map((s) => ({ id: s.id, label: s.label, about: `AI picture. ${s.about}.` }))];
   const recent = items.filter((i) => i.status === "ready").slice(0, 11);
-  const service = provider && services[provider];
 
   return (
     <div className="make">
@@ -258,7 +256,7 @@ export function Create() {
               <Chip label="Language" value={langs.find((l) => l.id === d.lang)!.label}>
                 {(close) => <Options legend="Language" list={langs} value={d.lang} set={(lang) => set({ lang, own: null })} close={close} />}
               </Chip>
-              {(!pack || (paid && connected.length > 1)) && (
+              {!pack && (
                 <Chip label="More options" value="More">
                   {() => (
                     <>
@@ -269,23 +267,19 @@ export function Create() {
                         </>
                       )}
                       {!pack && !video && <Options row legend="How many" list={(["1", "2", "3"] as const).map((n) => ({ id: n, label: n }))} value={d.count} set={(count) => set({ count })} />}
-                      {paid && connected.length > 1 && <Options legend="Made with" list={connected.map((id) => ({ id, label: services[id].name }))} value={provider!} set={(wanted) => set({ wanted })} />}
                     </>
                   )}
                 </Chip>
               )}
-              {paid && !provider
-                ? <a className="btn main" href="#plan">Connect an AI key</a>
-                : <button className="btn main" disabled={busy}>{busy ? "Starting…" : pack ? "Make my set" : total > 1 ? `Make ${total} images` : video ? "Make video" : "Make image"}</button>}
+              <button className="btn main" disabled={busy || (paid && !afford)}>{busy ? "Starting…" : pack ? "Make my set" : total > 1 ? `Make ${total} images` : video ? "Make video" : "Make image"}</button>
             </div>
           </form>
           <div className="aside">
             {problem && <p role="alert" id="problem">{problem}</p>}
             <p>
-              {paid && !provider ? "AI pictures and clips need a key. Your work here is kept while you add it."
-                : pack && covered ? `Uses ${PACK_IMAGES} images${d.clip ? " and 1 clip" : ""}. You have ${left!.image} images and ${left!.clip} ${left!.clip === 1 ? "clip" : "clips"} left.`
-                : pack ? `About ${service!.image} a picture${d.clip ? ` and ${service!.video} for the clip` : ""}, from your ${service!.name} balance. A picture that needs a second try is charged twice.`
-                : ai ? `About ${service![format]}${total > 1 ? " each" : ""}, from your ${service!.name} balance.`
+              {paid && !left ? "AI pictures and clips need an account. Log in to use them."
+                : paid && !left!.on ? "AI pictures and clips aren’t available right now. Ads from your own photo still work."
+                : paid ? `Uses ${[need.image && count(need.image, "AI image"), need.clip && count(need.clip, "AI clip")].filter(Boolean).join(" and ")}. ${afford ? "You have" : "You don’t have enough left. You have"} ${count(left!.image, "image")} and ${count(left!.clip, "clip")} left.`
                 : "Free. You can change everything afterwards, and every size is included."}
               {!brand.name && <> <a href="#brand">Add your logo and colours</a> to make ads look like yours.</>}
             </p>

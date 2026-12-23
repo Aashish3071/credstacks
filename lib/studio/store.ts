@@ -12,7 +12,8 @@ export type Item = {
   status: "ready" | "working" | "failed";
   error?: string;
   // How an AI ad was asked for, kept so it can be tried again.
-  ask?: { provider: ProviderId; brief: Brief; photo: string | null };
+  // provider is only on ads asked for before Credstacks made every ad with its own keys.
+  ask?: { provider?: ProviderId; brief: Brief; photo: string | null };
   job?: string;
   // The browser that is making it, so another device doesn't take over.
   maker?: string;

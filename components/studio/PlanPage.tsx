@@ -1,15 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { ProviderId } from "@/lib/studio/providers";
 import { useStudio } from "./Studio";
-
-// Rough prices, checked December 2026 at about ₹92 to the dollar. The service's own bill is what counts.
-export const services: Record<ProviderId, { name: string; image: string; video: string; makes: string; get: string }> = {
-  freemodel: { name: "FreeModel", image: "₹0.20", video: "₹24", makes: "Pictures with Sunburst 2.5 and 8-second clips with Veo 3.1", get: "https://freemodel.in" },
-  fal: { name: "fal.ai", image: "₹4", video: "₹37", makes: "Pictures with Nano Banana 2.1 and 5-second clips with MiniMax H3 Max", get: "https://fal.ai/dashboard/keys" },
-};
-export const serviceIds = Object.keys(services) as ProviderId[];
 
 export function PlanPage() {
   const { left } = useStudio();
@@ -19,8 +11,8 @@ export function PlanPage() {
       <p className="lead">You’re on the free plan. Ads made from your own photos are free, as many as you like.</p>
       {left?.on && (
         <dl className="left">
-          <div><dt>AI images left</dt><dd>{left.image}</dd></div>
-          <div><dt>AI clips left</dt><dd>{left.clip}</dd></div>
+          <div><dt>AI images left</dt><dd>{left.image >= 100_000 ? "No limit" : left.image}</dd></div>
+          <div><dt>AI clips left</dt><dd>{left.clip >= 100_000 ? "No limit" : left.clip}</dd></div>
         </dl>
       )}
       <section>
