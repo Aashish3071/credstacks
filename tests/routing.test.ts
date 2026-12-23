@@ -23,7 +23,7 @@ test("capabilities take precedence over unit price", () => {
 
 test("prefer fal while retaining old job credentials", t => {
   const old = process.env;
-  process.env = { FAL_KEY:"fal", OPENROUTER_API_KEY:"or", FREEMODEL_API_KEY:"old" };
+  process.env = { NODE_ENV: "test", FAL_KEY:"fal", OPENROUTER_API_KEY:"or", FREEMODEL_API_KEY:"old" };
   t.after(() => { process.env = old; });
   assert.deepEqual(Object.keys(ourKeys()), ["fal","freemodel"]);
 });
@@ -73,7 +73,7 @@ test("OpenRouter receives structured multimodal messages, without fal credential
 
 test("quality checks cap correction at one and never repeat after an ambiguous failure", async t => {
   const old = process.env;
-  process.env = { OPENROUTER_API_KEY:"test" };
+  process.env = { NODE_ENV: "test", OPENROUTER_API_KEY:"test" };
   t.after(() => { process.env = old; });
   const jpg = await sharp({create:{width:20,height:20,channels:3,background:"white"}}).jpeg().toBuffer();
   const input = { ...photo, bytes:new Uint8Array(jpg).buffer };
