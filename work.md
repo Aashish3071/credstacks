@@ -1,0 +1,68 @@
+# Credstacks — development log
+
+**Updated:** 25 December 2026  
+**Product direction:** Credstacks is a performance advertising creation platform for static ads, product video ads and creator-led UGC ads. It is not a general AI filmmaking, cinematic storytelling or entertainment-content generator.
+
+This log records completed work, test evidence, limitations, and the next implementation priorities. A merged change is not necessarily a verified production workflow.
+
+## Development history
+
+| Area | Work completed | Status |
+|---|---|---|
+| Public website | Redesigned around the Credstacks identity; homepage, pricing, how-it-works and examples; retained the 3D hero phone driven by the ad renderer. | Present in repository |
+| Studio foundation | Account-based workspace, ad library, editable designs, reusable brand assets, responsive sizes (4:5, 9:16, 1:1), and browser-side export. | Present in repository |
+| Provider integration | Server-owned fal.ai and OpenRouter credentials, capability-aware model selection, image comparison and fallback/correction rules, production credential preflight. No keys stored in source. | Implemented; actual per-ad costs and routing quality still need ongoing measurement |
+| Brand library | Product, avatar, voice and website setup workflow; private account storage. | PR #19 |
+| Conversational Studio | Product-page reading, three generated ad concepts, selected storyboard, upfront clip-credit estimates, project history, generation and resume of interrupted renders. | PR #20 merged to main (d7402185226f310795cb43ba8d49966353042546) |
+| Free testing | New local-only Studio workspace for static, product-video, and creator-led UGC ad tests without provider API calls or clip-credit deductions. Import original product image and externally generated clips; resume from browser-local drafts. | Implemented in this branch; production rollout pending |
+| Ads-only planning | Explicit UGC and product-video modes in conversational Studio; UGC concepts require a talking presenter, while product video excludes that presenter. Existing static/motion editor retained. Advertising-only planner instructions. | Implemented in this branch |
+
+## Current architecture
+
+- Next.js and React on Vercel; Better Auth and Neon/PostgreSQL for user accounts, project records, background jobs and allowances; Vercel Blob for private cloud assets.
+- fal.ai for the existing paid image/video/presenter/speech pipeline; OpenRouter for AI planning and vision. The app uses its own server-managed credentials; model routing is capability-based, not a guaranteed real-time cheapest-price optimizer.
+- Shared design document and drawing engine for editable ad copy, captions, aspect ratios and product end card.
+- Paid storyboard generation uses three to five shots, saves completed shots and can resume failed shots. Credit estimates are in internal clip credits rather than a guaranteed provider-dollar quote.
+- Free testing is deliberately separate from paid generation. Browser-local IndexedDB stores account-keyed drafts and media. Local test directions are templates, not live AI-generated storyboard concepts.
+
+## Recent customer/product test
+
+The reference product was ATTITUDE Super Leaves body cream, Pear & Amber. A separate zero-provider-spend experiment generated footage using fal Agent's available free allowance. No Creatify footage was used in that experiment. The imported-clip workflow assembled a 30-second ad with original product imagery for the end card.
+
+Earlier issues included inconsistent generated packaging text, interruptions in speech/audio, and MP4 compatibility. The new local export path:
+
+- Uses original product photo on the end card and renders ad text using the shared editor, rather than asking the video model to draw text.
+- Requires a decodable audio track for each UGC presenter clip; previews let the operator review actual speech and packaging before assembly.
+- Mixes native imported audio into a common stereo 48 kHz timeline to avoid silently dropping clips with differing channel layouts.
+- Prefers H.264/AAC MP4 for compatibility, with a correctly labeled VP9/Opus WebM fallback when AAC encoding is unavailable.
+- Produces three nine-second shots plus a three-second end card.
+
+### Evidence for this branch
+
+- Local unit test for free-test estimates, three distinct test drafts, ad-specific prompts and static/video/UGC selection: passed.
+- Shared media module and free-test client bundle: compiled with esbuild using the installed renderer dependencies.
+- Browser assembly test using existing test footage and its existing voice assets (no new provider requests): passed.
+- ffprobe verified a 1080 × 1920 VP9/Opus file with stereo 48 kHz audio, 30.02 seconds including container audio padding. Sampled audio in all three shots was non-silent; the end card was intentionally silent.
+- No paid model generation, purchased provider credits, or changes to account allowances for this branch. Production provider workflow, H.264/AAC browser fallback, full signed-in UI and IndexedDB resume still require deployment-preview QA.
+
+## Free testing: operating instructions
+
+1. Sign in and choose **Free testing** in Studio (or open /studio/free-test).
+2. Choose Static, Video or UGC. Add the original product photo, verified details and CTA.
+3. Static: build/export locally. Video/UGC: select an ad direction, then copy the shot prompts into fal Agent separately. Check the external free allowance before generating; a card on file does not authorize additional charges.
+4. Import three supported clips of at least nine seconds each. For UGC, each must have decodable audio. Review clips for actual speech, product/label accuracy, and visual consistency.
+5. Assemble and preview the ad, then download. Drafts stay in that browser; the mode does not sync to My ads. Clear the local draft on a shared computer.
+6. If fal Agent's allowance is exhausted, stop and resume later. Credstacks does not programmatically access or transfer Agent daily credits, and does not promise any external generation will be free.
+
+## Outstanding work and priorities
+
+1. **Verify the complete production Studio workflow** — run the deployed app on a reference product with an explicitly authorized spend cap or valid provider API credits, record model-level actual bills, retry charges and generation times. A fal Agent test is not an end-to-end paid API test.
+2. **UGC fidelity** — preserve presenter identity, accurate product packaging and label throughout every shot, detect absent or incorrect speech, validate duration and claims, improve original-photo compositing on product close-ups and label repair. Avoid fictional customer testimonials.
+3. **Free-mode polish** — check desktop/mobile rendering, local draft restore, static PNG export and MP4/WebM playback on multiple browsers. Consider explicit export/save into My ads only after user approval; never silently turn a local test into a paid render.
+4. **Cost controls** — dollar estimates with model- and retry-specific costs, actual provider-usage accounting, quality thresholds, spend ceilings and a shot-level preview/retry workflow. Keep completed shots after interruptions.
+5. **Ad workflows only** — expand the formats and creative strategies useful for advertising (offer, demo, explainer, creator showcase, carousel and variations) without introducing standalone fictional or cinematic film generation.
+6. **Production readiness** — verify plan/allowance management, account isolation, error recovery, accessibility, mobile UX, and export compatibility before broader release.
+
+## Release notes
+
+The latest changes are on a review branch; do not treat them as deployed until the pull request is merged and Vercel production build succeeds. Keep this log updated after subsequent releases and distinguish observed results from estimates or plans.

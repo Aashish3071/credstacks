@@ -48,6 +48,7 @@ export function Conversation({ account, manual }: { account: boolean; manual: ()
     goal: draft.current?.goal ?? "intro",
     lang: draft.current?.lang ?? "en",
     clip: false,
+    adType: "ugc",
   }));
 
   const top = useRef<HTMLDivElement>(null);
@@ -73,7 +74,7 @@ export function Conversation({ account, manual }: { account: boolean; manual: ()
   function start(p?: Project) {
     if (work) return;
     show(p);
-    set(p?.pack ?? { subject: "", detail: "", photo: "", goal: "intro", lang: "en", clip: false });
+    set(p?.pack ?? { subject: "", detail: "", photo: "", goal: "intro", lang: "en", clip: false, adType: "ugc" });
     type("");
     report("");
     pick(false);
@@ -105,7 +106,8 @@ export function Conversation({ account, manual }: { account: boolean; manual: ()
   const rendered = !!(item || current?.item);
   const changed =
     current &&
-    (pack.photo !== current.pack.photo ||
+    (pack.adType !== current.pack.adType ||
+      pack.photo !== current.pack.photo ||
       pack.goal !== current.pack.goal ||
       pack.lang !== current.pack.lang ||
       pack.subject !== current.pack.subject ||
@@ -172,7 +174,7 @@ export function Conversation({ account, manual }: { account: boolean; manual: ()
     if (left.confirm) return report("Confirm your email to start planning.");
     const messages = [
       ...(current?.messages ?? []),
-      message || "Show three different video ideas for " + pack.subject + ".",
+      message || "Show three different advertising concepts for " + pack.subject + ".",
     ];
     if (messages.length > 12) return report("Start a new chat to explore more ideas.");
     report("");
@@ -241,7 +243,7 @@ export function Conversation({ account, manual }: { account: boolean; manual: ()
           ＋ New chat
         </button>
         <button disabled={disabled} onClick={editor}>
-          Image & video editor
+          Static & video ad editor
         </button>
         <h2>Recent projects</h2>
         {history.length > 3 && (
@@ -283,8 +285,8 @@ export function Conversation({ account, manual }: { account: boolean; manual: ()
             {!current && (
               <div className="chatIntro">
                 <Mark />
-                <h2>What are we making?</h2>
-                <p>Share a product and a brief. Choose from three storyboards before spending clip credits.</p>
+                <h2>What are we advertising?</h2>
+                <p>Create a product video or a creator-led UGC ad. Choose from three ad concepts before spending clip credits.</p>
               </div>
             )}
             {current && selected && quote && (
@@ -520,7 +522,7 @@ export function Conversation({ account, manual }: { account: boolean; manual: ()
                 placeholder={
                   current
                     ? "Ask for a different hook, setting or camera move…"
-                    : "Describe your video or paste a product link…"
+                    : "Describe your ad or paste a product link…"
                 }
                 value={text}
                 maxLength={800}
@@ -553,6 +555,9 @@ export function Conversation({ account, manual }: { account: boolean; manual: ()
                 >
                   {open ? "Close" : "Product"}
                 </button>
+                <select disabled={disabled} aria-label="Ad type" value={pack.adType ?? ""} onChange={e => update({ adType: e.target.value === "ugc" ? "ugc" : e.target.value === "video" ? "video" : undefined })}>
+                  <option value="">Auto</option><option value="ugc">UGC ad</option><option value="video">Product video</option>
+                </select>
                 <select
                   disabled={disabled}
                   aria-label="Goal"
@@ -588,8 +593,8 @@ export function Conversation({ account, manual }: { account: boolean; manual: ()
               </div>
             </form>
             <footer>
-              <span>Planning uses 0 clip credits</span>
-              <span>9:16 · Video</span>
+              <span>Planning uses 0 clip credits · AI API</span>
+              <span>9:16 · {pack.adType === "ugc" ? "UGC ad" : "Video ad"}</span>
             </footer>
           </div>
         </div>
@@ -597,3 +602,4 @@ export function Conversation({ account, manual }: { account: boolean; manual: ()
     </div>
   );
 }
+

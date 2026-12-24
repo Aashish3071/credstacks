@@ -84,7 +84,7 @@ export const scenes: { id: SceneId; label: string; about: string; look: string }
 ];
 
 export const motions: { id: MotionId; label: string; about: string; look: string }[] = [
-  { id: "reveal", label: "Slow reveal", about: "Camera glides in on it", look: "The camera glides slowly towards the subject while the light moves gently across it. Smooth, steady and cinematic." },
+  { id: "reveal", label: "Slow reveal", about: "Camera glides in on it", look: "The camera glides slowly towards the subject while the light moves gently across it. Smooth and steady, suitable for a short product advertisement." },
   { id: "hands", label: "In someone's hands", about: "Picked up and shown", look: "A person's hands pick it up and turn it to show it from another side, filmed on a phone in natural light. Only the hands are seen." },
 ];
 
@@ -101,7 +101,7 @@ export type Brief = {
 
 // What the engine needs to make a whole pack. Everything else comes from the brand and the photo.
 // story: a product video of several shots, chosen from the concepts (see story.ts). Checked by readConcept, not here.
-export type Pack = { goal: GoalId; lang: Lang; subject: string; detail: string; photo: string; clip: boolean; story?: Concept };
+export type Pack = { goal: GoalId; lang: Lang; subject: string; detail: string; photo: string; clip: boolean; adType?: "video" | "ugc"; story?: Concept };
 export const PACK_IMAGES = 3;
 
 export function readPack(b: Record<string, unknown>): Pack | null {
@@ -114,6 +114,7 @@ export function readPack(b: Record<string, unknown>): Pack | null {
     detail: clean(typeof b.detail === "string" ? b.detail : "", 40),
     photo: b.photo,
     clip: b.clip === true,
+    ...(b.adType === "video" || b.adType === "ugc" ? { adType: b.adType } : {}),
   };
 }
 
@@ -153,3 +154,4 @@ export function writePrompt(b: Brief, look?: string): string {
     : "Show it as a real, believable example with no brand name on it.";
   return `Realistic advertising photograph of ${what}. ${keep} Setting: ${look ?? scene.look}. Let the accents of the setting quietly suit the colour ${b.color}. Vertical photo, the subject whole and centred in the upper two thirds, with calm empty space in the lower third. Looks like a photo from a professional camera, not an illustration or 3D render. ${noText}`;
 }
+
