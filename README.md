@@ -76,3 +76,11 @@ Set server secrets FAL_KEY and OPENROUTER_API_KEY on Vercel and redeploy. No pub
 - Offline tests use Node 24 with tsx installed as a local test runner. Run `node --import tsx --test tests/routing.test.ts` from the project root. The tests mock network calls.
 
 Production builds run `node scripts/provider-preflight.mjs` before migrations. Both credentials must pass read-only access checks (fal pricing and OpenRouter key metadata). A provider outage can block deployment. Preview and local builds skip this step. Run `node scripts/provider-preflight.mjs --check` to check configured credentials manually. This does not generate content or verify account balances.
+
+
+### Free ad testing
+Studio → **Free testing** is a local-only assembly and export workspace for static, video and UGC ads. It never submits a model request to fal.ai or OpenRouter and does not allocate or deduct clip credits. Signed-in accounts have separate browser-local draft keys; drafts are not cloud-synced. Clear the draft before sharing a browser profile.
+
+For a UGC test, upload the genuine product image, enter only verified product facts, choose a local test direction, and copy each shot prompt into fal Agent separately. Check the allowance there before generating; fal Agent usage is independent of the API and Credstacks cannot verify or spend its daily allowance. Import three clips (9 seconds or longer, with decodable audio for presenter shots), preview their voice and product packaging, then export a 30-second ad using the existing design renderer. The three-second end card uses the original product image. The exporter preserves native audio and uses MP4/H.264/AAC or WebM/VP9/Opus when AAC is unavailable. This mode tests assembly, not the paid API integration or automatic label repair/lip-sync quality.
+
+Production chat now distinguishes UGC ads (three creator-led concepts) and product video ads; static and motion designs remain available in the ad editor.
