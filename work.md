@@ -14,8 +14,8 @@ This log records completed work, test evidence, limitations, and the next implem
 | Provider integration | Server-owned fal.ai and OpenRouter credentials, capability-aware model selection, image comparison and fallback/correction rules, production credential preflight. No keys stored in source. | Implemented; actual per-ad costs and routing quality still need ongoing measurement |
 | Brand library | Product, avatar, voice and website setup workflow; private account storage. | PR #19 |
 | Conversational Studio | Product-page reading, three generated ad concepts, selected storyboard, upfront clip-credit estimates, project history, generation and resume of interrupted renders. | PR #20 merged to main (d7402185226f310795cb43ba8d49966353042546) |
-| Free testing | New local-only Studio workspace for static, product-video, and creator-led UGC ad tests without provider API calls or clip-credit deductions. Import original product image and externally generated clips; resume from browser-local drafts. | Implemented in this branch; production rollout pending |
-| Ads-only planning | Explicit UGC and product-video modes in conversational Studio; UGC concepts require a talking presenter, while product video excludes that presenter. Existing static/motion editor retained. Advertising-only planner instructions. | Implemented in this branch |
+| Free testing | New local-only Studio workspace for static, product-video, and creator-led UGC ad tests without provider API calls or clip-credit deductions. Import original product image and externally generated clips; resume from browser-local drafts. | Merged in PR #21; production verification pending |
+| Ads-only planning | Explicit UGC and product-video modes in conversational Studio; UGC concepts require a talking presenter, while product video excludes that presenter. Existing static/motion editor retained. Advertising-only planner instructions. | Merged in PR #21 |
 
 ## Current architecture
 
@@ -65,4 +65,9 @@ Earlier issues included inconsistent generated packaging text, interruptions in 
 
 ## Release notes
 
-The latest changes are on a review branch; do not treat them as deployed until the pull request is merged and Vercel production build succeeds. Keep this log updated after subsequent releases and distinguish observed results from estimates or plans.
+PR #21 was merged into main (`e6ecbc9b7a3c`). Production verification is pending. Keep this log updated after subsequent releases and distinguish observed results from estimates or plans.
+
+
+### Legacy PR #5 reconciliation
+
+The older redesign was superseded by the current website and conversational Studio. Its PRD and BRD are already on main with matching content. Resolve the stale branch against current main, preserving the 3D hero, authentication, brand library, ad editor, and free-testing workflow rather than reintroducing the earlier layouts, brief-only presenter flow, or unused sample art.
