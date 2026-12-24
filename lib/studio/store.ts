@@ -19,6 +19,8 @@ export type Item = {
   maker?: string;
   // Ads made by the engine on the server: which pack, and the photo it started from.
   pack?: string;
+  project?: string;
+  failedShots?: number[];
   from?: string;
   // Something the person should look at before using the ad.
   note?: string;
@@ -30,7 +32,20 @@ export type Item = {
   updated: number;
 };
 
+export type BrandEntry = {
+  id: string;
+  kind: "Products" | "Avatars" | "Voices";
+  name: string;
+  detail: string;
+  photo?: string;
+  voice?: "male" | "female";
+  preferred?: boolean;
+};
+
 export type Brand = {
+  entries?: BrandEntry[];
+  website?: string;
+  description?: string;
   name: string;
   type: string;
   main: string;
@@ -171,7 +186,17 @@ export const listItems = () => place.items();
 export const saveItem = (item: Item) => place.saveItem(item);
 export const deleteItem = (id: string) => place.deleteItem(id);
 export const getBrand = () => place.brand();
-export const saveBrand = (brand: Brand) => place.saveBrand(brand);
+// Serialize rapid identity changes so an older response cannot overwrite a newer edit.
+let saving = Promise.resolve();
+export function saveBrand(brand: Brand) {
+  const target = place;
+  const next = saving.then(() => {
+    if (target !== place) throw new Error("Account changed. Reopen Brand to check your changes.");
+    return target.saveBrand(brand);
+  });
+  saving = next.catch(() => {});
+  return next;
+}
 export const getBlob = (id: string) => place.blob(id);
 export async function saveBlob(blob: Blob) {
   const id = newId();
@@ -180,7 +205,7 @@ export async function saveBlob(blob: Blob) {
 }
 
 const filesOf = (items: Item[], brand: Brand | undefined) =>
-  new Set([brand?.logo, ...(brand?.photos ?? []), ...items.flatMap((i) => [i.doc.media?.blob, i.doc.media?.poster, i.doc.logo, i.ask?.photo])].filter((b): b is string => !!b));
+  new Set([brand?.logo, ...(brand?.entries ?? []).map(e => e.photo), ...(brand?.photos ?? []), ...items.flatMap((i) => [i.doc.media?.blob, i.doc.media?.poster, i.doc.logo, i.ask?.photo])].filter((b): b is string => !!b));
 
 // Runs when the studio opens, so undo after delete still works.
 export const tidy = (items: Item[], brand: Brand | undefined) => place.tidy(filesOf(items, brand));

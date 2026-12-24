@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type RefObject } from "react";
-import { currentPerson, signOut, type Person } from "@/lib/studio/account";
+import { currentPerson, deleteAccount, sendConfirmation, signOut, type Person } from "@/lib/studio/account";
 import * as api from "@/lib/studio/api";
 import type { Pack } from "@/lib/studio/recipes";
 import { forgetPictures, posterOf, shrink } from "@/lib/studio/media";
@@ -10,6 +10,7 @@ import { AccountForm } from "@/components/AccountForm";
 import { Mark } from "@/components/Chrome";
 import { rememberSignedIn } from "@/components/NavAccount";
 import { BrandPage } from "./BrandPage";
+import { Conversation } from "./Conversation";
 import { Create, type Draft } from "./Create";
 import { Editor } from "./Editor";
 import { AccountPage, PlanPage } from "./PlanPage";
@@ -27,7 +28,7 @@ type Ctx = {
   retry: (item: Item) => void;
   // Null when ads are kept in this browser, because the engine needs an account.
   left: api.Left | null;
-  addPack: (pack: Pack) => Promise<void>;
+  addPack: (pack: Pack, request?: string) => Promise<Item[]>;
   say: (text: string, undo?: () => void) => void;
   // What is filled in on the studio page, kept while the person looks at another page.
   draft: RefObject<Draft | null>;
@@ -42,7 +43,7 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const message = (err: unknown) => (err instanceof Error ? err.message : "Something went wrong. Please try again.");
 
 // Shows sign-in when accounts are on, and starts the studio afresh when the person changes.
-export function Studio({ accounts }: { accounts: boolean }) {
+export function Studio({ accounts, mail }: { accounts: boolean; mail: boolean }) {
   const [person, setPersonState] = useState<Person | null | undefined>(accounts ? undefined : null);
   const [problem, setProblem] = useState("");
   const setPerson = useCallback((p: Person | null) => {
@@ -57,7 +58,7 @@ export function Studio({ accounts }: { accounts: boolean }) {
     return (
       <div className="gate">
         <a className="logo" href="/"><Mark />Credstacks</a>
-        <main>{problem ? <p role="alert">{problem}</p> : person === undefined ? <p>Opening your studio…</p> : <AccountForm onEnter={setPerson} />}</main>
+        <main>{problem ? <p role="alert">{problem}</p> : person === undefined ? <p>Opening your studio…</p> : <AccountForm mail={mail} onEnter={setPerson} />}</main>
       </div>
     );
   }
@@ -69,10 +70,12 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
   const [keeps, setKeeps] = useState(true);
   const [items, setItems] = useState<Item[]>([]);
   const [brand, setBrandState] = useState<Brand>(noBrand);
+  const [manual, setManual] = useState(false);
   const [route, setRoute] = useState("studio");
   const [left, setLeft] = useState<api.Left | null>(null);
   const [waiting, setWaiting] = useState(0);
   const [bringing, setBringing] = useState(false);
+  const [sending, setSending] = useState(false);
   const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null);
   const live = useRef(new Map<string, Item>());
   const main = useRef<HTMLElement>(null);
@@ -109,7 +112,7 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
           let job = item.job;
           if (!job) {
             if (!photo) throw new Error("The photo for this video is missing.");
-            job = await api.startVideo(ask.brief, await shrink(photo, 1280, 9 / 16));
+            job = await api.startVideo(ask.brief, await shrink(photo, 1600), item.doc.main);
             await patch(id, { job });
           }
           let misses = 0;
@@ -175,7 +178,8 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
   }, [make, patch, say, person]);
 
   // Asks the engine for news while it is making something. Asking also restarts work that has stopped.
-  const making = items.filter((i) => i.pack && i.status === "working").map((i) => i.id).join(",");
+  const making = items.filter((i) => i.pack && (i.status === "working" ||
+    (i.status === "failed" && i.failedShots && i.doc.shots?.some((s,n)=>!s.blob && !i.failedShots?.includes(n))))).map((i) => i.id).join(",");
   useEffect(() => {
     if (!person || !making) return;
     let gone = false;
@@ -229,7 +233,7 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
   async function bring() {
     setBringing(true);
     try {
-      await bringLocalWork(!!(brand.name || brand.photos.length));
+      await bringLocalWork(!!(brand.name || brand.photos.length || brand.entries?.length || brand.website || brand.logo));
       for (const i of await listItems()) if (!live.current.has(i.id)) live.current.set(i.id, i);
       const mine = await getBrand();
       if (mine) setBrandState(mine);
@@ -240,6 +244,11 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
       say(message(err));
     }
     setBringing(false);
+  }
+  async function sendAgain() {
+    setSending(true);
+    await sendConfirmation(person!.email).then(() => say(`Sent to ${person!.email}. It can take a minute to arrive.`), (err) => say(message(err)));
+    setSending(false);
   }
   async function leave() {
     try {
@@ -253,6 +262,22 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
       say(message(err));
     }
   }
+  // Errors go to the form that asked, next to the password.
+  async function erase(password: string) {
+    await deleteAccount(password);
+    await Promise.all([api.removeKey(), forgetCache().catch(() => {})]);
+    forgetPictures();
+    rememberSignedIn(false);
+    location.assign("/");
+  }
+
+  // The link in the confirmation email opens the studio with how it went.
+  useEffect(() => {
+    const asked = new URLSearchParams(location.search);
+    if (!asked.has("confirmed")) return;
+    say(asked.has("error") ? "That link has expired or doesn’t work. Send a new one from the note above." : "Your email is confirmed.");
+    history.replaceState(null, "", location.pathname + location.hash);
+  }, [say]);
 
   useEffect(() => {
     const read = () => {
@@ -304,15 +329,17 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
       },
       retry: (item) => {
         if (!item.pack) return void make(item);
-        api.makeAgain(item.id).then(([next]) => {
+        api.makeAgain(item.id,item.failedShots?.length).then(([next]) => {
           live.current.set(next.id, next);
           show();
         }).catch((err) => say(message(err)));
       },
       left,
-      addPack: async (pack) => {
-        for (const i of await api.startPack(pack)) live.current.set(i.id, i);
+      addPack: async (pack, request) => {
+        const created = await api.startPack(pack, request);
+        for (const i of created) live.current.set(i.id, i);
         show();
+        return created;
       },
       say,
       draft,
@@ -321,29 +348,38 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
   );
 
   const editing = route.startsWith("edit-") ? items.find((i) => i.id === route.slice(5)) : undefined;
+  useEffect(() => { if (route !== "studio") setManual(false); }, [route]);
   const page = editing?.status === "ready" ? "edit" : route === "keys" ? "plan" : ["library", "brand", "plan", "account"].includes(route) ? route : route.startsWith("edit-") ? "library" : "studio";
   const tab = (to: string, label: string, icon: string) => (
-    <a href={`#${to}`} aria-current={page === to ? "page" : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg><span>{label}</span></a>
+    <a title={label} href={`#${to}`} aria-current={page === to ? "page" : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg><span>{label}</span></a>
   );
 
   return (
     <StudioCtx.Provider value={ctx}>
-      <div className="studio" data-page={page}>
+      <div className="studio" data-page={page} data-chat={page==="studio" && !manual ? "yes" : undefined}>
         <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); main.current?.focus(); }}>Skip to the page</a>
         <header className="bar">
-          <a className="logo" href="#studio"><Mark />Credstacks</a>
+          <a className="logo" href="/"><Mark />Credstacks</a>
           <nav aria-label="Studio">
-            {tab("studio", "Studio", "M12 4v16M4 12h16")}
+            <a title="Home" className="back-home" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 3l9 7v11h-6v-7H9v7H3z" /></svg><span>Home</span></a>
+            {tab("studio", "Studio", "M6 16H3V3h13v3M8 8h13v13H8z")}
             {tab("library", "My ads", "M4 4h7v9H4zM13.5 4H20v5h-6.5zM13.5 11.5H20V20h-6.5zM4 15.5h7V20H4z")}
             {tab("brand", "Brand", "M12 3a9 9 0 1 0 0 18c2 0 1-3 3-3h3a3 3 0 0 0 3-3c0-7-4-12-9-12zM8 10h.01M12 7.5h.01M16 10h.01")}
+            <a title="Free testing" href="/studio/free-test"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v7l-5 8a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-8V3M8 15h8" /></svg><span>Free testing</span></a>
             {tab("plan", "Plan", "M3 6h18v12H3zM3 10h18M7 14.5h4")}
           </nav>
-          <a className="me" href="#account" aria-current={page === "account" ? "page" : undefined}>
+          <a title="Account" className="me" href="#account" aria-current={page === "account" ? "page" : undefined}>
             <i aria-hidden="true">{(person?.email ?? brand.name ?? "").charAt(0).toUpperCase() || "C"}</i><span>Account</span>
           </a>
         </header>
         <main ref={main} tabIndex={-1}>
           {!keeps && <p className="notice">This browser won’t let the studio save your work. Download anything you want to keep before you close this page.</p>}
+          {person && left?.confirm && (
+            <p className="notice">
+              Confirm your email to use AI pictures and clips. Open the link we sent to {person.email}, or ask for a new one.
+              <button type="button" className="link" disabled={sending} onClick={sendAgain}>{sending ? "Sending…" : "Send a new link"}</button>
+            </p>
+          )}
           {waiting > 0 && ready && (page === "library" || page === "studio") && (
             <p className="notice">
               {waiting === 1 ? "1 ad was" : `${waiting} ads were`} made in this browser before you signed in.
@@ -355,8 +391,9 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
             : page === "library" ? <Library />
             : page === "brand" ? <BrandPage />
             : page === "plan" ? <PlanPage />
-            : page === "account" ? <AccountPage email={person?.email} onLeave={leave} />
-            : <Create />}
+            : page === "account" ? <AccountPage email={person?.email} onLeave={leave} onErase={erase} />
+            : manual ? <><button className="link" onClick={()=>setManual(false)}>← Back to ad chat</button><Create /></>
+            : <Conversation account={!!person} manual={()=>setManual(true)} />}
         </main>
         <div className="toast" role="status">
           {toast && (
@@ -370,3 +407,4 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
     </StudioCtx.Provider>
   );
 }
+

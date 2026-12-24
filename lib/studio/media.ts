@@ -1,7 +1,7 @@
 // Turning files into pictures, and ads into files.
-import { CanvasSource, Conversion, CanvasSink, Input, BlobSource, ALL_FORMATS, Output, Mp4OutputFormat, BufferTarget, QUALITY_HIGH, getFirstEncodableVideoCodec } from "mediabunny";
-import { heightOf, type Doc, type Size } from "./doc";
-import { draw, loadFonts, MOTION_SECONDS, type Assets, type Picture } from "./draw";
+import { CanvasSource, CanvasSink, AudioBufferSink, AudioBufferSource, Input, BlobSource, ALL_FORMATS, Output, Mp4OutputFormat, WebMOutputFormat, BufferTarget, QUALITY_HIGH, getFirstEncodableVideoCodec, getFirstEncodableAudioCodec } from "mediabunny";
+import { asEndCard, captionAt, endsWithCard, hasSound, heightOf, type Doc, type Size } from "./doc";
+import { draw, END_FADE, END_SECONDS, loadFonts, MOTION_SECONDS, type Assets, type Picture } from "./draw";
 import { getBlob } from "./store";
 
 const OUT = 1080;
@@ -40,8 +40,14 @@ export function pictureOf(id: string | null | undefined): Promise<Picture | null
   return hit;
 }
 
-export async function stillAssets(doc: Doc): Promise<Assets> {
-  const [media, logo] = await Promise.all([pictureOf(doc.media?.kind === "video" ? doc.media.poster : doc.media?.blob), pictureOf(doc.logo)]);
+export type BlobReader = (id: string) => Promise<Blob | null>;
+export async function stillAssets(doc: Doc, resolve?: BlobReader): Promise<Assets> {
+  const picture = async (id: string | null | undefined) => {
+    if (!resolve) return pictureOf(id);
+    const file = id ? await resolve(id) : null;
+    return file ? openPicture(file) : null;
+  };
+  const [media, logo] = await Promise.all([picture(doc.media?.kind === "video" ? doc.media.poster : doc.media?.blob), picture(doc.logo)]);
   return { media, logo };
 }
 
@@ -95,52 +101,247 @@ export async function posterOf(video: Blob): Promise<Blob> {
   return toBlob(c, "image/jpeg", 0.88);
 }
 
-export async function exportImage(doc: Doc, size: Size): Promise<Blob> {
+export async function exportImage(doc: Doc, size: Size, resolve?: BlobReader): Promise<Blob> {
   await loadFonts();
   const c = canvasOf(OUT, Math.round((OUT * heightOf(size)) / 100));
-  draw(c.getContext("2d")!, OUT, doc, size, await stillAssets(doc));
+  draw(c.getContext("2d")!, OUT, doc, size, await stillAssets(doc, resolve));
   return toBlob(c, "image/png");
 }
 
-export async function exportVideo(doc: Doc, size: Size, onProgress: (n: number) => void): Promise<Blob> {
+// The clip's last frame fading into the end card, t seconds after the clip ends. The editor's preview uses it too.
+export function drawEnding(pen: CanvasRenderingContext2D, w: number, doc: Doc, size: Size, still: Assets, assets: Assets, t: number, caption?: string) {
+  const card = asEndCard(doc);
+  const fade = Math.min(1, t / END_FADE);
+  draw(pen, w, doc, size, still, { layer: "base", caption });
+  pen.globalAlpha = 1 - fade;
+  draw(pen, w, doc, size, still, { layer: "words", caption });
+  pen.globalAlpha = fade;
+  draw(pen, w, card, size, assets, { layer: "base" });
+  pen.globalAlpha = 1;
+  draw(pen, w, card, size, assets, { layer: "words", time: t });
+}
+
+// ---- A product video's own timeline and sound
+
+// When each shot starts and how long it lasts, and the whole length with the end card.
+export function timeline(doc: Doc) {
+  let at = 0;
+  const parts = (doc.shots ?? []).map((s) => {
+    const part = { start: at, seconds: s.seconds };
+    at += s.seconds;
+    return part;
+  });
+  return { parts, shots: at, total: at + (endsWithCard(doc) ? END_SECONDS : 0) };
+}
+
+const RATE = 48_000;
+const decoded = new Map<string, Promise<AudioBuffer | null>>();
+function soundOf(id: string, ctx: BaseAudioContext): Promise<AudioBuffer | null> {
+  let hit = decoded.get(id);
+  if (!hit) {
+    hit = getBlob(id).then(async (b) => (b ? ctx.decodeAudioData(await b.arrayBuffer()) : null)).catch(() => {
+      decoded.delete(id);
+      return null;
+    });
+    decoded.set(id, hit);
+  }
+  return hit;
+}
+
+// The voice of each shot at its start, with the music under all of it, quieter under the voice and fading at the end.
+export async function mixSound(doc: Doc): Promise<AudioBuffer> {
+  const { parts, total } = timeline(doc);
+  const ctx = new OfflineAudioContext(2, Math.max(1, Math.ceil(total * RATE)), RATE);
+  const shots = doc.shots ?? [];
+  const [voices, music] = await Promise.all([
+    Promise.all(shots.map((s) => (s.voice ? soundOf(s.voice, ctx) : null))),
+    doc.music ? soundOf(doc.music, ctx) : null,
+  ]);
+  voices.forEach((v, i) => {
+    if (!v) return;
+    const node = new AudioBufferSourceNode(ctx, { buffer: v });
+    node.connect(ctx.destination);
+    // A line never runs into the next shot.
+    node.start(parts[i].start, 0, Math.min(v.duration, parts[i].seconds));
+  });
+  if (music) {
+    const gain = new GainNode(ctx, { gain: 0 });
+    const level = voices.some(Boolean) ? 0.18 : 0.5;
+    gain.gain.linearRampToValueAtTime(level, 0.4);
+    gain.gain.setValueAtTime(level, Math.max(0.5, total - 1.5));
+    gain.gain.linearRampToValueAtTime(0, total);
+    const node = new AudioBufferSourceNode(ctx, { buffer: music, loop: music.duration < total });
+    node.connect(gain).connect(ctx.destination);
+    node.start(0);
+  }
+  return ctx.startRendering();
+}
+
+// Local imported clips use a fixed timeline and preserve their own audio, regardless of source encoding.
+export async function inspectVideo(blob: Blob) {
+  const input = openVideo(blob);
+  try {
+    const track = await input.getPrimaryVideoTrack();
+    if (!track || !(await track.canDecode())) throw Error("This video cannot be decoded in your browser.");
+    const sound = await input.getPrimaryAudioTrack();
+    return { seconds: (await track.computeDuration()) - (await track.getFirstTimestamp()), audio: !!sound && await sound.canDecode() };
+  } finally { input.dispose(); }
+}
+
+export async function exportVideo(doc: Doc, size: Size, onProgress: (n: number) => void, local?: { resolve: BlobReader; imported: boolean }): Promise<Blob> {
   await loadFonts();
   const w = OUT;
   // Video encoders need even sides.
   const h = Math.round((OUT * heightOf(size)) / 200) * 2;
-  const codec = typeof VideoEncoder === "undefined" ? null : await getFirstEncodableVideoCodec(["avc", "hevc", "vp9"], { width: w, height: h });
+  const videoConfig = { width: w, height: h };
+  const audioConfig = { numberOfChannels: 2, sampleRate: RATE };
+  // Prefer H.264/AAC. On browsers without AAC, export a correctly identified WebM rather than MP4/Opus.
+  const webm = !!local && !(await getFirstEncodableAudioCodec(["aac"], audioConfig));
+  const codec = typeof VideoEncoder === "undefined" ? null : await getFirstEncodableVideoCodec(webm ? ["vp9", "vp8"] : local ? ["avc"] : ["avc", "hevc", "vp9"], videoConfig);
   if (!codec) throw new Error("This browser can't save videos. Update it, or use Chrome or Safari on a newer phone or computer.");
   const c = canvasOf(w, h);
   const pen = c.getContext("2d")!;
-  const assets = await stillAssets(doc);
+  const assets = await stillAssets(doc, local?.resolve);
   const target = new BufferTarget();
-  const output = new Output({ format: new Mp4OutputFormat({ fastStart: "in-memory" }), target });
+  const output = new Output({ format: webm ? new WebMOutputFormat() : new Mp4OutputFormat({ fastStart: "in-memory" }), target });
 
-  const clip = doc.media?.kind === "video" ? await getBlob(doc.media.blob) : null;
-  if (doc.media?.kind === "video" && !clip) throw new Error("The video clip is missing from this browser.");
-  if (clip) {
-    const conversion = await Conversion.init({
-      input: openVideo(clip),
-      output,
-      showWarnings: false,
-      video: {
-        codec,
-        quality: QUALITY_HIGH,
-        forceTranscode: true,
-        processedWidth: w,
-        processedHeight: h,
-        process: (frame) => {
-          const source = frame.toCanvasImageSource();
-          draw(pen, w, doc, size, { ...assets, media: { source, w: frame.displayWidth, h: frame.displayHeight } }, { time: frame.timestamp });
-          return c;
-        },
-      },
-    });
-    if (!conversion.isValid || conversion.discardedTracks.some((t) => t.track.type === "video")) throw new Error("This browser can't open the video clip.");
-    conversion.onProgress = onProgress;
-    await conversion.execute();
+  // A product video plays its shots in order, each with its caption. A single clip is one shot without one.
+  const parts = doc.media?.kind !== "video" ? [] : doc.shots?.length ? doc.shots.map((s) => ({ blob: s.blob, words: s.words as string | undefined })) : [{ blob: doc.media.blob, words: undefined }];
+  const clips = await Promise.all(parts.map(async (p) => (p.blob ? await (local?.resolve ?? getBlob)(p.blob) : null)));
+  if (clips.some((c) => !c)) throw new Error("A video clip is missing from this browser.");
+  const source = new CanvasSource(c, { codec, quality: QUALITY_HIGH });
+  output.addVideoTrack(source, { frameRate: FPS });
+  if (clips.length) {
+    const inputs = await Promise.all(clips.map(async (clip) => {
+      const input = openVideo(clip!);
+      const track = await input.getPrimaryVideoTrack();
+      if (!track || !(await track.canDecode())) throw new Error("This browser can't open the video clip.");
+      const sound = await input.getPrimaryAudioTrack();
+      const first = await track.getFirstTimestamp();
+      return { track, sound: sound && (await sound.canDecode()) ? sound : null, first, length: (await track.computeDuration()) - first };
+    }));
+    // A video with its own voice or music plays to its own timeline: each shot lasts its planned length, holding its
+    // last frame if the clip is shorter, and the sound is the mix. Otherwise sound comes from the shots, in the
+    // first shot's format, and a shot in another format stays quiet.
+    const imported = !!local?.imported && !!doc.shots?.length;
+    const timed = (hasSound(doc) || imported) && !!doc.shots?.length;
+    let mixed: AudioBuffer | null = timed && !imported ? await mixSound(doc) : null;
+    if (imported) {
+      const duration = doc.shots!.reduce((n, s) => n + s.seconds, endsWithCard(doc) ? END_SECONDS : 0);
+      const ctx = new OfflineAudioContext(2, Math.ceil(duration * RATE), RATE);
+      let offset = 0;
+      for (const [n, shot] of inputs.entries()) {
+        const seconds = doc.shots![n].seconds;
+        if (shot.length + 0.08 < seconds) throw Error("Clip " + (n + 1) + " is shorter than its planned shot.");
+        if (shot.sound) {
+          for await (const { buffer, timestamp } of new AudioBufferSink(shot.sound).buffers(shot.first, shot.first + seconds)) {
+            const from = Math.max(0, shot.first - timestamp);
+            const at = Math.max(0, timestamp - shot.first);
+            const length = Math.min(buffer.duration - from, seconds - at);
+            if (length > 0) {
+              const node = new AudioBufferSourceNode(ctx, { buffer });
+              node.connect(ctx.destination);
+              node.start(offset + at, from, length);
+            }
+          }
+        }
+        offset += seconds;
+      }
+      if (inputs.some(i => i.sound)) mixed = await ctx.startRendering();
+    }
+    if (timed) inputs.forEach((i, n) => (i.length = doc.shots![n].seconds));
+    const heard = timed ? null : (inputs.find((i) => i.sound)?.sound ?? null);
+    const shape = mixed ?? heard;
+    const soundCodec = shape ? await getFirstEncodableAudioCodec(local ? (webm ? ["opus"] : ["aac"]) : ["aac", "opus"], { numberOfChannels: shape.numberOfChannels, sampleRate: shape.sampleRate }) : null;
+    if (local && shape && !soundCodec) throw Error("This browser cannot encode the audio. Try another browser.");
+    const audio = soundCodec ? new AudioBufferSource({ codec: soundCodec, bitrate: QUALITY_HIGH }) : null;
+    if (audio) output.addAudioTrack(audio);
+    await output.start();
+
+    const ending = endsWithCard(doc);
+    const length = inputs.reduce((t, i) => t + i.length, 0);
+    const total = length + (ending ? END_SECONDS : 0);
+    // The last frame stays on screen under the end card.
+    let last: HTMLCanvasElement | null = null;
+    let offset = 0;
+    let at = 0;
+    const words = (n: number, t: number) => (doc.shots?.[n] ? captionAt(doc.shots[n], t) : parts[n].words);
+    for (const [n, { track, first, length: own }] of inputs.entries()) {
+      let held: HTMLCanvasElement | OffscreenCanvas | null = null;
+      let next = 0;
+      for await (const frame of new CanvasSink(track, { poolSize: 2 }).canvases()) {
+        const t = frame.timestamp - first;
+        if (timed && t >= own - 0.001) break;
+        at = offset + t;
+        held = frame.canvas;
+        const media = { source: frame.canvas, w: frame.canvas.width, h: frame.canvas.height };
+        draw(pen, w, doc, size, { ...assets, media }, { time: t, caption: words(n, t) });
+        if (ending && n === inputs.length - 1) {
+          last ??= canvasOf(frame.canvas.width, frame.canvas.height);
+          last.getContext("2d")!.drawImage(frame.canvas, 0, 0);
+        }
+        const length = timed ? Math.min(frame.duration, own - t) : frame.duration;
+        await source.add(at, length);
+        next = t + length;
+        onProgress((at / total) * 0.9);
+      }
+      // A clip shorter than its shot holds its last frame for the rest.
+      if (timed && held) {
+        const media = { source: held, w: held.width, h: held.height };
+        for (let t = next; t < own - 0.001; t += 1 / FPS) {
+          at = offset + t;
+          draw(pen, w, doc, size, { ...assets, media }, { time: t, caption: words(n, t) });
+          await source.add(at, Math.min(1 / FPS, own - t));
+        }
+      }
+      offset += own;
+    }
+    if (ending) {
+      const from = Math.max(at + 1 / FPS, length);
+      const still = { ...assets, media: last ? { source: last, w: last.width, h: last.height } : assets.media };
+      for (let i = 0; i < END_SECONDS * FPS; i++) {
+        const t = i / FPS;
+        drawEnding(pen, w, doc, size, still, assets, t, parts.at(-1)?.words);
+        await source.add(from + t, 1 / FPS);
+        if (i % 6 === 0) {
+          onProgress(((length + t) / total) * 0.9);
+          await new Promise((r) => setTimeout(r));
+        }
+      }
+    }
+    if (audio && mixed) await audio.add(mixed);
+    else if (audio && heard) {
+      const { numberOfChannels, sampleRate } = heard;
+      const quiet = (secs: number) => (secs > 0.02 ? audio.add(new AudioBuffer({ length: Math.round(secs * sampleRate), numberOfChannels, sampleRate })) : undefined);
+      // Each shot's sound fills exactly its own length, so sound stays in step with the picture.
+      let placed = 0;
+      let end = 0;
+      for (const { sound, first, length: own } of inputs) {
+        end += own;
+        if (sound && sound.numberOfChannels === numberOfChannels && sound.sampleRate === sampleRate) {
+          for await (const { buffer } of new AudioBufferSink(sound).buffers(first, first + own)) {
+            const room = end - placed;
+            if (room <= 0.01) break;
+            if (buffer.duration > room) {
+              const cut = new AudioBuffer({ length: Math.round(room * sampleRate), numberOfChannels, sampleRate });
+              for (let ch = 0; ch < numberOfChannels; ch++) cut.copyToChannel(buffer.getChannelData(ch).subarray(0, cut.length), ch);
+              await audio.add(cut);
+              placed += cut.duration;
+            } else {
+              await audio.add(buffer);
+              placed += buffer.duration;
+            }
+          }
+        }
+        await quiet(end - placed);
+        placed = Math.max(placed, end);
+      }
+      // Quiet under the end card, so sound and picture end together.
+      await quiet(total - placed);
+    }
+    await output.finalize();
+    onProgress(1);
   } else {
-    const source = new CanvasSource(c, { codec, quality: QUALITY_HIGH });
-    output.addVideoTrack(source, { frameRate: FPS });
     await output.start();
     const frames = MOTION_SECONDS * FPS;
     for (let i = 0; i < frames; i++) {
@@ -153,5 +354,6 @@ export async function exportVideo(doc: Doc, size: Size, onProgress: (n: number) 
     }
     await output.finalize();
   }
-  return new Blob([target.buffer!], { type: "video/mp4" });
+  return new Blob([target.buffer!], { type: webm ? "video/webm" : "video/mp4" });
 }
+

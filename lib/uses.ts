@@ -42,7 +42,7 @@ export const uses: Use[] = [
       "Take one photo for each colour you sell, so each ad shows the right one.",
     ],
     faqs: [
-      { q: "Can I use the photos I already have for my store?", a: "Yes. Any clear photo works, including the ones on your website or marketplace listing." },
+      { q: "Can I use the photos I already have for my store?", a: "Yes. Use a clear photo that you own or have permission to use, including the ones on your website or marketplace listing." },
       { q: "Will the product look different in the ad?", a: "Not when you use your photo as it is. If you choose an AI scene, check that the product still looks right before you post." },
     ],
   },
@@ -64,7 +64,7 @@ export const uses: Use[] = [
       { title: "Test drive weekend", text: "Name the days and the models, and ask people to book a slot." },
       { title: "New in the showroom", text: "Show the car with the two or three facts buyers ask about first." },
       { title: "Service and check-ups", text: "Before the monsoon or a long holiday, offer a check-up at a fixed price." },
-      { title: "Exchange offers", text: "Tell owners what their old car could be worth against a new one." },
+      { title: "Exchange offers", text: "Explain the exchange offer and any eligibility conditions without promising a specific valuation." },
       { title: "Used cars", text: "Give each car on your lot its own ad with the year, kilometres and price." },
     ],
     photos: [

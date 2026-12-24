@@ -24,7 +24,18 @@ export function NavAccount() {
   return (
     <>
       <a href="/login">Log in</a>
-      <a className="btn main" href="/signup">Sign up</a>
+      <a className="btn main" href="/signup">Get started</a>
     </>
+  );
+}
+
+export function MobileMenu({ children }: { children: React.ReactNode }) {
+  return (
+    <details className="menu" onClick={event => {
+      if (event.target instanceof Element && event.target.closest("a")) event.currentTarget.open = false;
+    }}>
+      <summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16" /></svg></summary>
+      <nav aria-label="Main">{children}</nav>
+    </details>
   );
 }

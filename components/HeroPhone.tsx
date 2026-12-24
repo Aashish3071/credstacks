@@ -7,10 +7,10 @@ import { useEffect, useRef, useState } from "react";
 // next business takes its turn.
 const LOOP = 11;
 export const samples = [
-  { id: "bag", type: "Shop", name: "Maru Leather" },
-  { id: "car", type: "Car dealer", name: "Northlane Motors" },
-  { id: "salon", type: "Salon", name: "Kesh Studio" },
-  { id: "cafe", type: "Café", name: "Ground Floor Café" },
+  { id: "bag", offer: "Gift wrapping", type: "Shop", name: "Maru Leather" },
+  { id: "car", offer: "Showroom arrival", type: "Car dealer", name: "Northlane Motors" },
+  { id: "salon", offer: "New client offer", type: "Salon", name: "Kesh Studio" },
+  { id: "cafe", offer: "Opening day", type: "Café", name: "Ground Floor Café" },
 ];
 const parts = ["photo", "story", "feed", "square"] as const;
 type Set = Record<(typeof parts)[number], HTMLImageElement>;
@@ -23,7 +23,7 @@ export function HeroPhone({ paused, shown, onShow }: { paused: boolean; shown: n
   const holder = useRef<HTMLDivElement>(null);
   const control = useRef<Control | null>(null);
   const start = useRef({ paused, shown, onShow });
-  start.current.onShow = onShow;
+  start.current = { paused, shown, onShow };
   const [state, setState] = useState<"loading" | "on" | "flat">("loading");
 
   useEffect(() => control.current?.setPaused(paused), [paused]);
@@ -159,7 +159,7 @@ export function HeroPhone({ paused, shown, onShow }: { paused: boolean; shown: n
       };
 
       const [W, H, D] = [3.05, 6.36, 0.34];
-      const metal = keep(new T.MeshStandardMaterial({ metalness: 0.92, roughness: 0.3, color: "#c4beb5" }));
+      const metal = keep(new T.MeshStandardMaterial({ metalness: 0.92, roughness: 0.3, color: "#c1c5cc" }));
       const glass = keep(new T.MeshPhysicalMaterial({ color: "#050506", roughness: 0.12, clearcoat: 1 }));
       const screen = keep(new T.MeshPhysicalMaterial({ color: "#000", emissive: "#fff", emissiveMap: screenTexture, roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 0.4 }));
       const phone = new T.Group();
@@ -169,7 +169,7 @@ export function HeroPhone({ paused, shown, onShow }: { paused: boolean; shown: n
       phone.add(key);
 
       // The two printed ads
-      const edge = keep(new T.MeshPhysicalMaterial({ color: "#f4eee4", roughness: 0.4, clearcoat: 0.5 }));
+      const edge = keep(new T.MeshPhysicalMaterial({ color: "#f7f8fa", roughness: 0.4, clearcoat: 0.5 }));
       const faces: InstanceType<typeof T.MeshPhysicalMaterial>[] = [];
       const print = (img: HTMLImageElement, w: number, h: number) => {
         const face = keep(new T.MeshPhysicalMaterial({ map: texture(img), roughness: 0.42, clearcoat: 0.6, clearcoatRoughness: 0.2, envMapIntensity: 0.8 }));
@@ -194,10 +194,14 @@ export function HeroPhone({ paused, shown, onShow }: { paused: boolean; shown: n
       async function turnTo(n: number) {
         wanted = n;
         const set = await setOf(n).catch(() => null);
-        if (!set || cancelled || wanted !== n) return;
+        if (cancelled || wanted !== n) return;
+        if (!set) {
+          start.current.onShow(at);
+          return;
+        }
         at = n;
         dress(set);
-        clock = Math.floor(clock / LOOP) * LOOP;
+        clock = userPaused ? 5 : 0;
         sync();
       }
       const all = new T.Group();
@@ -211,7 +215,7 @@ export function HeroPhone({ paused, shown, onShow }: { paused: boolean; shown: n
         return n * n * n * (n * (n * 6 - 15) + 10);
       };
       const between = (t: number, a: number, b: number) => ease((t - a) / (b - a));
-      let clock = 0;
+      let clock = 5;
       let last = 0;
       let frame = 0;
       let visible = true;
@@ -240,7 +244,7 @@ export function HeroPhone({ paused, shown, onShow }: { paused: boolean; shown: n
       const moves = () => visible && !document.hidden && !still.matches && !userPaused;
       const loop = (time: number) => {
         const before = Math.floor(clock / LOOP);
-        clock += Math.min((time - last) / 1000, 0.05);
+        clock += Math.max(0, Math.min((time - last) / 1000, 0.05));
         // A new round: the next business, once its pictures are in.
         if (Math.floor(clock / LOOP) > before && sets.length) {
           const next = (at + 1) % samples.length;
@@ -284,7 +288,7 @@ export function HeroPhone({ paused, shown, onShow }: { paused: boolean; shown: n
           userPaused = p;
           sync();
         },
-        show: (n) => void (n !== at && turnTo(n)),
+        show: (n) => { if (n === at) wanted = n; else void turnTo(n); },
       };
       stop = () => {
         cancelAnimationFrame(frame);
@@ -298,8 +302,9 @@ export function HeroPhone({ paused, shown, onShow }: { paused: boolean; shown: n
       };
       size();
       sync();
+      control.current.show(start.current.shown);
       setState("on");
-    })().catch(() => !cancelled && setState("flat")); // No 3D in this browser: the finished story ad is shown flat.
+    })().catch(() => !cancelled && setState("flat"));
 
     return () => {
       cancelled = true;
@@ -307,10 +312,20 @@ export function HeroPhone({ paused, shown, onShow }: { paused: boolean; shown: n
     };
   }, []);
 
+  useEffect(() => {
+    if (state !== "flat" || paused || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = window.setInterval(() => onShow((shown + 1) % samples.length), LOOP * 1000);
+    return () => window.clearInterval(timer);
+  }, [state, paused, shown, onShow]);
+
   return (
     <div className="stage" data-state={state} role="img" aria-label={`A phone shows a photo from ${samples[shown].name}, a sample ${samples[shown].type.toLowerCase()}. The photo turns into a finished story ad, and a feed ad and a square ad slide out beside it.`}>
       <div ref={holder} />
-      {state === "flat" && <img src={`/home/${samples[shown].id}/story.jpg`} alt="" width={810} height={1440} />}
+      {state !== "on" && <div className="mock-device">
+        <img src={`/home/${samples[shown].id}/feed.jpg`} alt="" />
+        <span><img src={`/home/${samples[shown].id}/story.jpg`} alt="" /></span>
+        <img src={`/home/${samples[shown].id}/square.jpg`} alt="" />
+      </div>}
     </div>
   );
 }

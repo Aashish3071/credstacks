@@ -12,7 +12,7 @@ export const generateStaticParams = () => uses.map((u) => ({ slug: u.slug }));
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const u = useBySlug((await params).slug);
   if (!u) return {};
-  return { title: `${u.title} | ${site.name}`, description: u.intro };
+  return { title: `${u.title} | ${site.name}`, description: u.intro, alternates: { canonical: `/for/${u.slug}` } };
 }
 
 export default async function UsePage({ params }: Props) {
@@ -22,7 +22,7 @@ export default async function UsePage({ params }: Props) {
   return (
     <Page current="/for">
       <main>
-        <header className="intro in">
+        <header className="intro in business-intro">
           <p className="crumb"><a href="/for">Businesses</a></p>
           <h1>{u.title}</h1>
           <p>{u.intro}</p>
@@ -32,7 +32,7 @@ export default async function UsePage({ params }: Props) {
         <section className="band" aria-labelledby="example">
           <div className="in">
             <h2 id="example">From one photo to three ads</h2>
-            <p className="sub">An example for {u.business}, a sample business. The photo on the left became the three ads beside it.</p>
+            <p className="sub">An example for {u.business}, a sample business. These illustrative designs show how the same subject adapts to different placements.</p>
             <ul className="set">
               <li>
                 <img src={`/home/${u.sample}/photo.jpg`} alt={u.photoAlt} width={810} height={1440} loading="lazy" />
@@ -50,7 +50,7 @@ export default async function UsePage({ params }: Props) {
           </div>
         </section>
 
-        <section className="in two-col" aria-labelledby="ideas">
+        <section className="in two-col business-section" aria-labelledby="ideas">
           <h2 id="ideas">What {u.name} promote</h2>
           <dl className="list">
             {u.ideas.map((i) => (
@@ -60,7 +60,7 @@ export default async function UsePage({ params }: Props) {
         </section>
 
         <section className="band" aria-labelledby="photos">
-          <div className="in two-col">
+          <div className="in two-col business-section">
             <h2 id="photos">Photos that make good ads</h2>
             <ul className="ticks">{u.photos.map((p) => <li key={p}>{p}</li>)}</ul>
           </div>

@@ -5,14 +5,15 @@ import { uses } from "@/lib/uses";
 
 export const metadata: Metadata = {
   title: `Ads for every kind of business | ${site.name}`,
-  description: "See what Credstacks makes for shops, car dealers, salons and cafés, and how any business can turn its own photos into ads.",
+  description: "See how shops, car dealers, salons and cafés can turn their own photos into advertising creative.",
+  alternates: { canonical: "/for" },
 };
 
 export default function ForIndex() {
   return (
     <Page current="/for">
       <main>
-        <header className="intro in">
+        <header className="intro in business-intro">
           <h1>Ads for every kind of business</h1>
           <p>If you can take a photo of what you sell, you can make ads for it. Here is what that looks like for four kinds of business.</p>
         </header>

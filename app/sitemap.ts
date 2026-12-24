@@ -1,7 +1,8 @@
+import { uses } from "@/lib/uses";
+import { guides } from "@/lib/guides";
 import type { MetadataRoute } from "next";
 import { site } from "@/lib/site";
-import { uses } from "@/lib/uses";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  return ["", "/how-it-works", "/for", ...uses.map((u) => `/for/${u.slug}`), "/pricing", "/signup", "/login", "/privacy"].map((path) => ({ url: `${site.url}${path}` }));
+  return ["", "/how-it-works", "/pricing", "/privacy", "/guides", "/for", ...uses.map(u => "/for/" + u.slug), ...guides.map(g => "/guides/" + g.slug)].map((path) => ({ url: `${site.url}${path}` }));
 }

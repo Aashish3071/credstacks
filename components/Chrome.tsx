@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { site } from "@/lib/site";
-import { uses } from "@/lib/uses";
-import { NavAccount } from "./NavAccount";
+import { MobileMenu, NavAccount } from "./NavAccount";
 
 // The stacked mark from the Credstacks logo.
 export function Mark() {
@@ -16,7 +15,8 @@ export function Mark() {
 
 const links = [
   { href: "/how-it-works", label: "How it works" },
-  { href: "/for", label: "Businesses" },
+  { href: "/#examples", label: "Examples" },
+  { href: "/guides", label: "Guides" },
   { href: "/pricing", label: "Pricing" },
 ];
 
@@ -31,35 +31,18 @@ export function Page({ current, children }: { current?: string; children: ReactN
         <a className="brand" href="/"><Mark />{site.name}</a>
         <nav className="links" aria-label="Main">{list}</nav>
         <NavAccount />
-        <details className="menu">
-          <summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16" /></svg></summary>
-          <nav aria-label="Main">{list}</nav>
-        </details>
+        <MobileMenu>{list}</MobileMenu>
       </header>
       {children}
       <footer>
         <div className="in">
-          <div className="cols">
-            <div>
-              <a className="brand" href="/"><Mark />{site.name}</a>
-              <p>Ads and short videos from your own photos, for any business.</p>
-            </div>
-            <nav aria-label="Product">
-              <h2>Product</h2>
-              {links.map((l) => <a key={l.href} href={l.href}>{l.label}</a>)}
-              <a href="/signup">Sign up</a>
-            </nav>
-            <nav aria-label="Businesses">
-              <h2>Businesses</h2>
-              {uses.map((u) => <a key={u.slug} href={`/for/${u.slug}`}>{u.name[0].toUpperCase() + u.name.slice(1)}</a>)}
-            </nav>
-            <nav aria-label="Company">
-              <h2>Company</h2>
-              <a href="/privacy">Privacy</a>
-              <a href={`mailto:${site.email}`}>{site.email}</a>
-            </nav>
+          <a className="brand" href="/"><Mark />{site.name}</a>
+          <div>
+            {links.map((l) => <a key={l.href} href={l.href}>{l.label}</a>)}
+            <a href="/for">Ads by industry</a>
+            <a href="/privacy">Privacy</a>
+            <a href={`mailto:${site.email}`}>{site.email}</a>
           </div>
-          <p className="note">The businesses shown are samples. Their photos are AI-made, and their ads were designed to show the finished look.</p>
         </div>
       </footer>
     </>
@@ -69,7 +52,7 @@ export function Page({ current, children }: { current?: string; children: ReactN
 export function Questions({ items }: { items: { q: string; a: string }[] }) {
   return (
     <section className="faq in" aria-labelledby="faq">
-      <h2 id="faq">Questions</h2>
+      <h2 id="faq">Common questions</h2>
       <div>
         {items.map((f) => (
           <details key={f.q}>
