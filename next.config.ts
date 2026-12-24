@@ -6,8 +6,6 @@ const oldPages = ["about", "book-demo", "contact", "crm", "ecommerce", "erp", "h
 const config: NextConfig = {
   redirects: async () => [
     ...oldPages.map((page) => ({ source: `/${page}`, destination: "/", permanent: false })),
-    // How it works is now a section of the home page.
-    { source: "/how-it-works", destination: "/#how", permanent: false },
   ],
 };
 

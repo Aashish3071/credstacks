@@ -71,3 +71,7 @@ PR #21 was merged into main (`e6ecbc9b7a3c`). Production verification is pending
 ### Legacy PR #5 reconciliation
 
 The older redesign was superseded by the current website and conversational Studio. Its PRD and BRD are already on main with matching content. Resolve the stale branch against current main, preserving the 3D hero, authentication, brand library, ad editor, and free-testing workflow rather than reintroducing the earlier layouts, brief-only presenter flow, or unused sample art.
+
+### Legacy PR #11 reconciliation
+
+Restore the standalone how-it-works route and four industry advertising pages, using current sample assets and website styling. Add sitemap entries, canonical metadata, organization structured data, and links from existing pages; keep the existing 3D hero, compact pricing design, creative guides, Studio and provider routing. Avoid replacing current pages with older repetitive marketing sections. Preview build and production QA pending.

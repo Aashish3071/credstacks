@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Page, Questions } from "./Chrome";
+import { site } from "@/lib/site";
 import { HeroPhone, samples } from "./HeroPhone";
 
 const work = [
@@ -37,7 +38,7 @@ function Gallery() {
         <figcaption>{name}</figcaption>
       </figure>)}
     </div>
-    <small>Illustrative campaigns for fictional brands.</small>
+    <small>Illustrative campaigns for fictional brands. <a className="more" href="/for">Ads by industry</a></small>
   </section>;
 }
 
@@ -113,6 +114,7 @@ export function Landing() {
             </button>
           </div>
         </section>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "Organization", name: site.name, url: site.url, email: site.email }) }} />
       <Gallery />
       <Product />
       <EditorSample />

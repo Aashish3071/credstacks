@@ -22,6 +22,7 @@ export function Pricing() {
       </div>
       <p className="rate-note">All plans include Story, feed and square exports. Planned prices include GST and may change before launch.</p>
       <Questions items={[
+        { q:"What can I test without using AI credits?", a:"Use Free testing in Studio to create static ads or assemble your own video and UGC clips locally. External generation is separate and may require provider credits." },
         { q:"Does each size count as an ad?", a:"One design counts once, even when you download it in all three sizes." },
         { q:"Do edits use my allowance?", a:"Changing the wording, colours or crop is free. Generating a new AI scene or clip uses your account allowance." },
         { q:"Where can I check my AI balance?", a:"Open Plan in the Studio to see the images and clips left in your account." },
