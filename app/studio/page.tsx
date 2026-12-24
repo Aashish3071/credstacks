@@ -1,5 +1,6 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Studio } from "@/components/studio/Studio";
+import { mailOn } from "@/lib/studio/mail";
 import { accountsOn } from "@/lib/studio/server";
 import "./studio.css";
 
@@ -12,6 +13,8 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
+export const viewport: Viewport = { themeColor: "#f4f4f6" };
+
 export default function Page() {
-  return <Studio accounts={accountsOn()} />;
+  return <Studio accounts={accountsOn()} mail={mailOn()} />;
 }

@@ -12,22 +12,40 @@ export type Item = {
   status: "ready" | "working" | "failed";
   error?: string;
   // How an AI ad was asked for, kept so it can be tried again.
-  ask?: { provider: ProviderId; brief: Brief; photo: string | null };
+  // provider is only on ads asked for before Credstacks made every ad with its own keys.
+  ask?: { provider?: ProviderId; brief: Brief; photo: string | null };
   job?: string;
   // The browser that is making it, so another device doesn't take over.
   maker?: string;
   // Ads made by the engine on the server: which pack, and the photo it started from.
   pack?: string;
+  project?: string;
+  failedShots?: number[];
   from?: string;
   // Something the person should look at before using the ad.
   note?: string;
+  // Which AI service made it, and what the automatic check found.
+  made?: { by: string; check: string };
   doc: Doc;
   size: Size;
   created: number;
   updated: number;
 };
 
+export type BrandEntry = {
+  id: string;
+  kind: "Products" | "Avatars" | "Voices";
+  name: string;
+  detail: string;
+  photo?: string;
+  voice?: "male" | "female";
+  preferred?: boolean;
+};
+
 export type Brand = {
+  entries?: BrandEntry[];
+  website?: string;
+  description?: string;
   name: string;
   type: string;
   main: string;
@@ -168,7 +186,17 @@ export const listItems = () => place.items();
 export const saveItem = (item: Item) => place.saveItem(item);
 export const deleteItem = (id: string) => place.deleteItem(id);
 export const getBrand = () => place.brand();
-export const saveBrand = (brand: Brand) => place.saveBrand(brand);
+// Serialize rapid identity changes so an older response cannot overwrite a newer edit.
+let saving = Promise.resolve();
+export function saveBrand(brand: Brand) {
+  const target = place;
+  const next = saving.then(() => {
+    if (target !== place) throw new Error("Account changed. Reopen Brand to check your changes.");
+    return target.saveBrand(brand);
+  });
+  saving = next.catch(() => {});
+  return next;
+}
 export const getBlob = (id: string) => place.blob(id);
 export async function saveBlob(blob: Blob) {
   const id = newId();
@@ -177,7 +205,7 @@ export async function saveBlob(blob: Blob) {
 }
 
 const filesOf = (items: Item[], brand: Brand | undefined) =>
-  new Set([brand?.logo, ...(brand?.photos ?? []), ...items.flatMap((i) => [i.doc.media?.blob, i.doc.media?.poster, i.doc.logo, i.ask?.photo])].filter((b): b is string => !!b));
+  new Set([brand?.logo, ...(brand?.entries ?? []).map(e => e.photo), ...(brand?.photos ?? []), ...items.flatMap((i) => [i.doc.media?.blob, i.doc.media?.poster, i.doc.logo, i.ask?.photo])].filter((b): b is string => !!b));
 
 // Runs when the studio opens, so undo after delete still works.
 export const tidy = (items: Item[], brand: Brand | undefined) => place.tidy(filesOf(items, brand));

@@ -1,63 +1,137 @@
 "use client";
 
 import { useState } from "react";
-import { businesses, langs, type Lang } from "@/lib/samples";
-import { Ad, type Size } from "./Ad";
-import { Footer, Nav, Page, Questions } from "./Chrome";
+import { Page, Questions } from "./Chrome";
+import { HeroPhone, samples } from "./HeroPhone";
 
-const formats: [Size, string][] = [["9:16","Story"],["4:5","Feed"],["1:1","Square"]];
+const work = [
+  ["Skincare", "Products", "Soft reset.", "/art0.webp"],
+  ["Café", "Food", "Morning ritual", "/art1.webp"],
+  ["Apparel", "Fashion", "Off duty", "/art2.webp"],
+  ["Furniture", "Products", "Forma", "/art3.webp"],
+  ["Hair studio", "Services", "Fresh cut", "/home/salon/photo.jpg"],
+  ["Leather goods", "Fashion", "Carry on", "/home/bag/photo.jpg"],
+  ["Breakfast", "Food", "First light", "/home/cafe/photo.jpg"],
+  ["Test drives", "Services", "Take the wheel", "/home/car/photo.jpg"],
+];
+
+function Gallery() {
+  const [filter, choose] = useState("All examples");
+  const [more, expand] = useState(false);
+  const all = filter === "All examples";
+  const visible = all ? work.slice(0, more ? 8 : 4) : work.filter(item => item[1] === filter);
+  return <section id="examples" className="gallery-home">
+    <div className="gallery-title">
+      <h2>Social ads with<br /><em>your signature.</em></h2>
+      <button type="button" className="btn main" aria-expanded={all && more} onClick={() => { choose("All examples"); expand(!all || !more); }}>
+        {all && more ? "Show fewer" : "Explore examples"} <Arrow />
+      </button>
+    </div>
+    <div className="filters" role="group" aria-label="Example categories">
+      {["All examples", "Products", "Food", "Fashion", "Services"].map(item =>
+        <button type="button" key={item} aria-pressed={item === filter} onClick={() => { choose(item); expand(false); }}>{item}</button>)}
+    </div>
+    <div className="portfolio">
+      {visible.map(([name,,line,src]) => <figure key={name}>
+        <div className="poster"><img loading="lazy" src={src} alt={name + " campaign"} /><strong>{line}</strong></div>
+        <figcaption>{name}</figcaption>
+      </figure>)}
+    </div>
+    <small>Illustrative campaigns for fictional brands.</small>
+  </section>;
+}
+
+function Arrow() {
+  return <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M2 12h19m-7-7 7 7-7 7" /></svg>;
+}
+
+function EditorSample() {
+  const [title, write] = useState("A little more zest");
+  const [button, label] = useState("Shop now");
+  const [ink, colour] = useState("#103e19");
+  return <section className="edit-sample">
+    <h2>Design once. Get every size.</h2>
+    <p>Try changing the headline below. Watch how it fits each placement.</p>
+    <div className="desk">
+      <div className="toolbar"><b>Citrus launch</b><button type="button" onClick={() => { write("A little more zest"); label("Shop now"); colour("#103e19"); }}>Reset</button></div>
+      <div className="fields">
+        <label>Headline<input maxLength={25} value={title} onChange={event => write(event.target.value)} /></label>
+        <label>Button<input maxLength={14} value={button} onChange={event => label(event.target.value)} /></label>
+        <div role="group" aria-label="Brand colour">{[["Forest","#103e19"],["Orange","#a73506"],["Navy","#102951"],["Black","#161616"]].map(([name,hex]) =>
+          <button type="button" key={hex} aria-label={name} style={{background:hex}} aria-pressed={ink === hex} onClick={() => colour(hex)} />)}</div>
+      </div>
+      {["Feed 4:5","Story 9:16","Square 1:1"].map(format => <figure key={format}>
+        <figcaption>{format}</figcaption>
+        <div className="lemon" style={{color:ink}}><b>{title}</b>{button && <span style={{background:ink}}>{button}</span>}</div>
+      </figure>)}
+    </div>
+  </section>;
+}
+
+function Product() {
+  const [playing, play] = useState(false);
+  return <section id="product" className="options-home">
+    <div><h2>Image ads</h2><p>Keep the original shot or use AI to change the scene.</p>
+      <div className="before-after"><img loading="lazy" src="/pair0.webp" alt="Liora bottle on grey" /><Arrow /><img loading="lazy" src="/art0.webp" alt="Example campaign on red" /></div>
+    </div>
+    <div><h2>Video ads</h2><p>Preview a slow zoom on a still photo.</p>
+      <button type="button" className="motion-demo" aria-pressed={playing} aria-label={playing ? "Stop preview" : "Play preview"} onClick={() => play(!playing)}>
+        <img loading="lazy" src="/pair1.webp" alt="Silver car on a mountain road" onAnimationEnd={() => play(false)} />
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d={playing ? "M6 5h4v14H6zM14 5h4v14h-4z" : "M7 4v16l13-8z"}/></svg>
+      </button>
+    </div>
+  </section>;
+}
+
 const questions = [
-  { q: "What can I make with one photo?", a: "Use the photo as it is for a still ad or a six-second motion ad. With AI enabled, you can also request a new setting or a short generated clip. Check the result against your original before publishing." },
-  { q: "Can I use a creator in my video?", a: "You can write a creator brief and export the script and shot list. Generating a speaking presenter from that brief is planned. The creator on this page is an AI-generated concept still." },
-  { q: "What does a full pack include?", a: "A full pack uses one photo to make three image ads with an optional clip. It requires an account and an available allowance or connected AI provider. You can edit each result separately." },
-  { q: "Can I edit the copy and sizes?", a: "Change the words, photo, layout and colours before exporting. Review the crop in each size. Editing an existing design does not start a new AI generation." },
+  { q: "What files can I download?", a: "Save still images as PNG files and videos as MP4 files. Download the sizes you need, then upload them to your social account or ads manager." },
+  { q: "Can I write ads in Hindi?", a: "Choose Hindi, Hinglish or English in the Studio. You can adjust the wording before you export." },
+  { q: "Will AI change my product?", a: "Generated scenes can alter fine details. Check labels, colours and packaging against the original, or use the original photo when those details need to stay exact." },
 ];
 
 export function Landing() {
-  const [index, pick] = useState(1);
-  const [goal, setGoal] = useState(0);
-  const [lang, setLang] = useState<Lang>("en");
-  const [size, setSize] = useState<Size>("4:5");
-  const [motion, setMotion] = useState(false);
-  const b = businesses[index];
-  return <Page color="#faf9f6">
-    <Nav />
-    <main>
-      <section className="cover band">
-        <div>
-          <small className="kicker">Credstacks Studio</small>
-          <h1>One product.<br />More ways to <em>show it.</em></h1>
-          <p>Turn a product photo into a short video or an editable image ad. Plan a creator shoot with a script and shot list.</p>
-          <div className="actions"><a className="btn main" href="/studio#new-video">Create a video ↗</a><a className="more" href="#try">Try a sample</a></div>
+  const [paused, setPaused] = useState(false);
+  const [shown, setShown] = useState(0);
+  return <Page>
+    <main className="home in">
+      <section className="opening-ad" data-sample={samples[shown].id}>
+        <div className="pitch">
+          <h1>One photo.<br />Three ads.<br /><span>Ready to post.</span></h1>
+          <p>Create branded image and video ads from a product photo. Preview each size for Instagram and Facebook.</p>
+          <a className="btn main" href="/studio">Create your first ad <Arrow /></a>
+          <small>Free with your own photos. No card needed.</small>
         </div>
-        <figure className="contact">
-          <img src="/samples/crescent.jpg" width={1536} height={1024} fetchPriority="high" alt="A red travel cup in a reference photo, a creator portrait and a studio product shot" />
-          <figcaption><span>01 / Reference</span><span>02 / Creator</span><span>03 / Product</span></figcaption>
-          <small>Concept stills · AI-generated examples</small>
-        </figure>
-      </section>
-      <section className="routes band" aria-label="Studio tools">
-        <a href="/studio#new-video"><b>Product video ↗</b><span>Animate a still or direct an AI clip.</span></a>
-        <a href="/studio#brief"><b>Creator brief ↗</b><span>Write the hook, demo and closing line.</span></a>
-        <a href="/studio#new-image"><b>Image ad ↗</b><span>Set your offer, style and format.</span></a>
-      </section>
-      <section className="lab band" id="try">
-        <div>
-          <h2>Preview an ad</h2>
-          <p>Choose a sample business and see how the same offer fits different placements.</p>
-          <div className="selects">
-            <label>Business<select value={index} onChange={e => {pick(+e.target.value); setGoal(0);}}>{businesses.map((v,i)=><option value={i} key={v.id}>{v.type}</option>)}</select></label>
-            <label>Goal<select value={goal} onChange={e=>setGoal(+e.target.value)}>{b.goals.map((g,i)=><option key={g.label} value={i}>{g.label}</option>)}</select></label>
+        <div className="show">
+            <HeroPhone paused={paused} shown={shown} onShow={setShown} />
+            <div className="tabs" role="group" aria-label="Sample business">
+              {samples.map((b, i) => (
+                <button key={b.id} type="button" aria-pressed={i === shown} onClick={() => setShown(i)}>{b.type}</button>
+              ))}
+            </div>
+            <button type="button" className="pause" aria-label={paused ? "Play the animation" : "Pause the animation"} onClick={() => setPaused(!paused)}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d={paused ? "M8 5v14l11-7z" : "M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"} /></svg>
+            </button>
           </div>
-          <div className="segments" role="group" aria-label="Language">{langs.map(l=><button type="button" key={l.id} aria-pressed={lang===l.id} onClick={()=>setLang(l.id)}>{l.label}</button>)}</div>
-          <div className="segments" role="group" aria-label="Placement">{formats.map(([id,label])=><button type="button" key={id} aria-pressed={size===id} onClick={()=>setSize(id)}>{label} {id}</button>)}</div>
-          <div className="demo-actions"><button type="button" aria-pressed={motion} onClick={() => setMotion(!motion)}>{motion ? "Show still" : "Preview motion"}</button>
-            <a className="more" href={motion ? "/studio#new-video" : "/studio#new-image"}>Use your own photo →</a></div>
-        </div>
-        <div className="proof"><Ad key={b.id+goal+lang+size} business={b} goal={goal} lang={lang} size={size} moving={motion}/></div>
+        </section>
+      <Gallery />
+      <Product />
+      <EditorSample />
+      <section id="how" className="steps-home">
+        <h2>How it works</h2>
+        <ol>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h20v16H2z M2 17l6-6 5 5 3-3 6 6 M17 8a1 1 0 1 0 0 .1" /></svg><h3>Upload a photo</h3><p>Use a clear shot with space around the subject for cropping.</p></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8l10-5 10 5-10 5z M2 12l10 5 10-5 M2 16l10 5 10-5" /></svg><h3>Choose a goal</h3><p>Introduce a product, announce an offer or invite bookings.</p></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4H3v17h17V11 M8 16l1-4 10-10 3 3-10 10z" /></svg><h3>Check the details</h3><p>Confirm the price, dates and call to action before you export.</p></li>
+        </ol>
+        <a href="/how-it-works" className="more">See the full walkthrough</a>
+      </section>
+      <section className="plans-home">
+        <h2>Start creating for free.</h2>
+        <div><article><h3>Free</h3><p>Use your own photos, add movement and download as many versions as you need.</p><a className="btn main" href="/signup">Start free</a></article>
+        <article><h3>AI packs</h3><p>AI scenes and clips use your account allowance. Additional paid packs are coming soon.</p><a className="more" href="/pricing">Compare planned packs</a></article></div>
       </section>
       <Questions items={questions} />
+      <section className="home-end"><h2>What are you promoting?</h2><a href="/studio" className="btn">Open Studio <Arrow /></a></section>
     </main>
-    <Footer />
   </Page>;
 }

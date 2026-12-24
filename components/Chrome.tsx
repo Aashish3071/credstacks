@@ -1,6 +1,6 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { site } from "@/lib/site";
-import { NavAccount } from "./NavAccount";
+import { MobileMenu, NavAccount } from "./NavAccount";
 
 // The stacked mark from the Credstacks logo.
 export function Mark() {
@@ -14,60 +14,44 @@ export function Mark() {
 }
 
 const links = [
-  { href: "/#try", label: "Live demo" },
   { href: "/how-it-works", label: "How it works" },
+  { href: "/#examples", label: "Examples" },
+  { href: "/guides", label: "Guides" },
   { href: "/pricing", label: "Pricing" },
 ];
 
-// The page's ground. It takes the colour it is given, darkened so ivory text stays readable.
-export function Page({ color, children }: { color: string; children: ReactNode }) {
-  return <div className="page" style={{ "--amb": color } as CSSProperties}>{children}</div>;
-}
-
-export function Nav({ current }: { current?: string }) {
+// Every public page: the menu, the page itself and the footer, on the same ground.
+export function Page({ current, children }: { current?: string; children: ReactNode }) {
   const list = links.map((l) => (
     <a key={l.href} href={l.href} aria-current={l.href === current ? "page" : undefined}>{l.label}</a>
   ));
   return (
-    <nav className="top band" aria-label="Main">
-      <a className="brand" href="/"><Mark />{site.name}</a>
-      <div className="links">{list}</div>
-      <NavAccount />
-      <details className="menu">
-        <summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16" /></svg></summary>
-        <div>{list}</div>
-      </details>
-    </nav>
-  );
-}
-
-export function StartBand() {
-  return (
-    <section className="start band">
-      <h2>Make an ad with your photo</h2>
-      <p>Start with an image or a six-second motion ad.</p>
-      <a className="btn main big" href="/studio#new">Open Studio ↗</a>
-    </section>
-  );
-}
-
-export function Footer() {
-  return (
-    <footer className="band">
-      <p>The businesses shown are made up, and their photos are AI-generated.</p>
-      <div>
-        {links.map((l) => <a key={l.href} href={l.href}>{l.label}</a>)}
-        <a href="/privacy">Privacy</a>
-        <a href={`mailto:${site.email}`}>{site.email}</a>
-      </div>
-    </footer>
+    <>
+      <header className="top in">
+        <a className="brand" href="/"><Mark />{site.name}</a>
+        <nav className="links" aria-label="Main">{list}</nav>
+        <NavAccount />
+        <MobileMenu>{list}</MobileMenu>
+      </header>
+      {children}
+      <footer>
+        <div className="in">
+          <a className="brand" href="/"><Mark />{site.name}</a>
+          <div>
+            {links.map((l) => <a key={l.href} href={l.href}>{l.label}</a>)}
+            <a href="/privacy">Privacy</a>
+            <a href={`mailto:${site.email}`}>{site.email}</a>
+          </div>
+        </div>
+      </footer>
+    </>
   );
 }
 
 export function Questions({ items }: { items: { q: string; a: string }[] }) {
   return (
-    <section className="faq band">
-      <h2>Before you start</h2>
+    <section className="faq in" aria-labelledby="faq">
+      <h2 id="faq">Common questions</h2>
       <div>
         {items.map((f) => (
           <details key={f.q}>

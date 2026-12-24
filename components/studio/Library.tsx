@@ -2,11 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { sizes } from "@/lib/studio/doc";
-import { goals } from "@/lib/studio/recipes";
 import type { Item } from "@/lib/studio/store";
 import { AdCanvas } from "./AdCanvas";
 import { Download } from "./Download";
-import { SampleBusinesses } from "./BrandPage";
 import { go, useStudio } from "./Studio";
 
 const filters = [
@@ -18,31 +16,26 @@ const filters = [
 const day = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short" });
 
 export function Library() {
-  const { items, brand } = useStudio();
+  const { items } = useStudio();
   const [filter, setFilter] = useState<(typeof filters)[number]["id"]>("all");
   const [find, setFind] = useState("");
   const [saving, setSaving] = useState<Item | null>(null);
 
   if (!items.length) {
-    return <section className="starter">
-      <h1>{brand.name || "Your library"}</h1>
-      <p className="lead">Your ads will appear here. Choose a starting point.</p>
-      <div className="launch">
-        <a href="#new-video"><b>Product video ↗</b><span>Animate a photo or request an AI clip</span></a>
-        <a href="#new-image"><b>Image ad ↗</b><span>Create a still for feed, story or square</span></a>
-        <a href="#brief"><b>Creator brief ↗</b><span>Write and download a three-shot script</span></a>
-      </div>
-      <a className="more" href="#brand">{brand.name ? "Edit brand kit" : "Set up your brand"}</a>
-      {!brand.name && !brand.photos.length && !brand.logo && <SampleBusinesses title="Explore with a sample brand" then="new" />}
-    </section>;
+    return (
+      <section className="empty">
+        <h1>My ads</h1>
+        <p>Everything you make is kept here, ready to edit and download.</p>
+        <a className="btn main" href="#studio">Make your first ad</a>
+      </section>
+    );
   }
 
   const shown = items.filter((i) => (filter === "all" || i.kind === filter) && i.name.toLowerCase().includes(find.trim().toLowerCase()));
   return (
     <>
-      <h1>{brand.name || "Library"}</h1>
-      <div className="quick"><span>Start with a goal</span>{goals.map(g=><a key={g.id} href={"#new-"+g.id}>{g.label}</a>)}</div>
       <div className="head">
+        <h1>My ads</h1>
         <div className="pills" role="group" aria-label="Show">
           {filters.map((f) => (
             <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}>{f.label}</button>
