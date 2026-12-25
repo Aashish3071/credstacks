@@ -55,7 +55,8 @@ export type Doc = {
   shots?: Shot[];
   // Music under a product video, as a stored file.
   music?: string;
-  // Shows an AI presenter, so every frame says it is AI-generated. The editor can't turn this off.
+  // Presenter provenance stays in Studio. The product is composited from the original poster.
+  productOverlay?: boolean;
   ai?: boolean;
 };
 // line and voice: the words spoken over the shot and their sound file. cues: when each part of the line is heard, in

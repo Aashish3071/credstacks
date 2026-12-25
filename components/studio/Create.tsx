@@ -354,7 +354,7 @@ export function Create() {
                         <ul className="tags" aria-label="Sound">
                           {c.voice && <li>{c.voice === "male" ? "Male" : "Female"} voice</li>}
                           {c.music && <li>Music</li>}
-                          {c.presenter && <li>AI presenter, labelled</li>}
+                          {c.presenter && <li>AI presenter</li>}
                         </ul>
                       )}
                       <ol>{c.shots.map((s, n) => <li key={n}>{s.line ? <>{s.talk ? "Presenter: " : ""}“{s.line}”</> : s.words || "No caption"} <small>{s.line ? "" : `${s.seconds} s`}</small></li>)}</ol>
