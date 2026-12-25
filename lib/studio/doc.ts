@@ -57,11 +57,12 @@ export type Doc = {
   music?: string;
   // Presenter provenance stays in Studio. The product is composited from the original poster.
   productOverlay?: boolean;
+  presenterPhoto?: string;
   ai?: boolean;
 };
 // line and voice: the words spoken over the shot and their sound file. cues: when each part of the line is heard, in
 // seconds from the start of the shot. Captions follow the cues while the caption still reads as the spoken line.
-export type Shot = { heard?: number; view?: import("./ugc").View; originalFallback?: boolean; blob?: string; seconds: number; words: string; line?: string; voice?: string; cues?: { at: number; text: string }[] };
+export type Shot = { moving?: boolean; heard?: number; view?: import("./ugc").View; originalFallback?: boolean; blob?: string; seconds: number; words: string; line?: string; voice?: string; cues?: { at: number; text: string }[] };
 
 // A product video with a voice or music plays to its own timeline: every shot lasts its planned seconds, and the sound
 // comes from the voice and music instead of the clips.

@@ -53,3 +53,28 @@ export function voicePresent(samples: Float32Array, rate: number) {
   }
   return active > rate * 0.02 && first < rate && last - first > rate * 0.35;
 }
+
+export const handlingMotion = [
+  "A single continuous vertical creator ad. The adult lifts the product closer and demonstrates its grip.",
+  "If the product has an obvious hinged cap, gently open it. Otherwise point to its main feature.",
+  "Keep the printed front visible, stable and identical to the reference at all times.",
+  "Preserve the face, anatomy and lighting. No cuts, speaking, added text or subtitles.",
+].join(" ");
+
+export function passesMotionReview(answer: string, product: boolean) {
+  try {
+    const v = JSON.parse(answer);
+    if (v.naturalMovement !== true || v.samePerson !== true || v.noAddedText !== true) return false;
+    if (!product) return v.lipSync === true && v.continuousSpeech === true;
+    return v.realInteraction === true && v.sameProduct === true && v.allTextMatches === true &&
+      typeof v.reference === "string" && v.reference.trim().length >= 2 &&
+      Array.isArray(v.labels) && v.labels.length === 3 &&
+      v.labels.every((label: unknown) => typeof label === "string" && label.trim() === v.reference.trim());
+  } catch { return false; }
+}
+
+export function dailyLimit(value?: string) {
+  if (!value?.trim()) return null;
+  const n = Number(value);
+  return Number.isSafeInteger(n) && n >= 0 ? n : 0;
+}

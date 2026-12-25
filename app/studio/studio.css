@@ -294,7 +294,7 @@ input[type="color"]::-moz-color-swatch { border: 0; }
   .studio main { padding: 18px 20px 110px; }
   .bar { position: static; height: auto; border: 0; flex-direction: row; align-items: center; gap: 14px; padding: 12px 20px 0; background: none; }
   .bar .logo { margin: 0 auto 0 0; padding-block: 8px; }
-  .bar nav { position: fixed; inset: auto 0 0; z-index: 6; grid-template-columns: repeat(4, 1fr); padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--line); }
+  .bar nav { position: fixed; inset: auto 0 0; z-index: 6; grid-template-columns: repeat(5, minmax(0,1fr)); padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--line); }
   .bar nav a { flex-direction: column; justify-content: center; gap: 3px; min-height: 54px; padding: 0; font-size: 14px; }
   .bar nav [aria-current] { background:none; color:var(--mark); }
   .bar nav .back-home { display:none; }
@@ -536,7 +536,7 @@ input[type="color"]::-moz-color-swatch { border: 0; }
 .chatShots {margin:20px 0}
 .chatShots>div {display:flex;align-items:start;gap:12px;border-top:1px solid #ededed;padding:14px 0;font-size:14px}
 .chatShots>div b {color:var(--accent)}
-.chatShots>div span {flex:1}
+.chatShots .shotInfo {flex:1}
 .chatShots small,.chatQuote small {display:block;margin-top:4px}
 .chatQuote {background:white;border:1px solid #e6e6e7;border-radius:14px;padding:15px 17px}
 .chatShell .chatAction {background:var(--accent);border-radius:10px;padding:11px 16px;flex:none;color:white;font-weight:600;text-decoration:none}
@@ -571,7 +571,7 @@ input[type="color"]::-moz-color-swatch { border: 0; }
  .chatShell {display:flex;position:relative;height:calc(100dvh - 124px - env(safe-area-inset-bottom))}
  .chatMain {width:100%}
  .chatSide {display:none}
- .chatSide[data-visible=true]{display:block;position:absolute;inset:0 auto 0 0;width:min(340px,95%);z-index:4;box-shadow:12px 0 40px #0001;padding:16px}
+
  .chatSide header button,.chatTop button {display:block}
  .chatSide header button {font-size:24px}
  .chatSide h1 {margin:0}
@@ -611,3 +611,105 @@ input[type="color"]::-moz-color-swatch { border: 0; }
  .chatFrame {width:31%;display:grid;align-items:center}
  .storySketch {width:140%;height:auto;margin-left:-20%}
 }
+
+/* The composer and navigation must remain usable at browser text zoom. */
+.bar .shortTest {display:none}
+.studio :is(button,a,summary,input,select,textarea):focus-visible,
+.studio .chatPicker label:focus-within {outline:3px solid #903014;outline-offset:3px}
+.chatSide.projectsDialog {border:0;margin:0;max-height:none;height:100dvh;padding:20px;width:min(90vw,355px);color:inherit}
+.chatSide.projectsDialog::backdrop {background:#17181b59}
+.chatSide.projectsDialog:not([open]) {display:none}
+.chatSide.projectsDialog[open] {display:block}
+.chatSide.projectsDialog header button {display:block;text-align:center;width:44px;height:44px}
+body:has(.projectsDialog[open]) {overflow:hidden}
+.chatSide h2 {color:#55575c}
+.chatDock .briefLabel,.chatFields label,.chatTools label {display:block;font-size:14px;font-weight:600;color:#424349}
+.chatFields {align-items:end}
+.chatFields label {flex:1}
+.chatDock .briefLabel {margin:4px 4px 0}
+.chatDock textarea::placeholder,.chatDock input::placeholder {color:#64666d;opacity:1}
+.chatTools {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.chatTools label {grid-column:span 2}
+.chatTools button:first-child,.chatTools button:nth-child(2),.chatTools button.chatAction:last-child {
+ display:flex;align-items:center;justify-content:center;gap:5px;width:100%;height:auto;min-height:44px;
+ font-size:15px;font-weight:600;padding:8px;border-radius:10px;max-width:none;grid-column:span 3;text-align:center
+}
+.chatTools button:first-child span {font-size:20px;line-height:1}
+.chatTools button img {width:25px;height:28px;border-radius:4px}
+.chatTools button.chatAction:last-child {grid-column:1/-1;min-height:48px;font-size:16px}
+.chatTools button.chatAction span {font-size:20px;line-height:1}
+.studio .chatDock .chatTools select,.studio .chatDock .chatFields input {
+ display:block;font-size:16px;font-weight:400;min-height:44px;width:100%;max-width:none;
+ padding:8px;border:1px solid #acadb2;border-radius:9px;margin-top:5px;background:white;color:#191a1c
+}
+.chatFields button {min-height:44px;border-radius:9px;background:#f4f4f6}
+.studio .chatDock textarea {padding:10px 6px;margin-bottom:6px}
+.chatDock footer {flex-wrap:wrap;gap:4px}
+.chatPicker label:focus-within {outline-offset:-3px}
+@media(min-width:861px){
+ .chatTools {display:flex;gap:8px;align-items:end}
+ .chatTools button:first-child,.chatTools button:nth-child(2),.chatTools button.chatAction:last-child {width:auto;flex:1 1 auto;font-size:14px;min-height:44px}
+ .chatTools label {flex:1 1 105px}
+ .studio .chatDock .chatTools select {font-size:14px}
+ .chatDock {position:static}
+}
+@media(max-width:860px){
+ .studio {--nav-space:calc(76px + env(safe-area-inset-bottom,0px));--mark:#b33116}
+ .studio .bar {padding:6px 16px;background:white;border-bottom:1px solid #e8e8e9}
+ .studio .bar .logo {font-size:21px;min-height:44px}
+ .studio .bar nav {grid-template-columns:repeat(5,minmax(0,1fr));gap:0;padding:4px 3px calc(4px + env(safe-area-inset-bottom,0px))}
+ .studio .bar nav a {min-height:54px;font-size:clamp(12px,3.3vw,14px);line-height:1.3;text-align:center}
+ .bar nav .shortTest {display:inline}
+ .bar nav .fullTest {display:none}
+ .bar nav a:focus-visible {outline-offset:-3px}
+ .studio:not([data-page=edit]) main {padding-bottom:var(--nav-space)}
+ .studio :is(a,button,input,textarea,select,summary) {scroll-margin-block:16px var(--nav-space)}
+ .studio .chatShell,.chatMain,.chatStream {display:block;height:auto;overflow:visible}
+ .studio .chatShell {min-height:calc(100svh - 58px - var(--nav-space))}
+ .chatTop {padding:4px 16px;min-height:52px}
+ .chatTop a,.chatTop button {min-height:44px;display:flex;align-items:center;gap:6px}
+ .chatTop a {background:none;border:0;padding:4px;color:#943118}
+ .chatIntro {text-align:left}
+ .studio .chatIntro h2 {font-size:clamp(23px,6.6vw,30px);letter-spacing:-.045em;line-height:1.15;margin:0 0 6px}
+ .chatIntro p {font-size:15px;line-height:1.4;margin:0}
+ .chatThread,.chatThread[data-empty=true] {padding:10px 0 4px;margin-top:0}
+ .chatDock,.chatThread[data-empty=true]+.chatDock {position:static;box-shadow:none;padding:5px 0 10px;margin:0 auto}
+ .chatDock form {border-radius:16px;padding:14px}
+ .chatDock footer {font-size:13px;line-height:1.4}
+ .studio .chatShell :is(button,summary,.chatAction) {min-height:44px}
+ .studio .chatShell .chatShots button {color:#a42f18;font-weight:600}
+ .chatShell :is(.chatFields,.chatPicker,.chatTools) {overflow-wrap:anywhere}
+ .chatShell video {width:auto;max-width:100%}
+ .chatShell .chatQuote {overflow-wrap:anywhere}
+ .chatTools label:first-of-type,.chatTools label:last-of-type {grid-column:span 3}
+ .chatTools label:nth-of-type(2) {grid-column:1/-1;grid-row:3}
+ .chatTools button.chatAction:last-child {grid-row:4}
+ .chatDock .chatTools {row-gap:9px}
+ .chatFields label {width:100%}
+ .studio .chatShell .chatPicker button {min-width:44px}
+ .studio .chatShell .chatPicker label {min-height:48px}
+ .studio .chatShell .chatPicker input {width:100%}
+ .studio .chatShell .chatAction {text-align:center}
+ .studio .chatShell .chatTop button,.chatShell .chatAction {font-size:16px}
+ .studio :is(input:not([type=file]),textarea,select) {font-size:16px}
+ .studio .chatPicker {max-height:180px}
+ .studio .chatShell .chatFields input {min-height:46px}
+ .studio .chatShell .chatFields {align-items:stretch}
+ .studio .chatShell .chatBoards button {text-align:left}
+ .studio .chatShell .chatDock textarea {min-height:76px}
+ .studio .chatStream {max-width:620px;margin:auto}
+ .studio .chatDock form:focus-within {border-color:#a95340}
+}
+@media(max-width:860px) and (max-height:540px){
+ .studio .desk {position:static}
+ .studio:has(main :is(input,textarea):focus) .bar nav {position:absolute;visibility:hidden}
+}
+@media(prefers-reduced-motion:reduce){html:has(.studio){scroll-behavior:auto}}
+.studio .presenterOptions,.studio .endVariants {width:100%;margin:12px 0;padding:12px 16px;background:white;border:1px solid var(--line);border-radius:12px}
+.studio :is(.presenterOptions,.endVariants) label {display:block;padding:10px 0;font-weight:600}
+.studio :is(.presenterOptions,.endVariants) select {display:block;margin-top:5px;max-width:100%;font-size:16px}
+.studio .presenterOptions input[type=checkbox],.studio .chatThread input[type=checkbox] {width:20px;height:20px;min-height:0;margin:0 6px 0 0;vertical-align:middle;accent-color:var(--accent)}
+.studio .presenterOptions small {font-weight:400;display:block;margin-top:6px}
+.editLine summary {color:#98331c;line-height:44px}
+.editLine textarea {display:block;width:100%;font:inherit;font-size:16px;padding:10px;border-radius:8px;resize:vertical}
+.studio .editLine button {min-height:44px}

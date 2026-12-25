@@ -25,6 +25,16 @@ export async function reconcile(rows, lookup) {
   return { requests, missing, knownUSD: requests.reduce((n, r) => n + (Number.isFinite(r.usd) ? r.usd : 0), 0) };
 }
 
+// A planning aid for a subscription allowance. The caller supplies overhead per render.
+export function economics(result, monthlyUSD, renders, overheadUSD) {
+  if (result.missing || !result.requests.length || !(result.knownUSD > 0)) return null;
+  if (!Number.isInteger(renders) || renders <= 0 || !Number.isFinite(monthlyUSD) || monthlyUSD <= 0 ||
+      !Number.isFinite(overheadUSD) || overheadUSD < 0) return null;
+  const cost = result.knownUSD + overheadUSD;
+  return { monthlyUSD, renders, overheadUSD, breakEvenUSD: renders * cost,
+    projectedMarginPercent: 100 * (monthlyUSD - renders * cost) / monthlyUSD };
+}
+
 async function lookup(ids) {
   if (!process.env.FAL_BILLING_KEY) return [];
   const url = new URL("https://api.fal.ai/v1/models/billing-events");
@@ -59,6 +69,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const linked = plans.filter(p => rows.some(r => r.planning === p.planning));
   if (!linked.length) console.error("Planning record unavailable. Subtotal excludes planning.");
   const result = await reconcile([...linked, ...rows], lookup);
-  console.log(JSON.stringify(result, null, 2));
+  const projection = linked.length ? economics(result, Number(process.env.MONTHLY_USD),
+    Number(process.env.RENDERS_PER_MONTH), Number(process.env.OVERHEAD_PER_RENDER_USD)) : null;
+  console.log(JSON.stringify({ ...result, projection }, null, 2));
   if (result.missing) process.exitCode = 2;
 }

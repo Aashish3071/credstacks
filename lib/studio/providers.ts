@@ -161,7 +161,7 @@ function queueJob(job: string) {
   return "https://queue.fal.run/" + videoModels[route].split("/").slice(0,2).join("/") + "/requests/" + id;
 }
 
-export async function openRouterVision(key: string, rules: string, ask: string, photos: Photo[]) {
+export async function openRouterVision(key: string, rules: string, ask: string, photos: Photo[], video?: Buffer) {
   const response = await measured("https://openrouter.ai/api/v1/chat/completions", {
     method: "POST",
     headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
@@ -170,7 +170,8 @@ export async function openRouterVision(key: string, rules: string, ask: string, 
       max_tokens: photos.length > 1 ? 512 : 4096, temperature: photos.length > 1 ? 0 : 0.4,
       messages: [
         { role: "system", content: rules },
-        { role: "user", content: [{ type: "text", text: ask }, ...photos.map(p => ({ type: "image_url", image_url: { url: dataUrl(p) } }))] },
+        { role: "user", content: [{ type: "text", text: ask }, ...photos.map(p => ({ type: "image_url", image_url: { url: dataUrl(p) } })),
+          ...(video ? [{ type: "video_url", video_url: { url: "data:video/mp4;base64," + video.toString("base64") } }] : [])] },
       ],
     }),
     signal: reading(),

@@ -9,7 +9,7 @@ export function PlanPage() {
   return (
     <div className="narrow">
       <h1>Plan</h1>
-      <p className="lead">You’re on the free plan. Ads made from your own photos are free, as many as you like.</p>
+      <p className="lead">Manual edits and local exports are free. AI generation uses the allowance shown here.</p>
       {left?.on && (
         <dl className="left">
           <div><dt>AI images left</dt><dd>{left.image >= 100_000 ? "No limit" : left.image}</dd></div>
@@ -17,6 +17,10 @@ export function PlanPage() {
         </dl>
       )}
       <section>
+        {left?.dailyRemaining !== undefined && <p>{left.dailyRemaining} clip attempts left in the rolling 24-hour window.</p>}
+        <h2>What a render uses</h2>
+        <p className="lead">A new four-shot UGC plan uses three clip credits. The product close-up uses your original photo. A replacement costs one clip credit.</p>
+        <a href="/studio/free-test">Test with your own clips for free →</a>
         <h2>AI pictures and clips</h2>
         <p className="lead">{left?.on ? "AI pictures and clips come out of the amounts above. Before you make one, the studio shows what it uses." : "AI pictures and clips aren’t switched on yet. Everything made from your own photos works now."}</p>
       </section>

@@ -50,7 +50,7 @@ export async function stillAssets(doc: Doc, resolve?: BlobReader): Promise<Asset
   };
   const [media, logo] = await Promise.all([picture(doc.media?.kind === "video" ? doc.media.poster : doc.media?.blob), picture(doc.logo)]);
   const inserts = await Promise.all((doc.shots ?? []).map(s =>
-    s.view === "product" || s.originalFallback ? media : s.view === "in-hand" ? picture(s.blob) : null));
+    s.view === "product" || s.originalFallback ? media : s.view === "in-hand" && !s.moving ? picture(s.blob) : null));
   return { media, logo, inserts, product: doc.productOverlay ? media : null };
 }
 
@@ -225,7 +225,7 @@ export async function exportVideo(doc: Doc, size: Size, onProgress: (n: number) 
   if (clips.length) {
     const inputs = await Promise.all(clips.map(async (clip, i) => {
       const s = doc.shots?.[i];
-      if (doc.productOverlay && (s?.view === "product" || s?.view === "in-hand")) {
+      if (doc.productOverlay && (s?.view === "product" || (s?.view === "in-hand" && (!s.moving || s.originalFallback)))) {
         if (!assets.inserts?.[i]) throw Error("Shot " + (i + 1) + " is missing its product image.");
         return { track: null, sound: null, first: 0, length: s.seconds };
       }
@@ -304,7 +304,7 @@ export async function exportVideo(doc: Doc, size: Size, onProgress: (n: number) 
         at = offset + t;
         held = frame.canvas;
         const media = { source: frame.canvas, w: frame.canvas.width, h: frame.canvas.height };
-        draw(pen, w, doc, size, { ...assets, media }, { time: t, caption: words(n, t) });
+        draw(pen, w, doc, size, { ...assets, media }, { index: n, time: t, caption: words(n, t) });
         if (ending && n === inputs.length - 1) {
           last ??= canvasOf(frame.canvas.width, frame.canvas.height);
           last.getContext("2d")!.drawImage(frame.canvas, 0, 0);
@@ -320,7 +320,7 @@ export async function exportVideo(doc: Doc, size: Size, onProgress: (n: number) 
         const media = { source: held, w: held.width, h: held.height };
         for (let t = next; t < own - 0.001; t += 1 / FPS) {
           at = offset + t;
-          draw(pen, w, doc, size, { ...assets, media }, { time: t, caption: words(n, t) });
+          draw(pen, w, doc, size, { ...assets, media }, { index: n, time: t, caption: words(n, t) });
           await source.add(at, Math.min(1 / FPS, own - t));
         }
       }

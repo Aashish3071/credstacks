@@ -80,3 +80,39 @@ test("an arbitrary storyboard cannot omit both speaker clips or insert a new rou
   assert.deepEqual(shotViews("product"), ["speaker", "product", "in-hand", "speaker"]);
   assert.deepEqual(shotViews("external"), ["speaker", "in-hand", "product", "speaker"]);
 });
+
+import { passesMotionReview, dailyLimit } from "../lib/studio/ugc";
+
+test("a label that drifts mid-demo rejects the entire generated insert", () => {
+  const review = { naturalMovement: true, samePerson: true, noAddedText: true,
+    realInteraction: true, sameProduct: true, allTextMatches: true,
+    reference: "ATTITUDE", labels: ["ATTITUDE", "ATTITUDE", "ATTITUDE"] };
+  assert.ok(passesMotionReview(JSON.stringify(review), true));
+  for (const change of [{ labels: ["ATTITUDE", "ATT1TUDE", "ATTITUDE"] },
+    { labels: [] }, { naturalMovement: false }, { samePerson: false }, { realInteraction: false }])
+    assert.equal(passesMotionReview(JSON.stringify({ ...review, ...change }), true), false);
+  assert.equal(passesMotionReview("unavailable", true), false);
+});
+
+test("speaking clips require explicit audio and lip-sync approval", () => {
+  const review = { naturalMovement: true, samePerson: true, noAddedText: true, lipSync: true, continuousSpeech: true };
+  assert.ok(passesMotionReview(JSON.stringify(review), false));
+  assert.equal(passesMotionReview(JSON.stringify({ ...review, lipSync: false }), false), false);
+  assert.equal(passesMotionReview(JSON.stringify({ ...review, continuousSpeech: false }), false), false);
+});
+
+test("daily limit treats missing configuration as disabled and invalid settings as zero", () => {
+  assert.equal(dailyLimit(), null);
+  assert.equal(dailyLimit("9"), 9);
+  for (const value of ["-1", "1.2", "no", "0"]) assert.equal(dailyLimit(value), 0);
+});
+
+test("motion and creator reuse require a structured UGC storyboard", () => {
+  const reuse = "a".repeat(24);
+  const shots = draft.shots.map((s, i) => ({ ...s, view: shotViews("in-hand")[i] }));
+  const c = readConcept({ ...draft, shots, reuse, animate: true }, pack, undefined, can);
+  assert.equal(c?.animate, true);
+  assert.equal(c?.reuse, reuse);
+  assert.equal(readConcept({ ...draft, shots, reuse: "../../x" }, pack, undefined, can)?.reuse, undefined);
+  assert.equal(readConcept({ ...draft, animate: true }, pack, undefined, can)?.animate, undefined);
+});

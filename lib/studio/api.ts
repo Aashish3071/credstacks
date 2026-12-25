@@ -38,7 +38,7 @@ export const startVideo = async (brief: Brief, photo: Blob, main: string): Promi
 
 // Packs are made by the engine on our server, so they carry on after this page closes.
 // confirm: the free amount starts once they confirm their email.
-export type Left = { on: boolean; image: number; clip: number; confirm: boolean };
+export type Left = { motion?: boolean; dailyRemaining?: number; on: boolean; image: number; clip: number; confirm: boolean };
 const ask = async (body: object): Promise<Item[]> =>
   (await reach("/api/studio/packs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })).json();
 // The request id lets the server spot the same request sent twice, for example after a dropped connection.
