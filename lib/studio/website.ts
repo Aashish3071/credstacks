@@ -1,3 +1,4 @@
+import sharp from "sharp";
 import { resolve4 } from "node:dns/promises";
 import { get } from "node:https";
 import { isIP } from "node:net";
@@ -18,7 +19,7 @@ export function publicAddress(ip: string) {
   );
 }
 
-export function siteUrl(value: string) {
+export function siteUrl(value: string, query = false) {
   const url = new URL(value.includes("://") ? value : "https://" + value);
   if (
     url.protocol !== "https:" ||
@@ -30,12 +31,12 @@ export function siteUrl(value: string) {
   )
     throw Error();
   url.hash = "";
-  url.search = "";
+  if (!query) url.search = "";
   return url;
 }
 
 // Pin each TLS connection to a checked public IPv4 address. No cookies or credentials.
-async function head(url: URL, signal: AbortSignal): Promise<{ html: string; redirect?: string }> {
+async function head(url: URL, signal: AbortSignal, image = false, product = false): Promise<{ html: string; bytes?: Buffer; redirect?: string }> {
   const [ip] = await resolve4(url.hostname);
   if (!ip || !publicAddress(ip)) throw Error();
   return new Promise((resolve, reject) => {
@@ -46,7 +47,7 @@ async function head(url: URL, signal: AbortSignal): Promise<{ html: string; redi
         agent: false,
         family: 4,
         lookup: (_host, _options, callback) => callback(null, ip, 4),
-        headers: { Accept: "text/html", "Accept-Encoding": "identity", "User-Agent": "CredstacksBrand/1.0" },
+        headers: { Accept: image ? "image/jpeg,image/png,image/webp" : "text/html", "Accept-Encoding": "identity", "User-Agent": "CredstacksBrand/1.0" },
       },
       (response) => {
         const { statusCode: status, headers } = response;
@@ -56,17 +57,31 @@ async function head(url: URL, signal: AbortSignal): Promise<{ html: string; redi
           response.destroy();
           return;
         }
-        if (status !== 200 || !/^text\/html\b/i.test(headers["content-type"] ?? "")) {
+        if (status !== 200 || !(image ? /^image\/(jpeg|png|webp)\b/i : /^text\/html\b/i).test(headers["content-type"] ?? "")) {
           reject(Error());
           response.destroy();
           return;
         }
+        if (image) {
+          let length = 0;
+          const parts: Buffer[] = [];
+          response.on("data", (part: Buffer) => {
+            length += part.length;
+            if (length > 4_000_000) {
+              reject(Error());
+              response.destroy();
+            } else parts.push(part);
+          });
+          response.on("end", () => resolve({ html: "", bytes: Buffer.concat(parts) }));
+          return;
+        }
+        const limit = product ? 786432 : 262144;
         let html = "";
         response.setEncoding("utf8");
         response.on("data", (part: string) => {
           html += part;
-          if (html.length >= 262144 || /<\/head>/i.test(part)) {
-            resolve({ html: html.slice(0, 262144) });
+          if (html.length >= limit || (!product && /<\/head>/i.test(part))) {
+            resolve({ html: html.slice(0, limit) });
             response.destroy();
           }
         });
@@ -75,6 +90,28 @@ async function head(url: URL, signal: AbortSignal): Promise<{ html: string; redi
     );
     request.on("error", reject);
   });
+}
+
+// Read a single Product, never a recommendation list or a rendered script.
+function structuredProduct(html: string) {
+  for (const tag of html.split(/<script\b/i).slice(1, 81)) {
+    const start = tag.indexOf(">");
+    if (start < 0 || !/application\/ld\+json/i.test(tag.slice(0, start))) continue;
+    try {
+      const root = JSON.parse(tag.slice(start + 1).split(/<\/script>/i, 1)[0]);
+      const nodes = Array.isArray(root) ? root : Array.isArray(root?.["@graph"]) ? root["@graph"] : [root];
+      const results = nodes.filter((n: Record<string, unknown>) => n?.["@type"] === "Product");
+      if (results.length !== 1) continue;
+      const data = results[0];
+      const first = Array.isArray(data.image) ? data.image[0] : data.image;
+      const image = typeof first === "string" ? first : first?.url;
+      return {
+        name: typeof data.name === "string" ? data.name : "",
+        image: typeof image === "string" ? image : "",
+        description: typeof data.description === "string" ? data.description : "",
+      };
+    } catch { /* Malformed or truncated markup. Try the next block. */ }
+  }
 }
 
 export function metadata(html: string, product = false) {
@@ -95,26 +132,51 @@ export function metadata(html: string, product = false) {
       .replace(/&#39;|&apos;/gi, "'")
       .replace(/\s+/g, " ")
       .trim();
+  const listing = product ? structuredProduct(html) : undefined;
+  const image = product && clean(listing?.image || fields.get("og:image") || fields.get("twitter:image") || "");
   return {
+    ...(image && { image }),
     name: clean(
-      (product ? fields.get("og:title") : fields.get("og:site_name")) || html.match(/<title[^>]*>([^<]{1,1000})</i)?.[1] || fields.get("og:title") || "",
+      (product ? listing?.name || fields.get("og:title") : fields.get("og:site_name")) || html.match(/<title[^>]*>([^<]{1,1000})</i)?.[1] || fields.get("og:title") || "",
     ).slice(0, product ? 60 : 40),
-    description: clean(fields.get("description") || fields.get("og:description") || "").slice(0, 320),
+    description: clean(listing?.description || fields.get("description") || fields.get("og:description") || "").slice(0, 320),
   };
 }
 
+async function listingPhoto(link: string, page: URL, signal: AbortSignal) {
+  let url = siteUrl(new URL(link, page).href, true);
+  for (let i = 0; i < 3; i++) {
+    const { redirect, bytes } = await head(url, signal, true);
+    if (redirect) {
+      url = siteUrl(new URL(redirect, url).href, true);
+      continue;
+    }
+    if (!bytes) break;
+    const input = sharp(bytes, { limitInputPixels: 20_000_000 });
+    const { format, width, height } = await input.metadata();
+    if (!["jpeg", "png", "webp"].includes(format ?? "") || Math.min(width || 0, height || 0) < 240) break;
+    const photo = await input.rotate().resize(1600, 1600, { fit: "inside", withoutEnlargement: true })
+      .flatten({ background: "#fff" }).jpeg({ quality: 94 }).toBuffer();
+    if (photo.length <= 3_000_000) return "data:image/jpeg;base64," + photo.toString("base64");
+    break;
+  }
+}
+
 export async function readWebsite(value: string, product = false) {
-  let url = siteUrl(value.trim());
+  let url = siteUrl(value.trim(), product);
   const signal = AbortSignal.timeout(8000);
   for (let i = 0; i < 3; i++) {
-    const { html, redirect } = await head(url, signal);
+    const { html, redirect } = await head(url, signal, false, product);
     if (redirect) {
-      url = siteUrl(new URL(redirect, url).href);
+      url = siteUrl(new URL(redirect, url).href, product);
       continue;
     }
     const data = metadata(html, product);
     if (!data.name && !data.description) throw Error();
-    return { website: url.href, ...data };
+    const { image, ...fields } = data;
+    const photoData = image ? await listingPhoto(image, url, signal).catch(() => undefined) : undefined;
+    url.search = "";
+    return { website: url.href, ...fields, ...(photoData && { photoData }) };
   }
   throw Error();
 }

@@ -48,7 +48,7 @@ export async function stillAssets(doc: Doc, resolve?: BlobReader): Promise<Asset
     return file ? openPicture(file) : null;
   };
   const [media, logo] = await Promise.all([picture(doc.media?.kind === "video" ? doc.media.poster : doc.media?.blob), picture(doc.logo)]);
-  return { media, logo };
+  return { media, logo, product: doc.productOverlay ? media : null };
 }
 
 const canvasOf = (w: number, h: number) => Object.assign(document.createElement("canvas"), { width: w, height: h });
@@ -158,6 +158,11 @@ export async function mixSound(doc: Doc): Promise<AudioBuffer> {
     doc.music ? soundOf(doc.music, ctx) : null,
   ]);
   voices.forEach((v, i) => {
+    if (doc.productOverlay && (!v || v.duration > parts[i].seconds + 0.08 ||
+        !v.getChannelData(0).some(sample => Math.abs(sample) > 0.001))) {
+      decoded.delete(shots[i].voice ?? "");
+      throw Error(`Shot ${i + 1} has missing, silent or overlong speech. Check the voice before exporting.`);
+    }
     if (!v) return;
     const node = new AudioBufferSourceNode(ctx, { buffer: v });
     node.connect(ctx.destination);
@@ -196,12 +201,15 @@ export async function exportVideo(doc: Doc, size: Size, onProgress: (n: number) 
   const videoConfig = { width: w, height: h };
   const audioConfig = { numberOfChannels: 2, sampleRate: RATE };
   // Prefer H.264/AAC. On browsers without AAC, export a correctly identified WebM rather than MP4/Opus.
-  const webm = !!local && !(await getFirstEncodableAudioCodec(["aac"], audioConfig));
-  const codec = typeof VideoEncoder === "undefined" ? null : await getFirstEncodableVideoCodec(webm ? ["vp9", "vp8"] : local ? ["avc"] : ["avc", "hevc", "vp9"], videoConfig);
+  const compatible = !!local || !!doc.productOverlay;
+  const webm = compatible && !(await getFirstEncodableAudioCodec(["aac"], audioConfig));
+  const codec = typeof VideoEncoder === "undefined" ? null : await getFirstEncodableVideoCodec(webm ? ["vp9", "vp8"] : compatible ? ["avc"] : ["avc", "hevc", "vp9"], videoConfig);
   if (!codec) throw new Error("This browser can't save videos. Update it, or use Chrome or Safari on a newer phone or computer.");
   const c = canvasOf(w, h);
   const pen = c.getContext("2d")!;
   const assets = await stillAssets(doc, local?.resolve);
+  if (doc.productOverlay && (!assets.product || doc.media?.kind !== "video" || doc.shots?.length !== 4 || doc.shots.some(s => !s.voice)))
+    throw Error("Missing product photo or narration. Reopen the project before exporting.");
   const target = new BufferTarget();
   const output = new Output({ format: webm ? new WebMOutputFormat() : new Mp4OutputFormat({ fastStart: "in-memory" }), target });
 
@@ -252,8 +260,8 @@ export async function exportVideo(doc: Doc, size: Size, onProgress: (n: number) 
     if (timed) inputs.forEach((i, n) => (i.length = doc.shots![n].seconds));
     const heard = timed ? null : (inputs.find((i) => i.sound)?.sound ?? null);
     const shape = mixed ?? heard;
-    const soundCodec = shape ? await getFirstEncodableAudioCodec(local ? (webm ? ["opus"] : ["aac"]) : ["aac", "opus"], { numberOfChannels: shape.numberOfChannels, sampleRate: shape.sampleRate }) : null;
-    if (local && shape && !soundCodec) throw Error("This browser cannot encode the audio. Try another browser.");
+    const soundCodec = shape ? await getFirstEncodableAudioCodec(compatible ? (webm ? ["opus"] : ["aac"]) : ["aac", "opus"], { numberOfChannels: shape.numberOfChannels, sampleRate: shape.sampleRate }) : null;
+    if (compatible && shape && !soundCodec) throw Error("This browser cannot encode the audio. Try another browser.");
     const audio = soundCodec ? new AudioBufferSource({ codec: soundCodec, bitrate: QUALITY_HIGH }) : null;
     if (audio) output.addAudioTrack(audio);
     await output.start();
@@ -285,6 +293,7 @@ export async function exportVideo(doc: Doc, size: Size, onProgress: (n: number) 
         next = t + length;
         onProgress((at / total) * 0.9);
       }
+      if (!held && doc.productOverlay) throw Error("Presenter shot has no decodable frames.");
       // A clip shorter than its shot holds its last frame for the rest.
       if (timed && held) {
         const media = { source: held, w: held.width, h: held.height };
@@ -297,7 +306,7 @@ export async function exportVideo(doc: Doc, size: Size, onProgress: (n: number) 
       offset += own;
     }
     if (ending) {
-      const from = Math.max(at + 1 / FPS, length);
+      const from = timed ? length : Math.max(at + 1 / FPS, length);
       const still = { ...assets, media: last ? { source: last, w: last.width, h: last.height } : assets.media };
       for (let i = 0; i < END_SECONDS * FPS; i++) {
         const t = i / FPS;

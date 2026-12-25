@@ -186,6 +186,10 @@ export function Editor({ item }: { item: Item }) {
         frame = requestAnimationFrame(tick);
       }, () => {
         if (dead) return;
+        if (doc.productOverlay) {
+          say("Check the narration. A voice track is missing, silent or too long.");
+          return setPlaying(false);
+        }
         say("The sound for this video couldn't be loaded. It plays without it.");
         began = performance.now() / 1000;
         frame = requestAnimationFrame(tick);
@@ -555,7 +559,7 @@ export function Editor({ item }: { item: Item }) {
             </div>
             </> : <>
               {shots && <p className="hint">{shots.some((s) => s.line) ? "Captions follow the voice, a few words at a time. If you change one, it shows as you typed it, all at once." : "Captions on each shot."} The words below them go on the end card.</p>}
-              {doc.ai && <p className="hint">This video has an AI presenter, so it always shows the “AI-generated” label.</p>}
+              {doc.ai && <p className="hint">This ad uses an AI presenter. Check disclosure settings when publishing.</p>}
               {shots?.map((sh, i) => (
                 <div className="field" key={`shot-${i}`}>
                   <label><span>Shot {i + 1} caption <small>{sh.seconds} s</small></span>

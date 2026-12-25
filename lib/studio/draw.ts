@@ -3,7 +3,7 @@
 import { captionBox, coverOf, fontCss, plan, type Box, type Doc, type Pen, type Plan, type Shape, type Size } from "./doc";
 
 export type Picture = { source: CanvasImageSource; w: number; h: number };
-export type Assets = { media: Picture | null; logo: Picture | null };
+export type Assets = { product?: Picture | null; media: Picture | null; logo: Picture | null };
 export const MOTION_SECONDS = 6;
 // How long a video's end card shows, and how long the clip takes to fade into it.
 export const END_SECONDS = 3;
@@ -48,6 +48,10 @@ export function draw(pen: Pen, width: number, doc: Doc, size: Size, assets: Asse
   pen.setTransform(unit, 0, 0, unit, 0, 0);
   // A shot shows the whole clip: the design's own shades wait for the end card with its words.
   if (layer !== "words") base(pen, opts.caption === undefined ? p : { ...p, fades: [] }, doc, size, media, time, opts.zoom);
+  if (layer !== "words" && opts.caption !== undefined && doc.productOverlay && assets.product && media !== assets.product) {
+    const side = size === "9:16" ? 38 : 25;
+    productPhoto(pen, assets.product, { x: 5, y: (size === "9:16" ? 122 : p.h * 0.48) - side, w: side, h: side });
+  }
   if (layer !== "base" && opts.caption !== undefined) {
     const box = captionBox(pen, doc, size, opts.caption);
     if (box) {
@@ -85,7 +89,7 @@ export function draw(pen: Pen, width: number, doc: Doc, size: Size, assets: Asse
     }
     p.boxes.forEach((b, i) => b.id !== hide && enter(i + (p.logo ? 1 : 0), () => words(pen, b)));
   }
-  if (layer !== "base" && doc.ai) aiLabel(pen, size);
+
   pen.setTransform(1, 0, 0, 1, 0, 0);
   return p;
 }
@@ -100,7 +104,9 @@ function base(pen: Pen, p: Plan, doc: Doc, size: Size, media: Picture | null, ti
     pen.save();
     shape(pen, p.photo);
     pen.clip();
-    if (media) {
+    if (media && doc.productOverlay && doc.layout === "end") {
+      productPhoto(pen, media, p.photo);
+    } else if (media) {
       const push = time !== undefined && zoom ? 1.14 - 0.14 * Math.min(1, time / MOTION_SECONDS) : 1;
       const c = coverOf(p.photo, media.w / media.h, doc.crop[size], doc.focus, p.aim);
       const cx = p.photo.x + p.photo.w / 2;
@@ -124,25 +130,14 @@ function base(pen: Pen, p: Plan, doc: Doc, size: Size, media: Picture | null, ti
   fill(pen, p.over);
 }
 
-// On every frame of a video with an AI presenter, clear of the platform's own buttons at the top.
-export const AI_LABEL = "AI-generated";
-function aiLabel(pen: Pen, size: Size) {
-  const px = 2.6;
+function productPhoto(pen: Pen, photo: Picture, box: { x: number; y: number; w: number; h: number }) {
+  const scale = Math.min((box.w - 3) / photo.w, (box.h - 3) / photo.h);
+  const w = scale * photo.w, h = scale * photo.h;
   pen.save();
-  pen.globalAlpha = 1;
-  pen.font = fontCss("sans", 600, px);
-  const w = pen.measureText(AI_LABEL).width + 3.2;
-  const h = px * 1.9;
-  const x = 100 - 4 - w;
-  const y = size === "9:16" ? 15 : 4;
-  pen.fillStyle = "rgba(0,0,0,0.55)";
-  pen.beginPath();
-  pen.roundRect(x, y, w, h, h / 2);
+  shape(pen, { ...box, r: 2 });
+  pen.fillStyle = "#fff";
   pen.fill();
-  pen.fillStyle = "#ffffff";
-  pen.textAlign = "center";
-  pen.textBaseline = "middle";
-  pen.fillText(AI_LABEL, x + w / 2, y + h / 2 + px * 0.05);
+  pen.drawImage(photo.source, box.x + (box.w - w) / 2, box.y + (box.h - h) / 2, w, h);
   pen.restore();
 }
 

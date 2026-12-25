@@ -26,12 +26,13 @@ export function Download({ item, onClose }: { item: Item; onClose: () => void })
       set({ error: err instanceof Error ? err.message : "That didn't work. Please try again." });
     }
   }
-  const name = (size: Size) => `${item.name.replace(/[^\p{L}\p{M}\p{N}]+/gu, "-").replace(/^-|-$/g, "").toLowerCase() || "ad"}-${size.replace(":", "x")}.${item.kind === "video" ? "mp4" : "png"}`;
+  const name = (size: Size, blob: Blob) => `${item.name.replace(/[^\p{L}\p{M}\p{N}]+/gu, "-").replace(/^-|-$/g, "").toLowerCase() || "ad"}-${size.replace(":", "x")}.${item.kind === "video" ? (blob.type.includes("webm") ? "webm" : "mp4") : "png"}`;
 
   return (
     <dialog ref={dialog} className="sheet" aria-labelledby="dl" onClose={onClose} onClick={(e) => e.target === dialog.current && dialog.current.close()}>
       <div>
         <h2 id="dl">Download</h2>
+        {item.doc.ai && <p>This ad uses an AI presenter. Review platform disclosure settings before posting.</p>}
         <ul>
           {sizes.map((s) => {
             const f = files[s.id];
@@ -43,7 +44,7 @@ export function Download({ item, onClose }: { item: Item; onClose: () => void })
                   <span role={f && "error" in f ? "alert" : undefined}>{f && "error" in f ? f.error : s.use}</span>
                 </div>
                 {f && "blob" in f ? (
-                  <button type="button" className="btn main" onClick={() => saveFile(f.blob, name(s.id))}>Save</button>
+                  <button type="button" className="btn main" onClick={() => saveFile(f.blob, name(s.id, f.blob))}>Save</button>
                 ) : f && "at" in f ? (
                   <span className="pct" role="status">{item.kind === "video" ? `${Math.round(f.at * 100)}%` : "Making…"}</span>
                 ) : (

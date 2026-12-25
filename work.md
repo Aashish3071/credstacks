@@ -75,3 +75,12 @@ The older redesign was superseded by the current website and conversational Stud
 ### Legacy PR #11 reconciliation
 
 Restore the standalone how-it-works route and four industry advertising pages, using current sample assets and website styling. Add sitemap entries, canonical metadata, organization structured data, and links from existing pages; keep the existing 3D hero, compact pricing design, creative guides, Studio and provider routing. Avoid replacing current pages with older repetitive marketing sections. Preview build and production QA pending.
+
+## 30-second URL-to-UGC implementation — 25 December 2026
+
+- In conversational Studio, send a public HTTPS product listing in UGC mode. The importer reads Product JSON-LD and social metadata, validates redirects and downloads a bounded raster image. Blocked pages and missing images need manual input. The listing description stays available for review during manual import. Only the name, user-provided detail and photo go into product planning.
+- Sending the URL uses the configured planning API. Review three concepts, verify that the image is the right variant and approve four clip credits before starting video generation. The separate free-test page still uses local media.
+- Each concept has four narrated shots. Speech timing sets the cuts within 27 seconds, with three seconds for the end card. A shared presenter portrait animates against each spoken line. The original photo is composited separately, so the presenter does not physically handle the product. This preserves existing lettering but cannot repair a blurry or incorrect source.
+- Studio retains presenter disclosure in the project and export UI. The renderer no longer adds a visible AI badge. Check publishing disclosures and any marks in supplied footage before posting.
+- Voice preparation failures stop the job and release blocked clip reservations. Reopening a completed project assembles the download in the browser. Keep the tab open during encoding. The final file is local, while shots and narration stay in the account.
+- Zero-spend QA used fixture planning, a local PostgreSQL-compatible database with simulated providers, and Chromium playback with test patterns, a sample product label and tones. Tested a failed voice job, four-credit refund, resume and completion. The WebM measured 30.02 seconds at 1080 × 1920 with stereo Opus. Live presenter quality, real speech, product-page coverage and paid provider costs remain unverified.

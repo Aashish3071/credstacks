@@ -7,10 +7,10 @@ import { BlobImg } from "./BrandPage";
 import { blank, usePhotos } from "./Create";
 import { useStudio } from "./Studio";
 import { concepts } from "@/lib/studio/api";
-import { shrink } from "@/lib/studio/media";
+import { exportVideo, shrink } from "@/lib/studio/media";
 import { direction, estimate, type Project } from "@/lib/studio/project";
 import { goals, langs, type Pack } from "@/lib/studio/recipes";
-import { newId, saveBlob } from "@/lib/studio/store";
+import { newId, saveBlob, type Item } from "@/lib/studio/store";
 
 async function projects(project?: Project) {
   const res = await fetch(
@@ -25,6 +25,38 @@ async function projects(project?: Project) {
 const reason = (e: unknown) => (e instanceof Error ? e.message : "Please try again.");
 const credits = (n: number) => (n >= 100000 ? "Unlimited" : String(Math.max(0, n)));
 const cost = (n: number) => n + " clip credit" + (n === 1 ? "" : "s");
+
+function FinishedAd({ item }: { item: Item }) {
+  const [url, ready] = useState("");
+  const [extension, format] = useState("");
+  const [status, message] = useState("Preparing the ad…");
+  const [error, fail] = useState("");
+  const [attempt, retry] = useState(0);
+  const doc = JSON.stringify(item.doc);
+  useEffect(() => {
+    let stopped = false;
+    let file = "";
+    const timer = setTimeout(() => {
+      exportVideo(JSON.parse(doc), "9:16", progress => {
+        if (stopped) throw Error("Preview closed");
+        message("Assembling ad · " + Math.round(progress * 100) + "%");
+      }).then(blob => {
+        if (stopped) return;
+        format(blob.type.includes("webm") ? "webm" : "mp4");
+        file = URL.createObjectURL(blob);
+        ready(file);
+      }).catch(e => { if (!stopped) fail(reason(e)); });
+    }, 100);
+    return () => { stopped = true; clearTimeout(timer); if (file) URL.revokeObjectURL(file); };
+  }, [doc, attempt]);
+  return <section style={{ display: "grid", justifyItems: "center", gap: 10 }}>
+    {error ? <><p role="alert">{error}</p><button onClick={() => { fail(""); retry(n => n + 1); }}>Retry assembly · 0 credits</button></>
+      : url ? <><video controls playsInline src={url} style={{ maxHeight: "48vh", maxWidth: "100%", borderRadius: 12 }} />
+        <a className="chatAction" href={url} download={item.name + "." + extension}>Download {extension.toUpperCase()}</a></>
+      : <p role="status">{status} · Keep this tab open</p>}
+    <small>AI presenter · Review the product and publishing disclosures.</small>
+  </section>;
+}
 
 export function Conversation({ account, manual }: { account: boolean; manual: () => void }) {
   const { left, brand, items, setBrand, draft, addPack, retry } = useStudio();
@@ -130,7 +162,9 @@ export function Conversation({ account, manual }: { account: boolean; manual: ()
       busy("");
     }
   }
-  async function read(url: string) {
+  async function read(url: string, brief?: string) {
+    update({ photo: "", subject: "", detail: "" });
+    sourceText("");
     busy("Reading product page");
     report("");
     try {
@@ -141,11 +175,20 @@ export function Conversation({ account, manual }: { account: boolean; manual: ()
       });
       if (!r.ok) throw Error("Couldn’t read the product page. Enter the details and upload a photo.");
       const data = await r.json();
-      update({ subject: data.name, detail: "" });
+      const photo = typeof data.photoData === "string" && data.photoData.startsWith("data:image/jpeg;base64,")
+        ? await saveBlob(await (await fetch(data.photoData)).blob()) : "";
+      const listing = { ...pack, photo, subject: data.name, detail: "" };
+      set(listing);
+      if (photo) setBrand({ ...brand, photos: [photo, ...brand.photos] });
       sourceText(data.description);
       expand(true);
       pick(false);
       type((t) => t.replace(url, "").trim());
+      if (!photo) {
+        pick(true);
+        return report("No usable listing image. Upload a clear, front-facing photo with a readable label.");
+      }
+      if (brief !== undefined && listing.adType === "ugc") await plan(listing, brief);
     } catch (e) {
       report(reason(e));
       expand(true);
@@ -153,19 +196,20 @@ export function Conversation({ account, manual }: { account: boolean; manual: ()
       busy("");
     }
   }
-  async function plan() {
+  async function plan(listing?: Pack, brief?: string) {
     if (disabled) return;
-    const message = text.trim();
+    const active = listing ?? pack;
+    const message = brief ?? text.trim();
     const address = message.match(/https?:\/\/[^\s]+/i)?.[0];
-    if (address) {
+    if (address && !listing) {
       link(address);
-      return read(address);
+      return read(address, message.replace(address, "").trim());
     }
-    if (!pack.photo) {
+    if (!active.photo) {
       pick(true);
       return report("Choose a product or add its photo first.");
     }
-    if (!pack.subject.trim()) {
+    if (!active.subject.trim()) {
       expand(true);
       return report("Give the product a name so the captions use the right words.");
     }
@@ -173,8 +217,8 @@ export function Conversation({ account, manual }: { account: boolean; manual: ()
       return report("AI planning needs a connected Studio account. You can still use the design editor.");
     if (left.confirm) return report("Confirm your email to start planning.");
     const messages = [
-      ...(current?.messages ?? []),
-      message || "Show three different advertising concepts for " + pack.subject + ".",
+      ...(listing ? [] : current?.messages ?? []),
+      message || "Show three different advertising concepts for " + active.subject + ".",
     ];
     if (messages.length > 12) return report("Start a new chat to explore more ideas.");
     report("");
@@ -182,9 +226,9 @@ export function Conversation({ account, manual }: { account: boolean; manual: ()
     expand(false);
     pick(false);
     try {
-      const ideas = await concepts(pack, direction(messages, selected));
+      const ideas = await concepts(active, direction(messages, listing ? undefined : selected));
       if (ideas.length !== 3) throw Error("Please try a different brief.");
-      const next = { id: newId(), pack, messages, concepts: ideas, selected: 0, updated: Date.now() };
+      const next = { id: newId(), pack: active, messages, concepts: ideas, selected: 0, updated: Date.now() };
       type("");
       sourceText("");
       link("");
@@ -353,7 +397,7 @@ export function Conversation({ account, manual }: { account: boolean; manual: ()
                         {shot.action}
                         <small>{shot.line || shot.words}</small>
                       </span>
-                      <small>{item?.doc.shots?.[i]?.seconds ?? shot.seconds}s</small>
+                      <small>{Number((item?.doc.shots?.[i]?.seconds ?? shot.seconds).toFixed(1))}s</small>
                     </div>
                   ))}
                 </details>
@@ -368,7 +412,7 @@ export function Conversation({ account, manual }: { account: boolean; manual: ()
                             ? "You need " + cost(quote.missing) + " more. Your storyboard can wait."
                             : changed
                               ? "Send your changes to update the storyboard."
-                              : "One credit per shot. Voice timing can change the length."}
+                              : current.pack.adType === "ugc" ? "30 seconds · AI presenter with original product photo. Check the label before starting." : "One credit per shot. Voice timing can change the length."}
                       </small>
                     </div>
                     <button
@@ -386,7 +430,7 @@ export function Conversation({ account, manual }: { account: boolean; manual: ()
                         {!item
                           ? "Ad removed"
                           : item.status === "ready"
-                            ? "Your video is ready"
+                            ? item.doc.productOverlay ? "All four shots ready" : "Your video is ready"
                             : item.status === "working"
                               ? "Making your video"
                               : "Render interrupted"}
@@ -418,6 +462,7 @@ export function Conversation({ account, manual }: { account: boolean; manual: ()
                     )}
                   </div>
                 )}
+                {item?.status === "ready" && item.doc.productOverlay && <FinishedAd key={item.id} item={item} />}
                 {pending && !disabled && <button onClick={() => save(current)}>Retry saving project</button>}
               </>
             )}
@@ -593,8 +638,8 @@ export function Conversation({ account, manual }: { account: boolean; manual: ()
               </div>
             </form>
             <footer>
-              <span>Planning uses 0 clip credits · AI API</span>
-              <span>9:16 · {pack.adType === "ugc" ? "UGC ad" : "Video ad"}</span>
+              <span>Send to plan · 0 clip credits · Uses paid AI API</span>
+              <span>9:16 · {pack.adType === "ugc" ? "30s UGC ad" : "Video ad"}</span>
             </footer>
           </div>
         </div>
