@@ -38,8 +38,13 @@ function FinishedAd({ item }: { item: Item }) {
   const player = useRef<HTMLVideoElement>(null);
   const [size, resize] = useState<Size>("9:16");
   const [captions, caption] = useState(true);
+  const [cta, setCta] = useState("");
+  const [headline, setHeadline] = useState("");
   const [original, useOriginal] = useState(false);
-  const doc = JSON.stringify({ ...item.doc, shots: item.doc.shots?.map(s => ({
+  const doc = JSON.stringify({ ...item.doc,
+    texts: item.doc.texts.map(t => t.role === "cta" && cta ? { ...t, text: cta } :
+      t.role === "headline" && headline ? { ...t, text: headline } : t),
+    shots: item.doc.shots?.map(s => ({
     ...s, ...(original && s.view === "in-hand" && { originalFallback: true }),
     ...(!captions && { words: "", cues: [] }),
   })) });
@@ -71,6 +76,17 @@ function FinishedAd({ item }: { item: Item }) {
       {item.doc.shots?.some(s => s.view === "in-hand" && !s.originalFallback) &&
         <label><input type="checkbox" checked={original} onChange={e => useOriginal(e.target.checked)} /> Replace in-hand shot with original photo</label>}
     </div>
+    <details className="endVariants">
+      <summary>End card variations · 0 credits</summary>
+      <label>Headline<select value={headline} onChange={e => setHeadline(e.target.value)}>
+        <option value="">Original headline</option>
+        {item.doc.shots?.map((s, i) => s.line && s.line.length <= 70 && <option key={i} value={s.line}>{s.line}</option>)}
+      </select></label>
+      <label>Call to action<select value={cta} onChange={e => setCta(e.target.value)}>
+        <option value="">Original button</option>
+        {["Learn more", "Shop now", "View product", "अभी देखें", "Abhi dekhein"].map(t => <option key={t}>{t}</option>)}
+      </select></label>
+    </details>
     {error ? <><p role="alert">{error}</p><button onClick={() => { fail(""); retry(n => n + 1); }}>Retry assembly · 0 credits</button></>
       : url ? <><video ref={player} controls playsInline src={url} style={{ maxHeight: "48vh", maxWidth: "100%", borderRadius: 12 }} />
         <div aria-label="Review shots" role="group" style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
@@ -78,7 +94,7 @@ function FinishedAd({ item }: { item: Item }) {
             if (!player.current) return;
             player.current.currentTime = item.doc.shots!.slice(0, i).reduce((sum, part) => sum + part.seconds, 0);
             void player.current.play().catch(() => {});
-          }}>{i + 1} · {s.originalFallback || (original && s.view === "in-hand") ? "Original photo" : s.view ? viewLabels[s.view] : "Shot"}</button>)}
+          }}>{i + 1} · {s.originalFallback || (original && s.view === "in-hand") ? "Original photo" : s.moving ? "Product demo" : s.view ? viewLabels[s.view] : "Shot"}</button>)}
         </div>
         <a className="chatAction" href={url} download={item.name + "-" + size.replace(":", "x") + (captions ? "-captioned" : "-clean") + "." + extension}>Download {extension.toUpperCase()}</a></>
       : <p role="status">{status} · Keep this tab open</p>}
@@ -99,7 +115,20 @@ export function Conversation({ account, manual }: { account: boolean; manual: ()
   const [url, link] = useState("");
   const [source, sourceText] = useState("");
   const [filter, search] = useState("");
+  const [animate, setAnimate] = useState(false);
+  const [reuse, setReuse] = useState("");
+  const creators = items.filter(i => i.status === "ready" && i.doc.presenterPhoto);
   const [menu, toggle] = useState(false);
+  const drawer = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const panel = drawer.current!;
+    if (!menu) { panel.close(); return; }
+    panel.showModal();
+    const desktop = matchMedia("(min-width:861px)");
+    const close = () => toggle(false);
+    desktop.addEventListener("change", close);
+    return () => { desktop.removeEventListener("change", close); };
+  }, [menu]);
   const [pending, unsaved] = useState(false);
   const [pack, set] = useState<Pack>(() => ({
     subject: draft.current?.subject ?? "",
@@ -134,6 +163,8 @@ export function Conversation({ account, manual }: { account: boolean; manual: ()
   function start(p?: Project) {
     if (work) return;
     show(p);
+    setAnimate(false);
+    setReuse("");
     set(p?.pack ?? { subject: "", detail: "", photo: "", goal: "intro", lang: "en", clip: false, adType: "ugc" });
     type("");
     report("");
@@ -294,7 +325,9 @@ export function Conversation({ account, manual }: { account: boolean; manual: ()
     report("");
     busy("Submitting the selected storyboard");
     try {
-      const [made] = await addPack({ ...current.pack, story: selected }, current.id);
+      const story = selected.shots.some(s => s.view === "in-hand")
+        ? { ...selected, animate: !!left.motion && animate, reuse: reuse || undefined } : selected;
+      const [made] = await addPack({ ...current.pack, story }, current.id);
       if (!made) throw Error("This render was removed. Start a new project.");
       await sync({ ...current, item: made.id, updated: Date.now() });
     } catch (e) {
@@ -307,12 +340,15 @@ export function Conversation({ account, manual }: { account: boolean; manual: ()
     draft.current = { ...blank, ...pack, photo: pack.photo || undefined, format: "image" };
     manual();
   }
+  useEffect(() => {
+    if (current && matchMedia("(max-width:860px)").matches)
+      top.current?.scrollIntoView({ block: "start", behavior: "instant" });
+  }, [current?.id]);
   const recent = history.filter((p) =>
     (p.pack.subject + " " + p.messages.join(" ")).toLowerCase().includes(filter.toLowerCase()),
   );
-  return (
-    <div className="chatShell">
-      <aside className="chatSide" data-visible={menu}>
+  const projectList = (
+    <>
         <header>
           <h1>Studio</h1>
           <button onClick={() => toggle(false)} aria-label="Close projects">
@@ -353,10 +389,18 @@ export function Conversation({ account, manual }: { account: boolean; manual: ()
             </span>
           </button>
         ))}
-      </aside>
+    </>
+  );
+  return (
+    <div className="chatShell">
+      <aside className="chatSide" aria-label="Projects">{projectList}</aside>
+      <dialog ref={drawer} className="chatSide projectsDialog" aria-label="Projects" onClose={() => toggle(false)}
+        onClick={e => { if (e.target === e.currentTarget && e.clientX > e.currentTarget.getBoundingClientRect().right) toggle(false); }}>
+        {menu && projectList}
+      </dialog>
       <div className="chatMain">
         <header className="chatTop">
-          <button onClick={() => toggle(true)}>☰ Projects</button>
+          <button aria-haspopup="dialog" aria-expanded={menu} onClick={() => toggle(true)}><span aria-hidden="true">☰ </span>Projects</button>
           <b>{current?.pack.subject ?? "New chat"}</b>
           <a href="#plan">{left?.on ? credits(balance) + " clip credits" : "My plan"}</a>
         </header>
@@ -364,9 +408,8 @@ export function Conversation({ account, manual }: { account: boolean; manual: ()
           <div className="chatThread" data-empty={!current}>
             {!current && (
               <div className="chatIntro">
-                <Mark />
                 <h2>What are we advertising?</h2>
-                <p>Create a product video or a creator-led UGC ad. Choose from three ad concepts before spending clip credits.</p>
+                <p>Start with a product link or photo. Pick from three ideas before spending clip credits.</p>
               </div>
             )}
             {current && selected && quote && (
@@ -429,26 +472,51 @@ export function Conversation({ account, manual }: { account: boolean; manual: ()
                   {selected.shots.map((shot, i) => (
                     <div key={i}>
                       <b>{failed.includes(i) ? "!" : item?.doc.shots?.[i]?.blob ? "✓" : i + 1}</b>
-                      <span>
-                        {shot.view ? viewLabels[shot.view] : shot.action}
+                      <div className="shotInfo">
+                        {item?.doc.shots?.[i]?.moving ? "Product demo" : shot.view ? viewLabels[shot.view] : shot.action}
                         <small>{shot.line || shot.words}</small>
                         {item?.doc.shots?.[i]?.originalFallback &&
                           <small>Label or grip unverified. Original photo used.</small>}
-                        {!rendered && shot.view && <button className="link" disabled={disabled} onClick={() => {
-                          const value = window.prompt("Edit narration for shot " + (i + 1), shot.line);
-                          if (value === null) return;
-                          const line = spoken(value, current.pack);
-                          if (!line) return report("Use up to 24 words and verified product facts. Avoid testimonials.");
-                          const shots = selected.shots.map((s, n) => n === i ? { ...s, line } : s);
-                          void save({ ...current, concepts: current.concepts.map((c, j) => j === current.selected ? { ...c, shots } : c) });
-                        }}>Edit narration</button>}
+                        {!rendered && shot.view && <details className="editLine">
+                          <summary>Edit narration</summary>
+                          <form onSubmit={e => {
+                            e.preventDefault();
+                            const line = spoken(new FormData(e.currentTarget).get("line"), current.pack);
+                            const field = e.currentTarget.querySelector("textarea")!;
+                            if (!line) {
+                              field.setCustomValidity("Use up to 24 words and verified product facts. Avoid testimonials.");
+                              field.reportValidity();
+                              return;
+                            }
+                            const shots = selected.shots.map((s, n) => n === i ? { ...s, line } : s);
+                            e.currentTarget.closest("details")!.open = false;
+                            void save({ ...current, concepts: current.concepts.map((c, j) => j === current.selected ? { ...c, shots } : c) });
+                          }}>
+                            <textarea aria-label={"Narration for shot " + (i + 1)} name="line" required maxLength={160}
+                              rows={4} defaultValue={shot.line} onInput={e => e.currentTarget.setCustomValidity("")} />
+                            <button className="link" disabled={disabled}>Save line</button>
+                          </form>
+                        </details>}
                         {item?.status === "ready" && item.doc.productOverlay && shot.view !== "product" &&
                           <button className="link" disabled={disabled || balance < 1} onClick={() => replace(i)}>Replace visual · 1 credit</button>}
-                      </span>
+                      </div>
                       <small>{Number((item?.doc.shots?.[i]?.seconds ?? shot.seconds).toFixed(1))}s</small>
                     </div>
                   ))}
                 </details>
+                {!rendered && selected.shots.some(s => s.view === "in-hand") && (creators.length > 0 || left?.motion) &&
+                  <div className="presenterOptions">
+                    {creators.length > 0 && <label>Presenter and voice
+                      <select disabled={disabled} value={reuse} onChange={e => setReuse(e.target.value)}>
+                        <option value="">New presenter</option>
+                        {creators.map(i => <option key={i.id} value={i.id}>Reuse from {i.name} · {new Date(i.created).toLocaleDateString()}</option>)}
+                      </select>
+                    </label>}
+                    {left?.motion && <label><input type="checkbox" disabled={disabled} checked={animate} onChange={e => setAnimate(e.target.checked)} />
+                      Animate product handling (beta)
+                      <small>Uses additional paid provider calls for motion and video review. Studio credits stay the same. Failed product checks use the original photo.</small>
+                    </label>}
+                  </div>}
                 {!rendered ? (
                   <div className="chatQuote">
                     <div>
@@ -529,7 +597,7 @@ export function Conversation({ account, manual }: { account: boolean; manual: ()
               }}
             >
               {picker && (
-                <div className="chatPicker">
+                <div className="chatPicker" role="group" aria-label="Choose product photo">
                   <label>
                     ＋ Upload photo
                     <input
@@ -570,38 +638,24 @@ export function Conversation({ account, manual }: { account: boolean; manual: ()
                     ))}
                 </div>
               )}
-              {(open || !current) && (
+              {(open || (!current && !!pack.photo)) && (
                 <div className="chatFields">
-                  <input
-                    maxLength={60}
-                    aria-label="Product name"
-                    disabled={disabled}
-                    placeholder="Product name"
-                    value={pack.subject}
-                    onChange={(e) => update({ subject: e.target.value })}
-                  />
-                  <input
-                    maxLength={40}
-                    aria-label="Verified detail"
-                    disabled={disabled}
-                    placeholder="Offer or verified detail (optional)"
-                    value={pack.detail}
-                    onChange={(e) => update({ detail: e.target.value })}
-                  />
+                  <label>Product name
+                    <input maxLength={60} disabled={disabled} placeholder="e.g. Body cream" value={pack.subject}
+                      onChange={e => update({ subject: e.target.value })} />
+                  </label>
+                  <label>Offer or detail (optional)
+                    <input maxLength={40} disabled={disabled} placeholder="Use a verified fact" value={pack.detail}
+                      onChange={e => update({ detail: e.target.value })} />
+                  </label>
                 </div>
               )}
               {open && (
                 <div className="chatFields">
-                  <input
-                    type="url"
-                    aria-label="Product URL"
-                    placeholder="https://…"
-                    value={url}
-                    onChange={(e) => link(e.target.value)}
-                  />
-                  <button type="button" disabled={!url || disabled} onClick={() => read(url)}>
-                    Read page
-                  </button>
+                  <label>Import from a product URL
+                    <input type="url" placeholder="https://…" disabled={disabled} value={url} onChange={e => link(e.target.value)} />
+                  </label>
+                  <button type="button" disabled={!url || disabled} onClick={() => read(url)}>Read page</button>
                 </div>
               )}
               {source && (
@@ -610,19 +664,20 @@ export function Conversation({ account, manual }: { account: boolean; manual: ()
                   {source}
                 </details>
               )}
+              <label className="briefLabel" htmlFor="adBrief">{current ? "Revise the ad" : "Product link or creative brief"}</label>
               <textarea
-                aria-label="Creative brief"
+                id="adBrief"
                 placeholder={
                   current
                     ? "Ask for a different hook, setting or camera move…"
-                    : "Describe your ad or paste a product link…"
+                    : "Paste a link or describe your ad…"
                 }
                 value={text}
                 maxLength={800}
                 disabled={disabled}
-                rows={current ? 2 : 3}
+                rows={2}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                  if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.nativeEvent.isComposing) {
                     e.preventDefault();
                     void plan();
                   }
@@ -633,12 +688,12 @@ export function Conversation({ account, manual }: { account: boolean; manual: ()
                 <button
                   type="button"
                   disabled={disabled}
-                  aria-label="Add product photo"
+                  aria-label={pack.photo ? "Change photo" : "Add photo"}
                   aria-expanded={picker}
                   title="Upload or choose a product"
                   onClick={() => pick(!picker)}
                 >
-                  {pack.photo ? <BlobImg id={pack.photo} alt="" /> : "＋"}
+                  {pack.photo ? <BlobImg id={pack.photo} alt="" /> : <span aria-hidden="true">＋</span>} {pack.photo ? "Change photo" : "Add photo"}
                 </button>
                 <button
                   type="button"
@@ -646,12 +701,12 @@ export function Conversation({ account, manual }: { account: boolean; manual: ()
                   aria-expanded={open}
                   onClick={() => expand(!open)}
                 >
-                  {open ? "Close" : "Product"}
+                  {open ? "Hide details" : "Product details"}
                 </button>
-                <select disabled={disabled} aria-label="Ad type" value={pack.adType ?? ""} onChange={e => update({ adType: e.target.value === "ugc" ? "ugc" : e.target.value === "video" ? "video" : undefined })}>
+                <label>Ad type<select disabled={disabled} aria-label="Ad type" value={pack.adType ?? ""} onChange={e => update({ adType: e.target.value === "ugc" ? "ugc" : e.target.value === "video" ? "video" : undefined })}>
                   <option value="">Auto</option><option value="ugc">UGC ad</option><option value="video">Product video</option>
-                </select>
-                <select
+                </select></label>
+                <label>Goal<select
                   disabled={disabled}
                   aria-label="Goal"
                   value={pack.goal}
@@ -662,8 +717,8 @@ export function Conversation({ account, manual }: { account: boolean; manual: ()
                       {g.label}
                     </option>
                   ))}
-                </select>
-                <select
+                </select></label>
+                <label>Language<select
                   disabled={disabled}
                   aria-label="Language"
                   value={pack.lang}
@@ -674,19 +729,19 @@ export function Conversation({ account, manual }: { account: boolean; manual: ()
                       {l.label}
                     </option>
                   ))}
-                </select>
+                </select></label>
                 <button
                   className="chatAction"
                   title="Plan three storyboards"
                   aria-label="Plan three storyboards"
                   disabled={disabled || !!(current && !text.trim() && !changed)}
                 >
-                  ↑
+                  Plan three storyboards <span aria-hidden="true">→</span>
                 </button>
               </div>
             </form>
             <footer>
-              <span>Send to plan · 0 clip credits · Uses paid AI API</span>
+              <span>Planning uses a paid AI API · 0 clip credits</span>
               <span>9:16 · {pack.adType === "ugc" ? "30s UGC ad" : "Video ad"}</span>
             </footer>
           </div>

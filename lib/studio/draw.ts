@@ -57,7 +57,7 @@ export function draw(pen: Pen, width: number, doc: Doc, size: Size, assets: Asse
     pen.fillRect(0, 0, 100, p.h + 1);
     productPhoto(pen, insert, { x: (100 - w) / 2, y: 3 + (1 - progress) * 2, w, h });
   } else if (layer !== "words") base(pen, opts.caption === undefined ? p : { ...p, fades: [] }, doc, size, media, time, opts.zoom);
-  if (!insert && layer !== "words" && opts.caption !== undefined && doc.productOverlay && assets.product && media !== assets.product) {
+  if (!insert && !doc.shots?.[opts.index ?? 0]?.moving && layer !== "words" && opts.caption !== undefined && doc.productOverlay && assets.product && media !== assets.product) {
     const side = size === "9:16" ? 38 : 25;
     productPhoto(pen, assets.product, { x: 5, y: (size === "9:16" ? 122 : p.h * 0.48) - side, w: side, h: side });
   }

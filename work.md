@@ -99,3 +99,15 @@ Merged to main in `a426e4987dc098dc93cc6278d8df0def5a6e775d`. The [Vercel deploy
 - **Cost audit** — Server logs record studio-usage events with model calls and request IDs when available. Pipe the raw JSON lines into `node scripts/render-cost.mjs ITEM_ID`. A separate offline FAL_BILLING_KEY enables read-only billing-event reconciliation. Set BILLING_START for older jobs. Include linked planning logs and retries. Missing logs, provider IDs, unavailable billing events or unlinked revisions mean knownUSD is only a subtotal. Keep billing credentials out of the browser. Routing uses capability rules, without a live price auction.
 - **Offline QA** — Twelve regression tests, a local database simulation covering refund, retry, label rejection, successful replacement, stale requests and account isolation, and three Chromium exports using fixtures. Each WebM measured 30.02 seconds. Provider spend was $0. Live paid API behavior, lip sync, actual packaging fidelity and provider invoices remain unverified.
 - **Merge discipline** — The work-log check looks for additions in this file. After each merge record its SHA, deployment status and outstanding checks here as specified in AGENTS.md.
+
+### [PR #23](https://github.com/Aashish3071/credstacks/pull/23) · 25 December 2026
+
+Merged as `80b834b5bc4ddcf5247df4106051b4f68cd08fe5`. [Vercel production](https://vercel.com/aarav-sharmas-projects-e6441fbe/credstacks/5VQqdyfL2NnwyWwEB3cJzBSBLVcU) succeeded. The held-product cutaway, narration checks, export variants and 12-test offline verification are described above. Live provider quality and cost remain open.
+
+## Mobile Studio and UGC follow-up · 25 December 2026
+
+- Studio has a single five-item mobile navigation row, labelled inputs, a full-width planning action, an accessible project dialog and inline narration edits.
+- P0 adds opt-in product motion after still review. Unverified movement, identity or label samples fall back to the original photo. Set STUDIO_MOTION_DISABLED to disable. Extra calls can increase provider cost.
+- P1 adds previous creator selection, distinct hook directions and speech checks for motion projects.
+- P2 adds local end-card variants, configurable rolling per-account clip limits (STUDIO_DAILY_CLIP_LIMIT) and margin estimates in scripts/render-cost.mjs.
+- 17 offline tests passed. Local database simulations with stub providers covered interrupted speech, label mismatch, retry, reuse and limits. Chromium layout checks covered 320–1440 px. No paid calls. Physical iPhone checks, live motion quality, invoice reconciliation, billing and production load testing remain open.
