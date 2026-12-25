@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { sizes, type Size } from "@/lib/studio/doc";
+import { spoken } from "@/lib/studio/story";
+import { viewLabels } from "@/lib/studio/ugc";
 import { Storyboard } from "./Storyboard";
 import { Mark } from "../Chrome";
 import { BlobImg } from "./BrandPage";
@@ -32,12 +35,22 @@ function FinishedAd({ item }: { item: Item }) {
   const [status, message] = useState("Preparing the ad…");
   const [error, fail] = useState("");
   const [attempt, retry] = useState(0);
-  const doc = JSON.stringify(item.doc);
+  const player = useRef<HTMLVideoElement>(null);
+  const [size, resize] = useState<Size>("9:16");
+  const [captions, caption] = useState(true);
+  const [original, useOriginal] = useState(false);
+  const doc = JSON.stringify({ ...item.doc, shots: item.doc.shots?.map(s => ({
+    ...s, ...(original && s.view === "in-hand" && { originalFallback: true }),
+    ...(!captions && { words: "", cues: [] }),
+  })) });
   useEffect(() => {
+    ready("");
+    fail("");
+    message("Preparing the ad…");
     let stopped = false;
     let file = "";
     const timer = setTimeout(() => {
-      exportVideo(JSON.parse(doc), "9:16", progress => {
+      exportVideo(JSON.parse(doc), size, progress => {
         if (stopped) throw Error("Preview closed");
         message("Assembling ad · " + Math.round(progress * 100) + "%");
       }).then(blob => {
@@ -48,18 +61,33 @@ function FinishedAd({ item }: { item: Item }) {
       }).catch(e => { if (!stopped) fail(reason(e)); });
     }, 100);
     return () => { stopped = true; clearTimeout(timer); if (file) URL.revokeObjectURL(file); };
-  }, [doc, attempt]);
+  }, [doc, attempt, size]);
   return <section style={{ display: "grid", justifyItems: "center", gap: 10 }}>
+    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
+      <select aria-label="Download size" value={size} onChange={e => resize(e.target.value as Size)}>
+        {sizes.map(s => <option key={s.id} value={s.id}>{s.label} · {s.id}</option>)}
+      </select>
+      <label><input type="checkbox" checked={captions} onChange={e => caption(e.target.checked)} /> Captions</label>
+      {item.doc.shots?.some(s => s.view === "in-hand" && !s.originalFallback) &&
+        <label><input type="checkbox" checked={original} onChange={e => useOriginal(e.target.checked)} /> Replace in-hand shot with original photo</label>}
+    </div>
     {error ? <><p role="alert">{error}</p><button onClick={() => { fail(""); retry(n => n + 1); }}>Retry assembly · 0 credits</button></>
-      : url ? <><video controls playsInline src={url} style={{ maxHeight: "48vh", maxWidth: "100%", borderRadius: 12 }} />
-        <a className="chatAction" href={url} download={item.name + "." + extension}>Download {extension.toUpperCase()}</a></>
+      : url ? <><video ref={player} controls playsInline src={url} style={{ maxHeight: "48vh", maxWidth: "100%", borderRadius: 12 }} />
+        <div aria-label="Review shots" role="group" style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
+          {item.doc.shots?.map((s, i) => <button key={i} type="button" className="link" onClick={() => {
+            if (!player.current) return;
+            player.current.currentTime = item.doc.shots!.slice(0, i).reduce((sum, part) => sum + part.seconds, 0);
+            void player.current.play().catch(() => {});
+          }}>{i + 1} · {s.originalFallback || (original && s.view === "in-hand") ? "Original photo" : s.view ? viewLabels[s.view] : "Shot"}</button>)}
+        </div>
+        <a className="chatAction" href={url} download={item.name + "-" + size.replace(":", "x") + (captions ? "-captioned" : "-clean") + "." + extension}>Download {extension.toUpperCase()}</a></>
       : <p role="status">{status} · Keep this tab open</p>}
     <small>AI presenter · Review the product and publishing disclosures.</small>
   </section>;
 }
 
 export function Conversation({ account, manual }: { account: boolean; manual: () => void }) {
-  const { left, brand, items, setBrand, draft, addPack, retry } = useStudio();
+  const { left, brand, items, setBrand, draft, addPack, retry, replaceShot } = useStudio();
   const photos = usePhotos();
   const [history, list] = useState<Project[]>([]);
   const [current, show] = useState<Project>();
@@ -252,6 +280,14 @@ export function Conversation({ account, manual }: { account: boolean; manual: ()
       busy("");
     }
   }
+  async function replace(index: number) {
+    if (!item || disabled || balance < 1 || !window.confirm("Replace shot " + (index + 1) + " for 1 clip credit? The current visual will be replaced. Voice and other shots stay the same.")) return;
+    busy("Replacing shot " + (index + 1));
+    report("");
+    try { await replaceShot(item, index); }
+    catch (error) { report(reason(error)); }
+    finally { busy(""); }
+  }
   async function render() {
     if (!current || !selected || !quote || quote.missing || disabled || rendered || changed || pending || !left?.on)
       return;
@@ -387,15 +423,27 @@ export function Conversation({ account, manual }: { account: boolean; manual: ()
                 <details className="chatShots" key={current.id + current.selected} open={!!item}>
                   <summary>
                     {item
-                      ? done + " of " + quote.credits + " shots ready"
-                      : selected.title + " · View " + quote.credits + " shots"}
+                      ? done + " of " + selected.shots.length + " shots ready"
+                      : selected.title + " · View " + selected.shots.length + " shots"}
                   </summary>
                   {selected.shots.map((shot, i) => (
                     <div key={i}>
-                      <b>{item?.doc.shots?.[i]?.blob ? "✓" : failed.includes(i) ? "!" : i + 1}</b>
+                      <b>{failed.includes(i) ? "!" : item?.doc.shots?.[i]?.blob ? "✓" : i + 1}</b>
                       <span>
-                        {shot.action}
+                        {shot.view ? viewLabels[shot.view] : shot.action}
                         <small>{shot.line || shot.words}</small>
+                        {item?.doc.shots?.[i]?.originalFallback &&
+                          <small>Label or grip unverified. Original photo used.</small>}
+                        {!rendered && shot.view && <button className="link" disabled={disabled} onClick={() => {
+                          const value = window.prompt("Edit narration for shot " + (i + 1), shot.line);
+                          if (value === null) return;
+                          const line = spoken(value, current.pack);
+                          if (!line) return report("Use up to 24 words and verified product facts. Avoid testimonials.");
+                          const shots = selected.shots.map((s, n) => n === i ? { ...s, line } : s);
+                          void save({ ...current, concepts: current.concepts.map((c, j) => j === current.selected ? { ...c, shots } : c) });
+                        }}>Edit narration</button>}
+                        {item?.status === "ready" && item.doc.productOverlay && shot.view !== "product" &&
+                          <button className="link" disabled={disabled || balance < 1} onClick={() => replace(i)}>Replace visual · 1 credit</button>}
                       </span>
                       <small>{Number((item?.doc.shots?.[i]?.seconds ?? shot.seconds).toFixed(1))}s</small>
                     </div>
@@ -412,7 +460,7 @@ export function Conversation({ account, manual }: { account: boolean; manual: ()
                             ? "You need " + cost(quote.missing) + " more. Your storyboard can wait."
                             : changed
                               ? "Send your changes to update the storyboard."
-                              : current.pack.adType === "ugc" ? "30 seconds · AI presenter with original product photo. Check the label before starting." : "One credit per shot. Voice timing can change the length."}
+                              : current.pack.adType === "ugc" ? "30 seconds · Check the label. Unverified in-hand photos revert to the original." : "One credit per shot. Voice timing can change the length."}
                       </small>
                     </div>
                     <button

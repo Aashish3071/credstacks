@@ -1,3 +1,4 @@
+import { measured } from "./usage";
 import { videoModels, visionModel, type ImageRoute, type VideoRoute } from "./routing";
 
 // The AI services behind the studio. Each one has the same jobs, so a service can be swapped
@@ -17,7 +18,7 @@ type Provider = {
   check(key: string): Promise<void>;
   // Reads pictures and answers in words. The engine asks for JSON and checks what comes back.
   think(key: string, rules: string, ask: string, photos: Photo[]): Promise<string>;
-  image(key: string, prompt: string, photo: Photo | null, signal?: AbortSignal, route?: ImageRoute): Promise<Response | Uint8Array<ArrayBuffer>>;
+  image(key: string, prompt: string, photo: Photo | null, signal?: AbortSignal, route?: ImageRoute, identity?: Photo): Promise<Response | Uint8Array<ArrayBuffer>>;
   // first is the opening frame. Services that can also take a last frame end the clip on it.
   // speech: a spoken line the person on screen says, lips in time with it. Only services with talk can take it.
   startVideo(key: string, prompt: string, first: Photo, last?: Photo, seconds?: number, speech?: Sound, route?: VideoRoute): Promise<string>;
@@ -161,7 +162,7 @@ function queueJob(job: string) {
 }
 
 export async function openRouterVision(key: string, rules: string, ask: string, photos: Photo[]) {
-  const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+  const response = await measured("https://openrouter.ai/api/v1/chat/completions", {
     method: "POST",
     headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -209,7 +210,7 @@ const fal: Provider = {
     if (!/^[^\s:]+:[^\s:]+$/.test(key)) throw new Shown("A fal.ai key has two parts joined by a colon. Copy the whole key.", 400);
   },
   async think(key, rules, ask, photos) {
-    const res = await fetch("https://fal.run/openrouter/router/vision", {
+    const res = await measured("https://fal.run/openrouter/router/vision", {
       method: "POST",
       headers: { Authorization: `Key ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify({ model: visionModel, system_prompt: rules, prompt: ask, image_urls: photos.map(dataUrl) }),
@@ -218,16 +219,16 @@ const fal: Provider = {
     if (!res.ok) await explain(res, "fal.ai");
     return String((await res.json())?.output ?? "");
   },
-  async image(key, prompt, photo, signal = slow(), route = "nano") {
+  async image(key, prompt, photo, signal = slow(), route = "nano", identity) {
     const flux = !photo || route === "flux";
     const model = flux ? "fal-ai/flux-2/klein/9b" : "google/nano-banana-2.1";
-    const res = await fetch("https://fal.run/" + model + (photo ? "/edit" : ""), {
+    const res = await measured("https://fal.run/" + model + (photo ? "/edit" : ""), {
       method: "POST",
       headers: { Authorization: "Key " + key, "Content-Type": "application/json" },
       body: JSON.stringify({
         prompt, output_format: "jpeg",
         ...(flux ? { image_size: { width: 800, height: 1200 } } : { aspect_ratio: "2:3" }),
-        ...(photo && { image_urls: [dataUrl(photo)] }),
+        ...(photo && { image_urls: identity ? [dataUrl(photo), dataUrl(identity)] : [dataUrl(photo)] }),
       }),
       signal,
     });
@@ -243,7 +244,7 @@ const fal: Provider = {
       : model === "avatar"
         ? { prompt, image_url, audio_url: dataUrl(speech!) }
         : { prompt: prompt + ending, image_url, ...(last && { end_image_url: dataUrl(last) }), duration: seconds, resolution: "768P", ...(speech && { target_audio_url: dataUrl(speech) }) };
-    const res = await fetch("https://queue.fal.run/" + videoModels[model], {
+    const res = await measured("https://queue.fal.run/" + videoModels[model], {
       method: "POST", headers: { Authorization: "Key " + key, "Content-Type": "application/json" },
       body: JSON.stringify(input), signal: slow(),
     });
@@ -267,7 +268,7 @@ const fal: Provider = {
 };
 
 fal.speak = async (key, text, voice, lang) => {
-  const res = await fetch("https://fal.run/elevenlabs/tts/eleven-v4", {
+  const res = await measured("https://fal.run/elevenlabs/tts/eleven-v4", {
     method: "POST",
     headers: { Authorization: `Key ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify({ text, voice, language_code: lang, output_format: "mp3_44100_128", timestamps: true }),
@@ -278,7 +279,7 @@ fal.speak = async (key, text, voice, lang) => {
   return { audio: await bytesOf(await falFile(body?.audio?.url)), words: readWords(body?.timestamps) };
 };
 fal.music = async (key, prompt, seconds) => {
-  const res = await fetch("https://fal.run/sonilo/v1.1/text-to-music", {
+  const res = await measured("https://fal.run/sonilo/v1.1/text-to-music", {
     method: "POST",
     headers: { Authorization: `Key ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify({ prompt, duration: Math.max(10, Math.ceil(seconds)) }),

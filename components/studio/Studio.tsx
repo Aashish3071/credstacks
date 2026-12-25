@@ -28,6 +28,7 @@ type Ctx = {
   retry: (item: Item) => void;
   // Null when ads are kept in this browser, because the engine needs an account.
   left: api.Left | null;
+  replaceShot: (item: Item, index: number) => Promise<void>;
   addPack: (pack: Pack, request?: string) => Promise<Item[]>;
   say: (text: string, undo?: () => void) => void;
   // What is filled in on the studio page, kept while the person looks at another page.
@@ -326,6 +327,11 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
           await saveItem(back);
           if (back.status === "working") make(back);
         });
+      },
+      replaceShot: async (item, index) => {
+        const [next] = await api.replaceShot(item, index);
+        live.current.set(next.id, next);
+        show();
       },
       retry: (item) => {
         if (!item.pack) return void make(item);

@@ -12,7 +12,7 @@ export type Project = {
 };
 
 export function estimate(concept: Concept, balance: number) {
-  const credits = concept.shots.length;
+  const credits = concept.shots.filter(s => s.view !== "product").length;
   const seconds = 3 + concept.shots.reduce((total, s) => total + s.seconds, 0);
   return { credits, seconds, missing: Math.max(0, credits - Math.max(0, balance)) };
 }

@@ -1,5 +1,5 @@
 import { after } from "next/server";
-import { allowance, canMake, keepWorking, stalled, startPack, tryAgain } from "@/lib/studio/engine";
+import { allowance, replaceShot, canMake, keepWorking, stalled, startPack, tryAgain } from "@/lib/studio/engine";
 import { answerError, Shown } from "@/lib/studio/providers";
 import { readPack } from "@/lib/studio/recipes";
 import { readConcept } from "@/lib/studio/story";
@@ -15,7 +15,9 @@ export async function POST(req: Request) {
     const who = { user };
     const body = await readData(req);
     let items;
-    if (isId(body.again)) items = [await tryAgain(who, body.again, typeof body.expectedClips === "number" ? body.expectedClips : undefined)];
+    if (isId(body.replace) && isId(body.expected) && typeof body.index === "number" && Number.isInteger(body.index) && typeof body.revision === "number" && Number.isSafeInteger(body.revision))
+      items = [await replaceShot(who, body.replace, body.index, body.expected, body.revision)];
+    else if (isId(body.again)) items = [await tryAgain(who, body.again, typeof body.expectedClips === "number" ? body.expectedClips : undefined)];
     else {
       const pack = readPack(body);
       if (!pack || !isId(pack.photo)) throw new Shown("Some choices are missing. Please check the form.", 400);
