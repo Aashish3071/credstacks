@@ -15,3 +15,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Merge checklist
+
+For every pull request merged to main, update work.md. Include the PR number and link, merge SHA, the user-visible change, tests actually run, deployment result and outstanding verification. Check that the update is on main before reporting the merge complete. Distinguish simulated tests from live provider results.

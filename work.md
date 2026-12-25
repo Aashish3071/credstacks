@@ -84,3 +84,9 @@ Restore the standalone how-it-works route and four industry advertising pages, u
 - Studio retains presenter disclosure in the project and export UI. The renderer no longer adds a visible AI badge. Check publishing disclosures and any marks in supplied footage before posting.
 - Voice preparation failures stop the job and release blocked clip reservations. Reopening a completed project assembles the download in the browser. Keep the tab open during encoding. The final file is local, while shots and narration stay in the account.
 - Zero-spend QA used fixture planning, a local PostgreSQL-compatible database with simulated providers, and Chromium playback with test patterns, a sample product label and tones. Tested a failed voice job, four-credit refund, resume and completion. The WebM measured 30.02 seconds at 1080 × 1920 with stereo Opus. Live presenter quality, real speech, product-page coverage and paid provider costs remain unverified.
+
+## Merge history
+
+### [PR #22](https://github.com/Aashish3071/credstacks/pull/22) · 25 December 2026
+
+Merged to main in `a426e4987dc098dc93cc6278d8df0def5a6e775d`. The [Vercel deployment](https://vercel.com/aarav-sharmas-projects-e6441fbe/credstacks/BqwyfwHaWcD2zDAMm7o2VVhqPcg7) reported success. Studio imports product photos, plans four narrated shots, assembles the 30-second ad and keeps presenter disclosure in the UI. Seven offline tests passed. See the export and recovery results above. Live presenter quality and actual cost remain unverified. The connected fal account reported an exhausted balance on 25 December. No paid generation was requested.
