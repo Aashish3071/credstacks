@@ -56,6 +56,9 @@ export type Doc = {
   // Music under a product video, as a stored file.
   music?: string;
   // Presenter provenance stays in Studio. The product is composited from the original poster.
+  importedDemo?: boolean;
+  handsOn?: boolean;
+  heldPhoto?: string;
   productOverlay?: boolean;
   presenterPhoto?: string;
   ai?: boolean;
@@ -93,7 +96,10 @@ export function cuesOf(words: { text: string; start: number }[], most = 4): { at
   return cues;
 }
 export const endsWithCard = (doc: Doc) => doc.media?.kind === "video" && doc.ending !== false;
-export const asEndCard = (doc: Doc): Doc => ({ ...doc, layout: "end", nudge: {}, crop: {} });
+export const asEndCard = (doc: Doc): Doc => ({
+  ...doc, layout: "end", nudge: {}, crop: {},
+  texts: doc.texts.filter(t => t.role !== "name" || !doc.texts.some(h => h.role === "headline" && h.text.trim().toLowerCase() === t.text.trim().toLowerCase())),
+});
 
 export const roleNames: Record<Role, string> = {
   name: "Business name", headline: "Headline", detail: "Details", cta: "Button", extra: "Text", price: "Price", was: "Old price", badge: "Offer",

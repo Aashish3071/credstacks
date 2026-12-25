@@ -48,7 +48,15 @@ export function draw(pen: Pen, width: number, doc: Doc, size: Size, assets: Asse
   const p = plan(pen, doc, size, assets.logo ? assets.logo.w / assets.logo.h : null, media ? media.w / media.h : undefined);
   pen.setTransform(unit, 0, 0, unit, 0, 0);
   // A shot shows the whole clip: the design's own shades wait for the end card with its words.
-  if (layer !== "words" && insert) {
+  if (layer !== "words" && media && opts.caption !== undefined && (doc.handsOn || doc.importedDemo)) {
+    // Fit the entire shot, keeping the same framing across caption changes and export sizes.
+    const available = p.h - (size === "9:16" ? 39 : 27);
+    const scale = Math.min(100 / media.w, available / media.h);
+    const w = media.w * scale, h = media.h * scale;
+    pen.fillStyle = "#141414";
+    pen.fillRect(0, 0, 100, p.h + 1);
+    pen.drawImage(media.source, (100 - w) / 2, (available - h) / 2, w, h);
+  } else if (layer !== "words" && insert) {
     // Keep the whole verified raster above the caption area, including on square exports.
     const progress = Math.min(1, (time ?? 0) / (doc.shots?.[opts.index!]?.seconds || 7));
     const w = 87 + progress * 8;
@@ -57,13 +65,14 @@ export function draw(pen: Pen, width: number, doc: Doc, size: Size, assets: Asse
     pen.fillRect(0, 0, 100, p.h + 1);
     productPhoto(pen, insert, { x: (100 - w) / 2, y: 3 + (1 - progress) * 2, w, h });
   } else if (layer !== "words") base(pen, opts.caption === undefined ? p : { ...p, fades: [] }, doc, size, media, time, opts.zoom);
-  if (!insert && !doc.shots?.[opts.index ?? 0]?.moving && layer !== "words" && opts.caption !== undefined && doc.productOverlay && assets.product && media !== assets.product) {
+  if (!insert && !doc.shots?.[opts.index ?? 0]?.moving && layer !== "words" && opts.caption !== undefined && !doc.handsOn && doc.productOverlay && assets.product && media !== assets.product) {
     const side = size === "9:16" ? 38 : 25;
     productPhoto(pen, assets.product, { x: 5, y: (size === "9:16" ? 122 : p.h * 0.48) - side, w: side, h: side });
   }
   if (layer !== "base" && opts.caption !== undefined) {
     const box = captionBox(pen, doc, size, opts.caption);
     if (box) {
+      if (doc.handsOn || doc.importedDemo) box.y = p.h - (size === "9:16" ? 17 : 6) - box.h;
       const n = time === undefined ? 1 : ease((time - 0.15) / 0.45);
       pen.save();
       pen.globalAlpha *= n;

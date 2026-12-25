@@ -13,8 +13,8 @@ export function fitSpeech(lengths: number[]) {
 
 export const presenterMotion = "Speak directly to the camera in sync with the audio. Natural head movement and eye contact. Keep the background plain and hands out of frame. No products, packaging, text, captions or graphics.";
 
-export type View = "speaker" | "in-hand" | "product";
-export const viewLabels = { speaker: "Presenter", "in-hand": "In-hand photo", product: "Original photo" };
+export type View = "application" | "speaker" | "in-hand" | "product";
+export const viewLabels = { application: "Product in use", speaker: "Presenter", "in-hand": "In-hand photo", product: "Original photo" };
 
 // The two middle shots can switch order. Only the speaker needs lip animation.
 export function shotViews(firstMiddle: unknown): View[] {
@@ -77,4 +77,25 @@ export function dailyLimit(value?: string) {
   if (!value?.trim()) return null;
   const n = Number(value);
   return Number.isSafeInteger(n) && n >= 0 ? n : 0;
+}
+
+// A use shot needs a visible change, not a camera push over the packaging.
+export function demoAction(subject: string, direction: string) {
+  if (/\b(body cream|hand cream|moisturi[sz]er|body lotion|hand lotion)\b/i.test(subject))
+    return "At a bathroom vanity, start with a pea-sized dab of white cream on the back of one hand. Spread it in slow circles with two fingertips of the other hand until it thins. Keep the tube upright beside the hands, front label visible.";
+  return "Show one normal, safe use of this product with a clear beginning and visible action. Follow the approved direction where applicable: " + direction.slice(0, 240);
+}
+
+export const demoLabels = ["Introduce in hand", "Show the label", "Demonstrate use", "Close with product"];
+export const demoViews = ["speaker", "in-hand", "application", "speaker"] as const;
+export const holdPrompt = "Vertical, eye-level phone video keyframe. Same adult, wardrobe and lighting as reference two, holding the exact product from reference one beside their shoulder. Frame chest up, face and whole package visible together in the central two thirds, with space below for captions. Natural fingers around edges, label facing camera. Match every printed letter, shape and colour. No other products, graphics or added text.";
+export const demoSpeaker = "Speak in sync with the supplied recording. Keep the whole product beside your face in a natural grip, front facing camera throughout. Keep hands and face in frame. No zoom, cuts, new text or changes to packaging.";
+export const reviewLabel = "Check naturalMovement, samePerson (for hands-only shots check skin tone, sleeves and setting continuity), noAddedText, realInteraction, sameProduct, allTextMatches, naturalGrip. Transcribe every visible line from the source into reference and from start, middle and end into labels, a three-string array. Reject malformed fingers, altered text, hidden packaging, slideshows and cuts.";
+
+export function demoApproved(answer: string, view: View) {
+  if (!passesMotionReview(answer, true)) return false;
+  const v = JSON.parse(answer);
+  if (view === "application") return v.useCompleted === true && v.naturalHands === true;
+  if (v.naturalGrip !== true) return false;
+  return view === "speaker" ? passesMotionReview(answer, false) : view === "in-hand";
 }

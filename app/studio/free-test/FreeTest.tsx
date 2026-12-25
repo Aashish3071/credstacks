@@ -6,7 +6,7 @@ import { newDoc, type Doc, type Size } from "@/lib/studio/doc";
 import { exportImage, exportVideo, inspectVideo, openPicture } from "@/lib/studio/media";
 
 type Clip = { file: Blob; name: string; seconds: number; audio: boolean };
-type Draft = { format: AdFormat; product: string; detail: string; cta: string; photo?: Blob; selected: number; clips: (Clip | null)[]; size: Size };
+type Draft = { hands?: boolean; format: AdFormat; product: string; detail: string; cta: string; photo?: Blob; selected: number; clips: (Clip | null)[]; size: Size };
 const empty = (): Draft => ({ format: "ugc", product: "", detail: "", cta: "Shop now", selected: 0, clips: [null, null, null], size: "9:16" });
 const db = () => new Promise<IDBDatabase>((resolve, reject) => {
   const request = indexedDB.open("credstacks-free-test-v1", 1);
@@ -47,7 +47,7 @@ export function FreeTest({ account }: { account: string }) {
   const [output, rendered] = useState<Blob>();
   useEffect(() => {
     let active = true;
-    access(account).then(d => { if (active && d) set(d); }, () => { if (active) saved("Browser storage unavailable. Drafts cannot be resumed."); })
+    access(account).then(d => { if (active && d) set(d.format === "ugc" && d.selected === 2 && !d.hands ? { ...d, selected: 0 } : d); }, () => { if (active) saved("Browser storage unavailable. Drafts cannot be resumed."); })
       .finally(() => { if (active) setReady(true); });
     return () => { active = false; };
   }, [account]);
@@ -61,17 +61,18 @@ export function FreeTest({ account }: { account: string }) {
 
   const plans = testPlans(draft.product, draft.detail, draft.cta, draft.format);
   const plan = plans[draft.selected] ?? plans[0];
+  const hands = draft.format === "ugc" && draft.hands === true;
   const quote = testEstimate(draft.format);
   const video = draft.format !== "static";
   const complete = !!draft.product.trim() && !!draft.photo &&
-    (!video || draft.clips.every((c, i) => c && c.seconds + 0.08 >= SHOT_LENGTH && (!plan.shots[i].spoken || c.audio)));
+    (!video || draft.clips.every((c, i) => c && c.seconds + 0.08 >= (plan.shots[i].seconds ?? SHOT_LENGTH) && (!plan.shots[i].spoken || c.audio)));
   function change(patch: Partial<Draft>) {
     rendered(undefined);
     set(d => ({ ...d, ...patch }));
   }
   function choose(format: AdFormat, selected = 0) {
     if (draft.clips.some(Boolean) && !window.confirm("Change concept and clear the imported clips?")) return;
-    change({ format, selected, clips: [null, null, null], size: format === "static" ? "4:5" : "9:16" });
+    change({ format, selected, hands: format === "ugc" && selected === 2, clips: [null, null, null], size: format === "static" ? "4:5" : "9:16" });
   }
   async function upload(file: File | undefined, index?: number) {
     if (!file) return;
@@ -83,7 +84,8 @@ export function FreeTest({ account }: { account: string }) {
         change({ photo: file });
       } else {
         const info = await inspectVideo(file);
-        if (info.seconds + 0.08 < SHOT_LENGTH) throw Error("Use a clip at least " + SHOT_LENGTH + " seconds long.");
+        const minimum = plan.shots[index].seconds ?? SHOT_LENGTH;
+        if (info.seconds + 0.08 < minimum) throw Error("Use a clip at least " + minimum + " seconds long.");
         if (plan.shots[index].spoken && !info.audio) throw Error("This presenter shot needs a decodable audio track.");
         change({ clips: draft.clips.map((c, i) => i === index ? { file, name: file.name, ...info } : c) });
       }
@@ -99,11 +101,12 @@ export function FreeTest({ account }: { account: string }) {
         media: video ? { kind: "video", blob: "0", poster: "product" } : { kind: "image", blob: "product" },
         name: draft.product, headline: draft.product, detail: draft.detail, cta: draft.cta });
       if (video) {
-        doc.shots = plan.shots.map((s, i) => ({ blob: String(i), seconds: SHOT_LENGTH, words: s.caption }));
+        doc.shots = plan.shots.map((s, i) => ({ blob: String(i), seconds: hands ? [15, 6, 9][i] : SHOT_LENGTH, words: s.caption }));
         doc.ai = draft.format === "ugc";
-        doc.ending = true;
+        doc.importedDemo = doc.ai;
+        doc.ending = !hands;
       }
-      rendered(video ? await exportVideo(doc, draft.size, advance, { resolve, imported: true }) : await exportImage(doc, draft.size, resolve));
+      rendered(video ? await exportVideo(doc, draft.size, advance, { resolve, imported: true, hands }) : await exportImage(doc, draft.size, resolve));
     } catch (e) { report(e instanceof Error ? e.message : "Export failed."); }
     finally { working(false); }
   }
@@ -141,12 +144,12 @@ export function FreeTest({ account }: { account: string }) {
       <div className="ft-plans">{plans.map((p, i) => <button key={p.title} disabled={busy} aria-pressed={draft.selected === i} onClick={() => i !== draft.selected && choose(draft.format, i)}><b>{p.title}</b><span>{p.shots[0].direction}</span></button>)}</div>
       <h2>Import your shots · {draft.clips.filter(Boolean).length}/3</h2>
       <div className="ft-plans">{plan.shots.map((shot, i) => <article key={i}>
-        <b>Shot {i + 1} · {SHOT_LENGTH}s</b><p>{shot.direction}</p>
+        <b>Shot {i + 1} · {shot.seconds ?? SHOT_LENGTH}s</b><p>{shot.direction}</p>
         <details><summary>Prompt for fal Agent</summary><textarea readOnly rows={7} value={shotBrief(plan, draft.product, draft.detail, i)} /></details>
         <label>Import clip<input type="file" disabled={busy || !draft.product.trim() || !draft.photo} accept="video/*" onChange={e => void upload(e.target.files?.[0], i)} /></label>
         {draft.clips[i] && <><Preview file={draft.clips[i]!.file} video /><small>{draft.clips[i]!.name} · {draft.clips[i]!.seconds.toFixed(1)}s · {draft.clips[i]!.audio ? "Audio track" : "No audio"}</small><button disabled={busy} onClick={() => change({ clips: draft.clips.map((c, j) => j === i ? null : c) })}>Remove</button></>}
       </article>)}</div>
-      <p>Review the spoken words, product label and voice in each preview. Clips are trimmed to nine seconds; the original photo is used on the three-second end card.</p>
+      <p>{hands ? "Import two 15-second presenter takes and a 6-second demonstration. The demo replaces the first six seconds of the closing picture while its narration continues. Preview the hands, packaging and speech." : "Review the product and audio. Studio uses nine seconds per clip and a three-second product end card."}</p>
     </section>}
     {error && <p role="alert" className="ft-error">{error}</p>}
     <section><h2>Preview & export</h2>
