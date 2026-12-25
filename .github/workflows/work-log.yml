@@ -1,0 +1,23 @@
+name: Work log
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+permissions:
+  pull-requests: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check for a development log entry
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -eo pipefail
+          count=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files?per_page=100" \
+            --jq '.[] | select(.filename == "work.md" and .additions > 0 and .status != "removed") | .filename' | wc -l)
+          if [ "$count" -eq 0 ]; then
+            echo "::error::Update work.md with changes, test evidence and outstanding checks."
+            exit 1
+          fi

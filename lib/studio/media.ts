@@ -2,6 +2,7 @@
 import { CanvasSource, CanvasSink, AudioBufferSink, AudioBufferSource, Input, BlobSource, ALL_FORMATS, Output, Mp4OutputFormat, WebMOutputFormat, BufferTarget, QUALITY_HIGH, getFirstEncodableVideoCodec, getFirstEncodableAudioCodec } from "mediabunny";
 import { asEndCard, captionAt, endsWithCard, hasSound, heightOf, type Doc, type Size } from "./doc";
 import { draw, END_FADE, END_SECONDS, loadFonts, MOTION_SECONDS, type Assets, type Picture } from "./draw";
+import { voicePresent } from "./ugc";
 import { getBlob } from "./store";
 
 const OUT = 1080;
@@ -48,7 +49,9 @@ export async function stillAssets(doc: Doc, resolve?: BlobReader): Promise<Asset
     return file ? openPicture(file) : null;
   };
   const [media, logo] = await Promise.all([picture(doc.media?.kind === "video" ? doc.media.poster : doc.media?.blob), picture(doc.logo)]);
-  return { media, logo, product: doc.productOverlay ? media : null };
+  const inserts = await Promise.all((doc.shots ?? []).map(s =>
+    s.view === "product" || s.originalFallback ? media : s.view === "in-hand" ? picture(s.blob) : null));
+  return { media, logo, inserts, product: doc.productOverlay ? media : null };
 }
 
 const canvasOf = (w: number, h: number) => Object.assign(document.createElement("canvas"), { width: w, height: h });
@@ -159,9 +162,9 @@ export async function mixSound(doc: Doc): Promise<AudioBuffer> {
   ]);
   voices.forEach((v, i) => {
     if (doc.productOverlay && (!v || v.duration > parts[i].seconds + 0.08 ||
-        !v.getChannelData(0).some(sample => Math.abs(sample) > 0.001))) {
+        !voicePresent(v.getChannelData(0), v.sampleRate))) {
       decoded.delete(shots[i].voice ?? "");
-      throw Error(`Shot ${i + 1} has missing, silent or overlong speech. Check the voice before exporting.`);
+      throw Error(`Shot ${i + 1} has missing, silent, interrupted or overlong speech. Check the voice before exporting.`);
     }
     if (!v) return;
     const node = new AudioBufferSourceNode(ctx, { buffer: v });
@@ -220,13 +223,21 @@ export async function exportVideo(doc: Doc, size: Size, onProgress: (n: number) 
   const source = new CanvasSource(c, { codec, quality: QUALITY_HIGH });
   output.addVideoTrack(source, { frameRate: FPS });
   if (clips.length) {
-    const inputs = await Promise.all(clips.map(async (clip) => {
+    const inputs = await Promise.all(clips.map(async (clip, i) => {
+      const s = doc.shots?.[i];
+      if (doc.productOverlay && (s?.view === "product" || s?.view === "in-hand")) {
+        if (!assets.inserts?.[i]) throw Error("Shot " + (i + 1) + " is missing its product image.");
+        return { track: null, sound: null, first: 0, length: s.seconds };
+      }
       const input = openVideo(clip!);
       const track = await input.getPrimaryVideoTrack();
       if (!track || !(await track.canDecode())) throw new Error("This browser can't open the video clip.");
       const sound = await input.getPrimaryAudioTrack();
       const first = await track.getFirstTimestamp();
-      return { track, sound: sound && (await sound.canDecode()) ? sound : null, first, length: (await track.computeDuration()) - first };
+      const length = (await track.computeDuration()) - first;
+      if (doc.productOverlay && s?.heard && (!Number.isFinite(length) || length + 0.25 < s.heard))
+        throw Error("Shot " + (i + 1) + " ends before the narration. Regenerate only this shot.");
+      return { track, sound: sound && (await sound.canDecode()) ? sound : null, first, length };
     }));
     // A video with its own voice or music plays to its own timeline: each shot lasts its planned length, holding its
     // last frame if the clip is shorter, and the sound is the mix. Otherwise sound comes from the shots, in the
@@ -275,6 +286,16 @@ export async function exportVideo(doc: Doc, size: Size, onProgress: (n: number) 
     let at = 0;
     const words = (n: number, t: number) => (doc.shots?.[n] ? captionAt(doc.shots[n], t) : parts[n].words);
     for (const [n, { track, first, length: own }] of inputs.entries()) {
+      if (!track) {
+        for (let frame = 0; frame < Math.round(own * FPS); frame++) {
+          const t = frame / FPS;
+          draw(pen, w, doc, size, assets, { index: n, time: t, caption: words(n, t) });
+          await source.add(offset + t, 1 / FPS);
+          if (frame % 10 === 0) onProgress(((offset + t) / total) * 0.9);
+        }
+        offset += own;
+        continue;
+      }
       let held: HTMLCanvasElement | OffscreenCanvas | null = null;
       let next = 0;
       for await (const frame of new CanvasSink(track, { poolSize: 2 }).canvases()) {

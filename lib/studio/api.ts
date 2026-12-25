@@ -46,6 +46,8 @@ const requestId = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (
 export const startPack = (pack: Pack, request = requestId()) => ask({ ...pack, request });
 export const concepts = async (pack: Pack, direction?: string): Promise<Concept[]> =>
   (await (await reach("/api/studio/concepts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({...pack, direction}) })).json()).concepts;
+export const replaceShot = (item: Item, index: number) =>
+  ask({ replace: item.id, index, expected: item.doc.shots?.[index]?.blob, revision: item.updated });
 export const makeAgain = (id: string, expectedClips?:number) => ask({ again: id, expectedClips });
 export const packNews = async (ids: string[]): Promise<{ items: Item[]; left: Left }> => (await reach(`/api/studio/packs?ids=${ids.join(",")}`)).json();
 

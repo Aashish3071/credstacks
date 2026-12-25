@@ -21,16 +21,18 @@ test("a listing can supply a product-specific image alongside a generic social i
   assert.equal(siteUrl("https://cdn.example.org/file?size=large", true).search, "?size=large");
 });
 
-test("three UGC plans each quote four credits for a 30 second ad", async () => {
+test("three UGC plans each quote three credits for a 30 second ad", async () => {
   const plans = await planConcepts(pack, "", { type: "image/jpeg", bytes: new ArrayBuffer(0) },
     async rules => {
-      assert.match(rules, /FOUR talking shots/);
+      assert.match(rules, /FOUR narrated shots/);
       return JSON.stringify({ concepts: ["Routine", "Product tour", "Look closer"].map(title => ({ ...draft, title, hook: title })) });
     }, can);
   assert.equal(plans.length, 3);
   for (const plan of plans) {
-    assert.deepEqual(estimate(plan, 3), { credits: 4, missing: 1, seconds: 30 });
-    assert.ok(plan.shots.every(s => s.line && s.presenter && s.talk));
+    assert.deepEqual(estimate(plan, 3), { credits: 3, missing: 0, seconds: 30 });
+    assert.ok(plan.shots.every(s => s.line));
+    assert.equal(plan.shots.filter(s => s.talk).length, 2);
+    assert.equal(plan.shots.filter(s => s.view === "in-hand").length, 1);
     assert.deepEqual(readConcept(plan, pack, undefined, can), plan);
   }
   assert.equal(readConcept({ ...draft, shots: [shot, shot, shot, { ...shot, line: "" }] }, pack, undefined, can), null);
@@ -44,4 +46,37 @@ test("measured speech fits 810 frames or fails without clipping", () => {
   assert.equal(slots.reduce((frames, n) => frames + Math.round(n * 30), 0), 810);
   assert.throws(() => fitSpeech([8, 7, 8, 7]));
   assert.throws(() => fitSpeech([6, 0, 6, 6]));
+});
+
+import { verifiedHold, voiceMatches, voicePresent, shotViews } from "../lib/studio/ugc";
+
+test("an uncertain label or unnatural grip must fall back to the source", () => {
+  const good = { original: "ATTITUDE", generated: "ATTITUDE", samePerson: true, sameProduct: true,
+    naturalGrip: true, unobstructed: true, allTextMatches: true, noAddedText: true };
+  assert.ok(verifiedHold(JSON.stringify(good)));
+  for (const change of [{ generated: "ATTlTUDE" }, { original: "", generated: "" },
+    { allTextMatches: false }, { naturalGrip: false }, { samePerson: undefined }, { noAddedText: false }])
+    assert.equal(verifiedHold(JSON.stringify({ ...good, ...change })), false);
+  assert.equal(verifiedHold("invalid JSON"), false);
+});
+
+test("timestamps must match the script when available", () => {
+  const words = [{ text: "Body", start: 0, end: 0.4 }, { text: "cream", start: 0.5, end: 1 }];
+  assert.ok(voiceMatches("Body cream!", words));
+  assert.equal(voiceMatches("Body lotion", words), false);
+  assert.equal(voiceMatches("Body cream", [...words].reverse()), false);
+});
+
+test("silent and interrupted narration cannot export", () => {
+  const audio = new Float32Array(5000);
+  assert.equal(voicePresent(audio, 1000), false);
+  audio.fill(0.1);
+  assert.ok(voicePresent(audio, 1000));
+  audio.fill(0, 1000, 3000);
+  assert.equal(voicePresent(audio, 1000), false);
+});
+
+test("an arbitrary storyboard cannot omit both speaker clips or insert a new route", () => {
+  assert.deepEqual(shotViews("product"), ["speaker", "product", "in-hand", "speaker"]);
+  assert.deepEqual(shotViews("external"), ["speaker", "in-hand", "product", "speaker"]);
 });

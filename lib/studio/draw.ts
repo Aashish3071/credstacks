@@ -3,7 +3,7 @@
 import { captionBox, coverOf, fontCss, plan, type Box, type Doc, type Pen, type Plan, type Shape, type Size } from "./doc";
 
 export type Picture = { source: CanvasImageSource; w: number; h: number };
-export type Assets = { product?: Picture | null; media: Picture | null; logo: Picture | null };
+export type Assets = { inserts?: (Picture | null)[]; product?: Picture | null; media: Picture | null; logo: Picture | null };
 export const MOTION_SECONDS = 6;
 // How long a video's end card shows, and how long the clip takes to fade into it.
 export const END_SECONDS = 3;
@@ -40,15 +40,24 @@ const withAlpha = (hex: string, a: number) => hex + Math.round(a * 255).toString
 
 // time is in seconds. Leave it out for a finished, still ad.
 // caption: a product video shot's caption. It is shown in place of the design's own words, which wait for the end card.
-export function draw(pen: Pen, width: number, doc: Doc, size: Size, assets: Assets, opts: { time?: number; hide?: string; zoom?: boolean; layer?: "base" | "words"; caption?: string } = {}): Plan {
+export function draw(pen: Pen, width: number, doc: Doc, size: Size, assets: Assets, opts: { index?: number; time?: number; hide?: string; zoom?: boolean; layer?: "base" | "words"; caption?: string } = {}): Plan {
   const { time, hide, layer } = opts;
   const unit = width / 100;
-  const media = assets.media;
+  const insert = opts.index === undefined ? null : assets.inserts?.[opts.index];
+  const media = insert || assets.media;
   const p = plan(pen, doc, size, assets.logo ? assets.logo.w / assets.logo.h : null, media ? media.w / media.h : undefined);
   pen.setTransform(unit, 0, 0, unit, 0, 0);
   // A shot shows the whole clip: the design's own shades wait for the end card with its words.
-  if (layer !== "words") base(pen, opts.caption === undefined ? p : { ...p, fades: [] }, doc, size, media, time, opts.zoom);
-  if (layer !== "words" && opts.caption !== undefined && doc.productOverlay && assets.product && media !== assets.product) {
+  if (layer !== "words" && insert) {
+    // Keep the whole verified raster above the caption area, including on square exports.
+    const progress = Math.min(1, (time ?? 0) / (doc.shots?.[opts.index!]?.seconds || 7));
+    const w = 87 + progress * 8;
+    const h = p.h * (size === "9:16" ? 0.64 : 0.48) + progress * 3;
+    pen.fillStyle = doc.main;
+    pen.fillRect(0, 0, 100, p.h + 1);
+    productPhoto(pen, insert, { x: (100 - w) / 2, y: 3 + (1 - progress) * 2, w, h });
+  } else if (layer !== "words") base(pen, opts.caption === undefined ? p : { ...p, fades: [] }, doc, size, media, time, opts.zoom);
+  if (!insert && layer !== "words" && opts.caption !== undefined && doc.productOverlay && assets.product && media !== assets.product) {
     const side = size === "9:16" ? 38 : 25;
     productPhoto(pen, assets.product, { x: 5, y: (size === "9:16" ? 122 : p.h * 0.48) - side, w: side, h: side });
   }

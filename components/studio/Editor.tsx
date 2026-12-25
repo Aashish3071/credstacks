@@ -96,6 +96,7 @@ export function Editor({ item }: { item: Item }) {
     return () => seen.disconnect();
   }, []);
 
+  const insertIds = doc.shots?.map(s => s.blob).join(",");
   const mediaId = doc.media?.kind === "video" ? doc.media.poster : doc.media?.blob;
   useEffect(() => {
     let old = false;
@@ -103,7 +104,7 @@ export function Editor({ item }: { item: Item }) {
     return () => {
       old = true;
     };
-  }, [mediaId, doc.logo]);
+  }, [mediaId, doc.logo, insertIds]);
 
   const clipId = doc.media?.kind === "video" ? doc.media.blob : null;
   // A product video's shots, played one after another. A single clip is a list of one.
@@ -159,7 +160,8 @@ export function Editor({ item }: { item: Item }) {
           if (n !== at) {
             at = n;
             v.muted = true;
-            if (clipUrls[n]) {
+            if (assets.inserts?.[n]) v.pause();
+            else if (clipUrls[n]) {
               v.src = clipUrls[n];
               v.currentTime = 0;
               v.play().catch(() => {});
@@ -167,7 +169,7 @@ export function Editor({ item }: { item: Item }) {
           }
           const media = v.readyState >= 2 ? { source: v, w: v.videoWidth, h: v.videoHeight } : assets.media;
           const own = t - plan.parts[n].start;
-          draw(pen, w, doc, size, { ...assets, media }, { time: own, caption: captionAt(shots[n], own) });
+          draw(pen, w, doc, size, { ...assets, media }, { index: n, time: own, caption: captionAt(shots[n], own) });
         } else {
           const media = v.readyState >= 2 ? { source: v, w: v.videoWidth, h: v.videoHeight } : assets.media;
           const lastShot = shots[shots.length - 1];
@@ -562,7 +564,7 @@ export function Editor({ item }: { item: Item }) {
               {doc.ai && <p className="hint">This ad uses an AI presenter. Check disclosure settings when publishing.</p>}
               {shots?.map((sh, i) => (
                 <div className="field" key={`shot-${i}`}>
-                  <label><span>Shot {i + 1} caption <small>{sh.seconds} s</small></span>
+                  <label><span>Shot {i + 1} caption <small>{Number(sh.seconds.toFixed(1))} s</small></span>
                     <input value={sh.words} maxLength={sh.line ? 160 : 70} onChange={(e) => { const words = e.target.value; change((d) => ({ ...d, shots: d.shots?.map((x, n) => (n === i ? { ...x, words } : x)) }), `shot-${i}`); }} />
                   </label>
                   {sh.line && sh.words !== sh.line && <button type="button" className="link" onClick={() => change((d) => ({ ...d, shots: d.shots?.map((x, n) => (n === i ? { ...x, words: x.line! } : x)) }))}>Use the spoken words</button>}
