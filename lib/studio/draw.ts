@@ -1,9 +1,10 @@
 // Draws an ad on a canvas. The editor, the library and the downloaded files all use this one function,
 // so what people see is what they get.
-import { captionBox, coverOf, fontCss, plan, type Box, type Doc, type Pen, type Plan, type Shape, type Size } from "./doc";
+import { asEndCard, captionBox, coverOf, fontCss, plan, type Box, type Doc, type Pen, type Plan, type Shape, type Size } from "./doc";
 
 export type Picture = { source: CanvasImageSource; w: number; h: number };
 export type Assets = { inserts?: (Picture | null)[]; product?: Picture | null; media: Picture | null; logo: Picture | null };
+let backdrop: HTMLCanvasElement | undefined;
 export const MOTION_SECONDS = 6;
 // How long a video's end card shows, and how long the clip takes to fade into it.
 export const END_SECONDS = 3;
@@ -42,6 +43,17 @@ const withAlpha = (hex: string, a: number) => hex + Math.round(a * 255).toString
 // caption: a product video shot's caption. It is shown in place of the design's own words, which wait for the end card.
 export function draw(pen: Pen, width: number, doc: Doc, size: Size, assets: Assets, opts: { index?: number; time?: number; hide?: string; zoom?: boolean; layer?: "base" | "words"; caption?: string } = {}): Plan {
   const { time, hide, layer } = opts;
+  if (doc.sequence && opts.zoom && time !== undefined && assets.media && !doc.shots) {
+    const beat = time < 2 ? 0 : time < 4 || doc.ending === false ? 1 : 2;
+    const still = { ...doc, sequence: false };
+    const detail = doc.texts.find(t => t.role === "detail")?.text.trim();
+    const scene: Doc = beat === 2 ? asEndCard(still) : beat === 1 ? {
+      ...still, layout: doc.layout === "split" ? "panel" : "split", nudge: {}, crop: {},
+      texts: doc.texts.filter(t => t.role !== "cta" && t.role !== "detail")
+        .map(t => t.role === "headline" && detail ? {...t, text:detail} : t),
+    } : { ...still, texts: still.texts.filter(t => t.role !== "cta" && t.role !== "detail") };
+    return draw(pen,width,scene,size,assets,{...opts,time:time-beat*2});
+  }
   const unit = width / 100;
   const insert = opts.index === undefined ? null : assets.inserts?.[opts.index];
   const media = insert || assets.media;
@@ -50,12 +62,18 @@ export function draw(pen: Pen, width: number, doc: Doc, size: Size, assets: Asse
   // A shot shows the whole clip: the design's own shades wait for the end card with its words.
   if (layer !== "words" && media && opts.caption !== undefined && (doc.handsOn || doc.importedDemo)) {
     // Fit the entire shot, keeping the same framing across caption changes and export sizes.
-    const available = p.h - (size === "9:16" ? 39 : 27);
-    const scale = Math.min(100 / media.w, available / media.h);
+    const scale = Math.min(100 / media.w, p.h / media.h);
     const w = media.w * scale, h = media.h * scale;
-    pen.fillStyle = "#141414";
-    pen.fillRect(0, 0, 100, p.h + 1);
-    pen.drawImage(media.source, (100 - w) / 2, (available - h) / 2, w, h);
+    if (w < 99.99 || h < p.h - 0.01) {
+      // Sample a tiny backdrop for mismatched aspect ratios without cropping the foreground.
+      const bg = backdrop ??= document.createElement("canvas");
+      if (bg.width !== 12) { bg.width = 12; bg.height = 16; }
+      bg.getContext("2d")!.drawImage(media.source, 0, 0, 12, 16);
+      pen.drawImage(bg, 0, 0, 100, p.h + 1);
+      pen.fillStyle = "rgba(0,0,0,.52)";
+      pen.fillRect(0, 0, 100, p.h + 1);
+    }
+    pen.drawImage(media.source, (100 - w) / 2, (p.h - h) * 0.38, w, h);
   } else if (layer !== "words" && insert) {
     // Keep the whole verified raster above the caption area, including on square exports.
     const progress = Math.min(1, (time ?? 0) / (doc.shots?.[opts.index!]?.seconds || 7));
@@ -69,17 +87,24 @@ export function draw(pen: Pen, width: number, doc: Doc, size: Size, assets: Asse
     const side = size === "9:16" ? 38 : 25;
     productPhoto(pen, assets.product, { x: 5, y: (size === "9:16" ? 122 : p.h * 0.48) - side, w: side, h: side });
   }
+  if (opts.index && time !== undefined && time < 0.14 && layer !== "words" && !doc.handsOn && !doc.importedDemo) {
+    pen.save();
+    pen.globalAlpha *= 0.5 * (1 - ease(time / 0.14));
+    pen.fillStyle = doc.main;
+    pen.fillRect(0,0,100,p.h);
+    pen.restore();
+  }
   if (layer !== "base" && opts.caption !== undefined) {
     const box = captionBox(pen, doc, size, opts.caption);
     if (box) {
-      if (doc.handsOn || doc.importedDemo) box.y = p.h - (size === "9:16" ? 17 : 6) - box.h;
-      const n = time === undefined ? 1 : ease((time - 0.15) / 0.45);
+      if (doc.handsOn || doc.importedDemo) box.y = p.h - (size === "9:16" ? 26 : 6) - box.h;
+      const n = time === undefined || doc.shots?.[opts.index ?? 0]?.cues?.length ? 1 : ease(time / 0.12);
       pen.save();
       pen.globalAlpha *= n;
       // A soft shade under the caption, so it reads on a bright shot.
       const g = pen.createLinearGradient(0, box.y - 14, 0, box.y + box.h + 10);
       g.addColorStop(0, "rgba(0,0,0,0)");
-      g.addColorStop(0.5, "rgba(0,0,0,0.28)");
+      g.addColorStop(0.5, "rgba(0,0,0,0.72)");
       g.addColorStop(1, "rgba(0,0,0,0)");
       pen.fillStyle = g;
       pen.fillRect(0, box.y - 14, 100, box.h + 24);
@@ -122,8 +147,9 @@ function base(pen: Pen, p: Plan, doc: Doc, size: Size, media: Picture | null, ti
     pen.save();
     shape(pen, p.photo);
     pen.clip();
-    if (media && doc.productOverlay && doc.layout === "end") {
-      productPhoto(pen, media, p.photo);
+    if (media && ((doc.productOverlay && doc.layout === "end") || (doc.protectPack && !doc.crop[size] && ["frame","panel","card","split","poster","end"].includes(doc.layout)))) {
+      const inset = zoom && time !== undefined ? 3 * (1 - ease(time/2)) : 0;
+      productPhoto(pen, media, {x:p.photo.x+inset,y:p.photo.y+inset,w:p.photo.w-2*inset,h:p.photo.h-2*inset});
     } else if (media) {
       const push = time !== undefined && zoom ? 1.14 - 0.14 * Math.min(1, time / MOTION_SECONDS) : 1;
       const c = coverOf(p.photo, media.w / media.h, doc.crop[size], doc.focus, p.aim);

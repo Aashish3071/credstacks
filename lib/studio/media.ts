@@ -174,9 +174,14 @@ export async function mixSound(doc: Doc): Promise<AudioBuffer> {
   });
   if (music) {
     const gain = new GainNode(ctx, { gain: 0 });
-    const level = voices.some(Boolean) ? 0.18 : 0.5;
-    gain.gain.linearRampToValueAtTime(level, 0.4);
-    gain.gain.setValueAtTime(level, Math.max(0.5, total - 1.5));
+    // Dip just before each line, release in pauses and bring up the end card.
+    const spoken = voices.flatMap((v,i) => v ? [{start:parts[i].start, end:parts[i].start + Math.min(v.duration,parts[i].seconds)}] : []);
+    for (let tick = 1; tick < total * 20; tick++) {
+      const t = tick / 20;
+      const duck = spoken.reduce((n,s) => Math.max(n, Math.min(1, 1+(t-s.start)/0.2, 1+(s.end-t)/0.45)), 0);
+      const level = spoken.length ? 0.34 - duck * 0.19 : 0.5;
+      gain.gain.linearRampToValueAtTime(level * Math.min(1,t/0.4,(total-t)/1.5), t);
+    }
     gain.gain.linearRampToValueAtTime(0, total);
     const node = new AudioBufferSourceNode(ctx, { buffer: music, loop: music.duration < total });
     node.connect(gain).connect(ctx.destination);

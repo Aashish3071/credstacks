@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { fillLine, newDoc, readFacts } from "@/lib/studio/doc";
+import { angleHeadlines, creativeBrief } from "@/lib/studio/creative";
 import { chooseLayouts } from "@/lib/studio/choose";
 import { lookAt, type Look } from "@/lib/studio/look";
 import { goals, langs, motions, PACK_IMAGES, scenes, type Brief, type GoalId, type Lang, type MotionId, type SceneId } from "@/lib/studio/recipes";
@@ -102,10 +103,17 @@ export function Create({ motion }: { motion: boolean }) {
       name: brand.name, headline: line, detail: d.detail, cta: g.cta[d.lang],
     });
 
+  const directions = creativeBrief(d.subject,d.detail);
+  const angles = goal.id === "intro" && d.lang === "en" && d.subject.trim() && !paid
+    ? angleHeadlines(d.subject,facts.note) : null;
   function variation(index: number) {
     const lines = goal.lines[d.lang];
     const line = lines[(d.line + index) % lines.length];
-    return build(index, goal, d.own || fillLine(line, d.subject, d.lang));
+    const doc = build(index, goal, d.own || angles?.[index] || fillLine(line, d.subject, d.lang));
+    if (angles && index && !d.own) {
+      doc.texts = doc.texts.map(t => t.role === "detail" ? {...t, text:d.subject} : t);
+    }
+    return { ...doc, protectPack: !!photo && !paid, sequence: video && !paid && !!photo };
   }
   const previews = [0,1,2].map(variation);
 
@@ -218,7 +226,7 @@ export function Create({ motion }: { motion: boolean }) {
     ...(left ? [{ id: "story" as const, label: "Product video", about: "AI plans three ideas, then films 3 to 5 shots from your photo, with captions and your end card." }] : []),
   ];
   const looks: Option<SceneId | MotionId | "own">[] = video
-    ? [{ id: "own", label: "Gentle movement", about: "Your photo zooms slowly. Free." }, ...motions.map((m) => ({ id: m.id, label: m.label, about: `AI clip. ${m.about}.` }))]
+    ? [{ id: "own", label: "Photo sequence", about: "Product, detail and call to action. Free." }, ...motions.map((m) => ({ id: m.id, label: m.label, about: `AI clip. ${m.about}.` }))]
     : [{ id: "own", label: "My photo as it is", about: "Free." }, ...scenes.map((s) => ({ id: s.id, label: s.label, about: `AI picture. ${s.about}.` }))];
   async function importProduct() {
     setProblem("");
@@ -292,7 +300,9 @@ export function Create({ motion }: { motion: boolean }) {
                     <>
                       {!pack && (
                         <>
-                          <Options legend="Headline" list={goal.lines[d.lang].map((l, i) => ({ id: String(i), label: fillLine(l, d.subject, d.lang) }))} value={d.own === null ? String(d.line) : null} set={(v) => set({ line: Number(v), own: null })} />
+                          <Options legend="Headline" list={(angles ?? goal.lines[d.lang].map(l => fillLine(l,d.subject,d.lang))).map((label,i) => ({ id: String(i), label }))}
+                            value={d.own === null ? String(angles ? variant : d.line) : null}
+                            set={(v) => { if (angles) { choose(Number(v)); set({own:null}); } else set({ line:Number(v), own:null }); }} />
                           <label className="field"><span>Or write your own</span><input value={d.own ?? ""} maxLength={90} onChange={(e) => set({ own: e.target.value || null })} /></label>
                         </>
                       )}
@@ -345,6 +355,7 @@ export function Create({ motion }: { motion: boolean }) {
             </section>
           )}
 
+          {pack && <p className="lead">{directions.map(d => d.title).join(" · ")}. For an ingredient composition, enter a confirmed ingredient in the detail field, e.g. “Ingredients: Oat”.</p>}
           {!pack && !story && <section className="gallery">
             <div className="ideas-title">
               <h2>Choose a direction</h2>
@@ -356,7 +367,7 @@ export function Create({ motion }: { motion: boolean }) {
             {photo && d.subject.trim() ? <ul className="ideas">{previews.map((doc,i) =>
               <li key={i}><button className="idea" aria-pressed={variant === i} onClick={() => choose(i)}>
                 <span className="face"><AdCanvas doc={doc} size="4:5" label="" /></span>
-                <b>{variant === i ? "Selected · " : ""}Layout {i+1}</b>
+                <b>{variant === i ? "Selected · " : ""}{angles && !d.own ? directions[i].title : "Layout " + (i+1)}</b>
               </button></li>)}</ul> : <p className="lead">Add a name and photo to preview three layouts with your product.</p>}
           </section>}
     </div>
