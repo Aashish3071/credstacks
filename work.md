@@ -1,9 +1,47 @@
 # Credstacks — development log
 
-**Updated:** 25 December 2026  
-**Product direction:** Credstacks is a performance advertising creation platform for static ads, product video ads and creator-led UGC ads. It is not a general AI filmmaking, cinematic storytelling or entertainment-content generator.
+**Updated 27 December 2026 · Production through [PR #27](https://github.com/Aashish3071/credstacks/pull/27)**
 
-This log records completed work, test evidence, limitations, and the next implementation priorities. A merged change is not necessarily a verified production workflow.
+## Current position
+
+Studio can create, edit, save and export ads. **Creative quality is the main launch blocker.** The latest campaign played successfully, but the UGC ad showed a third hand. We have yet to demonstrate that a customer can get consistently usable ads from a product URL without manual production work.
+
+### What has shipped
+
+- The website explains the ad formats and shows examples in the 3D phone. Studio has its own home, mobile navigation, a creative editor, My ads, Brand kit and resumable projects.
+- Users can import a product URL or photo, review extracted information, choose a creative direction and edit copy and layouts for feed, Stories and square placements.
+- The generation workflow includes fal.ai and OpenRouter integration, storyboard planning, credit estimates, shot retries and checks on generated packaging. Free testing accepts imported footage and timed captions.
+- [PR #27](https://github.com/Aashish3071/credstacks/commit/732a3e7cf03faa97c64b43137c09b6d8115f6c49) added category-aware directions, portrait keyframe requests, photo sequences and audio improvements. The [production deployment](https://vercel.com/aarav-sharmas-projects-e6441fbe/credstacks/4LeeKsTdS4j5PbNpgMhmWxGD2GJS) succeeded. The 31 automated tests passed before release.
+
+### Live ATTITUDE test and current roadblocks
+
+The 26 December test used ATTITUDE Super Leaves Body Cream, Pear & Amber. Studio showed zero AI image and clip credits. Fresh media came from fal Agent’s separate daily allowance. We prepared the clips, music and caption timing externally and used live Studio for assembly and export. No Creatify footage was used. **Provider spend was $0.** This run did not establish the cost, reliability or quality of the automated API workflow.
+
+| Output | What worked | What blocks launch |
+|---|---|---|
+| 5 static ads | Three product-photo designs and two contextual Stories exported. | The standard designs repeat the same pack shot. Some crops and text compete with the label. Changing layout alone gives advertisers little to test. |
+| 2 product videos | Both six-second vertical photo sequences exported. | They look like animated slides. A product commercial needs real interaction, purposeful camera movement and sound tied to the action. |
+| 1 UGC ad | The 1080 × 1920 WebM played to 30.02 seconds with speech, music and captions. An MP4 copy was made separately. | **Reject for publication.** At roughly 19–25 seconds, two hands rub in cream while a third holds the tube. The fault is visible in the original H3 Max take. The review missed it before delivery. |
+
+The free import path demonstrated editing and playback. It did not exercise the paid pipeline’s automated review. Treat the three-hand clip as a regression case. A successful export alone cannot establish that an ad is suitable for a campaign.
+
+## Final goal
+
+A business owner or performance marketer can supply a product URL or photo, confirm product facts and brand assets, compare genuinely different concepts and see the expected cost before generation. Credstacks then produces editable static ads, multi-shot product commercials and 30-second vertical creator demonstrations ready for Meta, Instagram and TikTok. The product stays focused on advertising.
+
+The business goal is repeat revenue from creatives customers can confidently run. Measure how many ads customers accept without external repair, what each accepted ad costs including retries, and whether customers return to create another campaign.
+
+## Proposed next work and launch criteria
+
+1. **Creative intelligence and quality assurance together (Phases 1 and 5).** Give each concept a distinct audience motivation, hook, visual treatment and verified reason to buy. Check proposed concepts for repetition. Inspect rendered shots for anatomy, product position, label accuracy, identity, speech, lip sync and continuity. Flag uncertainty for review. A test must catch the ATTITUDE defect, identify the affected shot and preserve the approved shots. Retry only within the approved budget.
+2. **Static production (Phase 2).** Preserve the original package, generate contextual surroundings and realistic shadows, and place editable typography outside the product. Compare lifestyle, demonstration and editorial concepts side by side. Only use verified ingredients and claims.
+3. **Product commercials (Phase 3).** Keep photo animation as a separate option. Demonstrate a 15-second commercial with a reveal, a real use sequence, coordinated sound and a legible end card.
+4. **UGC production (Phase 4).** Track each hand and the tube across cuts. Show the presenter setting down the tube before using both hands. Keep one identity and voice, time shots to narration and verify captions against the final audio.
+5. **Production readiness (Phase 6).** Run the complete URL-to-export workflow across multiple products and devices without outside editing. Measure rejection rates, retry costs, latency and cost per accepted ad. Test recovery and have advertisers assess launch readiness in a beta. Keep testing free-only unless a spend limit is explicitly approved. Billing remains deferred.
+
+## Earlier implementation and test records
+
+The entries below preserve the evidence available at each milestone. The status and proposed order above supersede older priorities.
 
 ## Development history
 
@@ -25,7 +63,7 @@ This log records completed work, test evidence, limitations, and the next implem
 - Paid storyboard generation uses three to five shots, saves completed shots and can resume failed shots. Credit estimates are in internal clip credits rather than a guaranteed provider-dollar quote.
 - Free testing is deliberately separate from paid generation. Browser-local IndexedDB stores account-keyed drafts and media. Local test directions are templates, not live AI-generated storyboard concepts.
 
-## Recent customer/product test
+## Earlier customer/product test
 
 The reference product was ATTITUDE Super Leaves body cream, Pear & Amber. A separate zero-provider-spend experiment generated footage using fal Agent's available free allowance. No Creatify footage was used in that experiment. The imported-clip workflow assembled a 30-second ad with original product imagery for the end card.
 
@@ -54,7 +92,7 @@ Earlier issues included inconsistent generated packaging text, interruptions in 
 5. Assemble and preview the ad, then download. Drafts stay in that browser; the mode does not sync to My ads. Clear the local draft on a shared computer.
 6. If fal Agent's allowance is exhausted, stop and resume later. Credstacks does not programmatically access or transfer Agent daily credits, and does not promise any external generation will be free.
 
-## Outstanding work and priorities
+## Earlier backlog
 
 1. **Verify the complete production Studio workflow** — run the deployed app on a reference product with an explicitly authorized spend cap or valid provider API credits, record model-level actual bills, retry charges and generation times. A fal Agent test is not an end-to-end paid API test.
 2. **UGC fidelity** — preserve presenter identity, accurate product packaging and label throughout every shot, detect absent or incorrect speech, validate duration and claims, improve original-photo compositing on product close-ups and label repair. Avoid fictional customer testimonials.
@@ -145,5 +183,5 @@ The preview and both GitHub checks passed. Before merge, 27 offline tests passed
 - Differentiate pack and storyboard directions by buyer motivation. Keep ingredient styling opt-in via explicit product facts. Compare visible package text against the reference before accepting generated pack images.
 - Add an editable three-part photo video, shot-specific product camera directions, short cut transitions and voice-aware music levels. Request portrait fal keyframes for vertical video.
 - Fit the entire presenter take and support SRT timing across cuts in Free testing. Tested with existing ATTITUDE footage at 402 CSS pixels, exported a 30-second portrait WebM with audio. The square source uses a softened background.
-- Zero paid provider calls. Fresh image fidelity, hand motion, native presenter framing and generated audio still need live validation. No billing changes.
+- At preview, zero paid provider calls. Fresh image fidelity, hand motion, native presenter framing and generated audio still need live validation. No billing changes.
 - Release checks passed on preview (31 tests, static editing and resume, six-second photo sequence, imported presenter playback). Live validation is separate from these preview results.
