@@ -537,6 +537,9 @@ export function Editor({ item }: { item: Item }) {
               <button type="button" aria-pressed={looks} onClick={() => setLooks(true)}>Look</button>
             </div>
             {looks ? <>
+            {video && doc.media?.kind === "image" && !doc.shots && <label>
+              <input type="checkbox" checked={!!doc.sequence} onChange={e => { const sequence = e.target.checked; change(d => ({...d,sequence})); }} /> Three-part photo sequence
+            </label>}
             <div className="field"><span>Layout</span>
               <div className="pills">{layouts.map((l) => <button key={l.id} type="button" aria-pressed={doc.layout === l.id} onClick={() => change((d) => ({ ...d, layout: l.id, nudge: {} }))}>{l.label}</button>)}</div>
             </div>

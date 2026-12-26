@@ -18,7 +18,7 @@ type Provider = {
   check(key: string): Promise<void>;
   // Reads pictures and answers in words. The engine asks for JSON and checks what comes back.
   think(key: string, rules: string, ask: string, photos: Photo[]): Promise<string>;
-  image(key: string, prompt: string, photo: Photo | null, signal?: AbortSignal, route?: ImageRoute, identity?: Photo): Promise<Response | Uint8Array<ArrayBuffer>>;
+  image(key: string, prompt: string, photo: Photo | null, signal?: AbortSignal, route?: ImageRoute, identity?: Photo, vertical?: boolean): Promise<Response | Uint8Array<ArrayBuffer>>;
   // first is the opening frame. Services that can also take a last frame end the clip on it.
   // speech: a spoken line the person on screen says, lips in time with it. Only services with talk can take it.
   startVideo(key: string, prompt: string, first: Photo, last?: Photo, seconds?: number, speech?: Sound, route?: VideoRoute): Promise<string>;
@@ -220,7 +220,7 @@ const fal: Provider = {
     if (!res.ok) await explain(res, "fal.ai");
     return String((await res.json())?.output ?? "");
   },
-  async image(key, prompt, photo, signal = slow(), route = "nano", identity) {
+  async image(key, prompt, photo, signal = slow(), route = "nano", identity, vertical = false) {
     const flux = !photo || route === "flux";
     const model = flux ? "fal-ai/flux-2/klein/9b" : "google/nano-banana-2.1";
     const res = await measured("https://fal.run/" + model + (photo ? "/edit" : ""), {
@@ -228,7 +228,7 @@ const fal: Provider = {
       headers: { Authorization: "Key " + key, "Content-Type": "application/json" },
       body: JSON.stringify({
         prompt, output_format: "jpeg",
-        ...(flux ? { image_size: { width: 800, height: 1200 } } : { aspect_ratio: "2:3" }),
+        ...(flux ? { image_size: vertical ? { width: 720, height: 1280 } : { width: 800, height: 1200 } } : { aspect_ratio: vertical ? "9:16" : "2:3" }),
         ...(photo && { image_urls: identity ? [dataUrl(photo), dataUrl(identity)] : [dataUrl(photo)] }),
       }),
       signal,

@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { testPlans, shotBrief, testEstimate, SHOT_LENGTH, type AdFormat } from "@/lib/studio/free-test";
+import { timedShots, testPlans, shotBrief, testEstimate, SHOT_LENGTH, type AdFormat } from "@/lib/studio/free-test";
 import { newDoc, type Doc, type Size } from "@/lib/studio/doc";
 import { exportImage, exportVideo, inspectVideo, openPicture } from "@/lib/studio/media";
 
 type Clip = { file: Blob; name: string; seconds: number; audio: boolean };
-type Draft = { hands?: boolean; format: AdFormat; product: string; detail: string; cta: string; photo?: Blob; selected: number; clips: (Clip | null)[]; size: Size };
+type Draft = { subtitles?: string; hands?: boolean; format: AdFormat; product: string; detail: string; cta: string; photo?: Blob; selected: number; clips: (Clip | null)[]; size: Size };
 const empty = (): Draft => ({ format: "ugc", product: "", detail: "", cta: "Shop now", selected: 0, clips: [null, null, null], size: "9:16" });
 const db = () => new Promise<IDBDatabase>((resolve, reject) => {
   const request = indexedDB.open("credstacks-free-test-v1", 1);
@@ -72,7 +72,7 @@ export function FreeTest({ account }: { account: string }) {
   }
   function choose(format: AdFormat, selected = 0) {
     if (draft.clips.some(Boolean) && !window.confirm("Change concept and clear the imported clips?")) return;
-    change({ format, selected, hands: format === "ugc" && selected === 2, clips: [null, null, null], size: format === "static" ? "4:5" : "9:16" });
+    change({ format, selected, subtitles: "", hands: format === "ugc" && selected === 2, clips: [null, null, null], size: format === "static" ? "4:5" : "9:16" });
   }
   async function upload(file: File | undefined, index?: number) {
     if (!file) return;
@@ -102,6 +102,7 @@ export function FreeTest({ account }: { account: string }) {
         name: draft.product, headline: draft.product, detail: draft.detail, cta: draft.cta });
       if (video) {
         doc.shots = plan.shots.map((s, i) => ({ blob: String(i), seconds: hands ? [15, 6, 9][i] : SHOT_LENGTH, words: s.caption }));
+        doc.shots = timedShots(doc.shots, draft.subtitles ?? "");
         doc.ai = draft.format === "ugc";
         doc.importedDemo = doc.ai;
         doc.ending = !hands;
@@ -149,6 +150,9 @@ export function FreeTest({ account }: { account: string }) {
         <label>Import clip<input type="file" disabled={busy || !draft.product.trim() || !draft.photo} accept="video/*" onChange={e => void upload(e.target.files?.[0], i)} /></label>
         {draft.clips[i] && <><Preview file={draft.clips[i]!.file} video /><small>{draft.clips[i]!.name} · {draft.clips[i]!.seconds.toFixed(1)}s · {draft.clips[i]!.audio ? "Audio track" : "No audio"}</small><button disabled={busy} onClick={() => change({ clips: draft.clips.map((c, j) => j === i ? null : c) })}>Remove</button></>}
       </article>)}</div>
+      <label>Timed captions (optional SRT)
+        <textarea rows={3} disabled={busy} value={draft.subtitles ?? ""} onChange={e => change({subtitles:e.target.value})} placeholder="Paste SRT for the final edit. Leave blank for shot captions." />
+      </label>
       <p>{hands ? "Import two 15-second presenter takes and a 6-second demonstration. The demo replaces the first six seconds of the closing picture while its narration continues. Preview the hands, packaging and speech." : "Review the product and audio. Studio uses nine seconds per clip and a three-second product end card."}</p>
     </section>}
     {error && <p role="alert" className="ft-error">{error}</p>}

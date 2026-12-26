@@ -51,3 +51,32 @@ export const testEstimate = (format: AdFormat) => ({
   shots: format === "static" ? 0 : 3,
   seconds: format === "static" ? 0 : 3 * SHOT_LENGTH + END_LENGTH,
 });
+
+// Convert final-edit SRT timestamps to the local timeline of each take.
+export function timedShots(shots: import("./doc").Shot[], srt: string) {
+  if (!srt.trim()) return shots;
+  const duration = shots.reduce((sum, s) => sum + s.seconds, 0);
+  let previous = 0;
+  const cues = srt.trim().replace(/\r/g,"").split(/\n\s*\n/).map((block,i) => {
+    const lines = block.trim().split("\n");
+    if (/^\d+$/.test(lines[0])) lines.shift();
+    const [at, until, extra] = (lines.shift() ?? "").split(/\s*-->\s*/).map(value => {
+      const m = /^(\d\d):([0-5]\d):([0-5]\d)[,.](\d{3})$/.exec(value);
+      return m ? +m[1]*3600 + +m[2]*60 + +m[3] + +m[4]/1000 : NaN;
+    });
+    const text = lines.join(" ").trim();
+    if (!(at >= previous && until > at && until <= duration) || extra !== undefined || !text || text.length > 80)
+      throw Error(`Check SRT cue ${i+1}. Use up to 80 characters and ordered, non-overlapping times within ${duration}s.`);
+    previous = until;
+    return { at, until, text };
+  });
+  let end = 0;
+  return shots.map(s => {
+    const start = end;
+    end += s.seconds;
+    const local = cues.filter(c => c.until > start && c.at < end).map(c => ({
+      at: Math.max(0,c.at-start), until: Math.min(end,c.until)-start, text:c.text
+    }));
+    return {...s, line:s.words, cues:local.length ? local : [{at:0,text:""}]};
+  });
+}

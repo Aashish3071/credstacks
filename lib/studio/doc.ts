@@ -56,6 +56,8 @@ export type Doc = {
   // Music under a product video, as a stored file.
   music?: string;
   // Presenter provenance stays in Studio. The product is composited from the original poster.
+  sequence?: boolean;
+  protectPack?: boolean;
   importedDemo?: boolean;
   handsOn?: boolean;
   heldPhoto?: string;
@@ -65,7 +67,7 @@ export type Doc = {
 };
 // line and voice: the words spoken over the shot and their sound file. cues: when each part of the line is heard, in
 // seconds from the start of the shot. Captions follow the cues while the caption still reads as the spoken line.
-export type Shot = { moving?: boolean; heard?: number; view?: import("./ugc").View; originalFallback?: boolean; blob?: string; seconds: number; words: string; line?: string; voice?: string; cues?: { at: number; text: string }[] };
+export type Shot = { moving?: boolean; heard?: number; view?: import("./ugc").View; originalFallback?: boolean; blob?: string; seconds: number; words: string; line?: string; voice?: string; cues?: { at: number; until?: number; text: string }[] };
 
 // A product video with a voice or music plays to its own timeline: every shot lasts its planned seconds, and the sound
 // comes from the voice and music instead of the clips.
@@ -75,8 +77,9 @@ export const hasSound = (doc: Doc) => !!doc.music || !!doc.shots?.some((s) => s.
 export function captionAt(shot: Shot, t: number | undefined): string {
   if (!shot.cues?.length || shot.words !== shot.line) return shot.words;
   if (t === undefined) return shot.words;
-  let text = shot.cues[0].text;
-  for (const c of shot.cues) if (c.at <= t) text = c.text;
+  if (shot.heard !== undefined && t > shot.heard + 0.1) return "";
+  let text = "";
+  for (const c of shot.cues) if (c.at <= t && t < (c.until ?? Infinity)) text = c.text;
   return text;
 }
 
