@@ -56,7 +56,7 @@ export function SampleBusinesses({ title, then }: { title: string; then: string 
 
 const types = ["E-commerce", "Automotive", "Spa", "Salon", "Clinic", "Café or restaurant", "Local shop", "Services", "Other"];
 
-export function BrandPage() {
+export function BrandPage({identity}: {identity?: boolean}) {
   const { brand, setBrand, say } = useStudio();
   const [busy, setBusy] = useState(false);
   const set = (change: Partial<Brand>) => setBrand({ ...brand, ...change });
@@ -90,7 +90,7 @@ export function BrandPage() {
   }
 
   return (
-    <BrandLibrary>
+    <BrandLibrary identity={identity}>
       <div className="form">
         <label className="field"><span>Website</span>
           <input type="url" value={brand.website ?? ""} placeholder="https://example.com" maxLength={500} onChange={e => set({ website: e.target.value })} />

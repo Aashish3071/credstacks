@@ -22,13 +22,13 @@ const usual: Record<Pack["goal"], SceneId[]> = {
   visit: ["place", "inuse", "daylight"],
 };
 
-const PLAN_RULES = `You plan short advertisements for small businesses in India. You are given one photo and some facts.
+const PLAN_RULES = `You plan short advertisements for businesses selling through social ads. You are given one photo and some facts.
 Reply with JSON only, in this shape:
 {"ideas":[{"headline":"","setting":""}],"clip":{"headline":"","movement":""}}
 
 Headlines:
 - At most 8 words, in the language asked for. Natural and specific to what the photo shows. No emoji, hashtags or quotation marks.
-- Each headline takes a different angle.
+- Build a matched set for the chosen objective. First identify the product in a clean hero composition. Next show a real use occasion. Third focus on one visible detail or a supplied offer. Give each a different opening and visual composition. Keep packaging facing the camera.
 - Use only the facts given. Never add a price, number, discount, date, award, guarantee, health result or comparison with others.
 
 Settings and movement:
@@ -84,8 +84,8 @@ export async function planPack(pack: Pack, business: string, images: number, pho
   const used = new Set<string>();
   const headline = (v: unknown, n: number) => {
     const own = honest(v, pack);
-    const text = own && !used.has(own) ? own : (lines.find((l) => !used.has(l)) ?? lines[n % lines.length]);
-    used.add(text);
+    const text = own && !used.has(own.toLowerCase()) ? own : (lines.find((l) => !used.has(l.toLowerCase())) ?? lines[n % lines.length]);
+    used.add(text.toLowerCase());
     return text;
   };
   const ideas = Array.from({ length: images }, (_, n) => ({

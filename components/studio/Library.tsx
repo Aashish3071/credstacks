@@ -18,32 +18,27 @@ const day = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short" })
 export function Library() {
   const { items } = useStudio();
   const [filter, setFilter] = useState<(typeof filters)[number]["id"]>("all");
+  const [sort, order] = useState("updated");
   const [find, setFind] = useState("");
   const [saving, setSaving] = useState<Item | null>(null);
 
-  if (!items.length) {
-    return (
-      <section className="empty">
-        <h1>My ads</h1>
-        <p>Everything you make is kept here, ready to edit and download.</p>
-        <a className="btn main" href="#studio">Make your first ad</a>
-      </section>
-    );
-  }
-
-  const shown = items.filter((i) => (filter === "all" || i.kind === filter) && i.name.toLowerCase().includes(find.trim().toLowerCase()));
+  const shown = items.filter((i) => (filter === "all" || i.kind === filter) && i.name.toLowerCase().includes(find.trim().toLowerCase())).sort((a,b) => sort === "name" ? a.name.localeCompare(b.name) : sort === "created" ? b.created - a.created : b.updated - a.updated);
   return (
     <>
+      <div className="wsTitle"><h1>My ads</h1><a className="btn main" href="#studio">＋ Create ad</a></div>
+      <p className="lead">Edit, duplicate and download your designs. <a href="#boards">Open video storyboards →</a></p>
       <div className="head">
-        <h1>My ads</h1>
         <div className="pills" role="group" aria-label="Show">
           {filters.map((f) => (
             <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}>{f.label}</button>
           ))}
         </div>
-        <input type="search" aria-label="Search your ads" placeholder="Search" value={find} onChange={(e) => setFind(e.target.value)} />
+        <input type="search" aria-label="Search your ads" placeholder="Search by name" value={find} onChange={(e) => setFind(e.target.value)} />
+        <select aria-label="Sort ads" value={sort} onChange={e => order(e.target.value)}>
+          <option value="updated">Last edited</option><option value="created">Newest first</option><option value="name">Name A–Z</option>
+        </select>
       </div>
-      {shown.length ? (
+      {!items.length ? <div className="wsEmpty"><b>No saved ads yet</b><p>Create your first design with a product photo.</p><a href="#static">Start a static ad →</a></div> : shown.length ? (
         <ul className="grid">
           {shown.map((i) => <Card key={i.id} item={i} onDownload={() => setSaving(i)} />)}
         </ul>
@@ -129,14 +124,16 @@ function Card({ item, onDownload }: { item: Item; onDownload: () => void }) {
           </button>
           {menu && (
             <div role="menu">
-              {status === "ready" && choice("Edit", () => go(`edit-${item.id}`))}
-              {status === "ready" && choice("Download", onDownload)}
               {!(item.pack && status === "working") && choice("Rename", () => setNaming(true))}
               {status === "ready" && choice("Duplicate", copy)}
               {choice("Delete", () => remove(item))}
             </div>
           )}
         </div>
+      </div>
+      <div className="wsActions">
+        {status === "ready" && <><a href={"#edit-" + item.id}>Edit</a><button onClick={onDownload}>Download</button></>}
+        {item.project && <a href={"#board-" + item.project}>Storyboard</a>}
       </div>
       {item.note && status === "ready" && (
         <p className="note">{item.note} <button type="button" className="link" onClick={() => patch(item.id, { note: undefined })}>Looks fine</button></p>

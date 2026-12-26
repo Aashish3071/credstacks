@@ -7,7 +7,7 @@ import { demoAction, demoLabels, viewLabels } from "@/lib/studio/ugc";
 import { Storyboard } from "./Storyboard";
 import { Mark } from "../Chrome";
 import { BlobImg } from "./BrandPage";
-import { blank, usePhotos } from "./Create";
+import { usePhotos } from "./Create";
 import { useStudio } from "./Studio";
 import { concepts } from "@/lib/studio/api";
 import { exportVideo, shrink } from "@/lib/studio/media";
@@ -15,7 +15,7 @@ import { direction, estimate, type Project } from "@/lib/studio/project";
 import { goals, langs, type Pack } from "@/lib/studio/recipes";
 import { newId, saveBlob, type Item } from "@/lib/studio/store";
 
-async function projects(project?: Project) {
+export async function projects(project?: Project) {
   const res = await fetch(
     "/api/studio/projects",
     project
@@ -102,11 +102,12 @@ function FinishedAd({ item }: { item: Item }) {
   </section>;
 }
 
-export function Conversation({ account, manual }: { account: boolean; manual: () => void }) {
+export function Conversation({ account, route }: { account: boolean; route: string }) {
   const { left, brand, items, setBrand, draft, addPack, retry, replaceShot } = useStudio();
   const photos = usePhotos();
   const [history, list] = useState<Project[]>([]);
   const [current, show] = useState<Project>();
+  const [audience, target] = useState("");
   const [text, type] = useState("");
   const [work, busy] = useState("");
   const [error, report] = useState("");
@@ -118,7 +119,7 @@ export function Conversation({ account, manual }: { account: boolean; manual: ()
   const [mode, setMode] = useState("demo");
   const [reuse, setReuse] = useState("");
   const creators = items.filter(i => i.status === "ready" && i.doc.presenterPhoto);
-  const [menu, toggle] = useState(false);
+  const [menu, toggle] = useState(route === "boards");
   const drawer = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const panel = drawer.current!;
@@ -137,7 +138,7 @@ export function Conversation({ account, manual }: { account: boolean; manual: ()
     goal: draft.current?.goal ?? "intro",
     lang: draft.current?.lang ?? "en",
     clip: false,
-    adType: "ugc",
+    adType: route === "video" ? "video" : "ugc",
   }));
 
   const top = useRef<HTMLDivElement>(null);
@@ -147,6 +148,11 @@ export function Conversation({ account, manual }: { account: boolean; manual: ()
     if (account)
       projects()
         .then((rows) => {
+          if (!gone && route.startsWith("board-")) {
+            const saved = rows.find(p => p.id === route.slice(6));
+            if (saved) start(saved);
+            else report("Storyboard unavailable. Open Projects to choose another.");
+          }
           if (!gone) list((prev) => [...prev, ...rows.filter((r) => !prev.some((p) => p.id === r.id))]);
         })
         .catch((e) => {
@@ -163,6 +169,7 @@ export function Conversation({ account, manual }: { account: boolean; manual: ()
   function start(p?: Project) {
     if (work) return;
     show(p);
+    target("");
     setMode("demo");
     setReuse("");
     set(p?.pack ?? { subject: "", detail: "", photo: "", goal: "intro", lang: "en", clip: false, adType: "ugc" });
@@ -223,7 +230,7 @@ export function Conversation({ account, manual }: { account: boolean; manual: ()
     }
   }
   async function read(url: string, brief?: string) {
-    update({ photo: "", subject: "", detail: "" });
+
     sourceText("");
     busy("Reading product page");
     report("");
@@ -248,7 +255,7 @@ export function Conversation({ account, manual }: { account: boolean; manual: ()
         pick(true);
         return report("No usable listing image. Upload a clear, front-facing photo with a readable label.");
       }
-      if (brief !== undefined && listing.adType === "ugc") await plan(listing, brief);
+      if (brief !== undefined) type(brief);
     } catch (e) {
       report(reason(e));
       expand(true);
@@ -278,9 +285,9 @@ export function Conversation({ account, manual }: { account: boolean; manual: ()
     if (left.confirm) return report("Confirm your email to start planning.");
     const messages = [
       ...(listing ? [] : current?.messages ?? []),
-      message || "Show three different advertising concepts for " + active.subject + ".",
+      [message || "Show three different advertising concepts for " + active.subject + ".", audience.trim() && "Intended audience — " + audience.trim()].filter(Boolean).join("\n"),
     ];
-    if (messages.length > 12) return report("Start a new chat to explore more ideas.");
+    if (messages.length > 12) return report("Start a new brief to explore more ideas.");
     report("");
     busy("Planning three storyboards");
     expand(false);
@@ -337,10 +344,6 @@ export function Conversation({ account, manual }: { account: boolean; manual: ()
       busy("");
     }
   }
-  function editor() {
-    draft.current = { ...blank, ...pack, photo: pack.photo || undefined, format: "image" };
-    manual();
-  }
   useEffect(() => {
     if (current && matchMedia("(max-width:860px)").matches)
       top.current?.scrollIntoView({ block: "start", behavior: "instant" });
@@ -357,10 +360,7 @@ export function Conversation({ account, manual }: { account: boolean; manual: ()
           </button>
         </header>
         <button className="newChat" disabled={disabled} onClick={() => start()}>
-          ＋ New chat
-        </button>
-        <button disabled={disabled} onClick={editor}>
-          Static & video ad editor
+          ＋ New video brief
         </button>
         <h2>Recent projects</h2>
         {history.length > 3 && (
@@ -394,7 +394,7 @@ export function Conversation({ account, manual }: { account: boolean; manual: ()
   );
   return (
     <div className="chatShell">
-      <aside className="chatSide" aria-label="Projects">{projectList}</aside>
+
       <dialog ref={drawer} className="chatSide projectsDialog" aria-label="Projects" onClose={() => toggle(false)}
         onClick={e => { if (e.target === e.currentTarget && e.clientX > e.currentTarget.getBoundingClientRect().right) toggle(false); }}>
         {menu && projectList}
@@ -402,15 +402,15 @@ export function Conversation({ account, manual }: { account: boolean; manual: ()
       <div className="chatMain">
         <header className="chatTop">
           <button aria-haspopup="dialog" aria-expanded={menu} onClick={() => toggle(true)}><span aria-hidden="true">☰ </span>Projects</button>
-          <b>{current?.pack.subject ?? "New chat"}</b>
+          <b>{current?.pack.subject ?? "Video brief"}</b>
           <a href="#plan">{left?.on ? credits(balance) + " clip credits" : "My plan"}</a>
         </header>
         <div className="chatStream" ref={top}>
           <div className="chatThread" data-empty={!current}>
             {!current && (
               <div className="chatIntro">
-                <h2>What are we advertising?</h2>
-                <p>Start with a product link or photo. Pick from three ideas before spending clip credits.</p>
+                <h2>{pack.adType === "ugc" ? "UGC ad" : "Product video"}</h2>
+                <p>Add a product, compare three storyboards, then approve the script and clip cost.</p>
               </div>
             )}
             {current && selected && quote && (
@@ -674,13 +674,18 @@ export function Conversation({ account, manual }: { account: boolean; manual: ()
                   {source}
                 </details>
               )}
+              {!current && <div className="chatFields">
+                <label>Audience (optional)
+                  <input maxLength={100} disabled={disabled} placeholder="Who should see this ad?" value={audience} onChange={e => target(e.target.value)} />
+                </label>
+              </div>}
               <label className="briefLabel" htmlFor="adBrief">{current ? "Revise the ad" : "Product link or creative brief"}</label>
               <textarea
                 id="adBrief"
                 placeholder={
                   current
                     ? "Ask for a different hook, setting or camera move…"
-                    : "Paste a link or describe your ad…"
+                    : "Paste a product link or describe the audience, offer and action…"
                 }
                 value={text}
                 maxLength={800}
@@ -742,16 +747,16 @@ export function Conversation({ account, manual }: { account: boolean; manual: ()
                 </select></label>
                 <button
                   className="chatAction"
-                  title="Plan three storyboards"
-                  aria-label="Plan three storyboards"
+                  
+                  aria-label={/https?:\/\//i.test(text) ? "Import product" : "Plan three storyboards"}
                   disabled={disabled || !!(current && !text.trim() && !changed)}
                 >
-                  Plan three storyboards <span aria-hidden="true">→</span>
+                  { /https?:\/\//i.test(text) ? "Import product" : "Plan three storyboards" } <span aria-hidden="true">→</span>
                 </button>
               </div>
             </form>
             <footer>
-              <span>Planning uses a paid AI API · 0 clip credits</span>
+              <span>Import is free. AI planning uses a paid API · 0 clip credits.</span>
               <span>9:16 · {pack.adType === "ugc" ? "30s UGC ad" : "Video ad"}</span>
             </footer>
           </div>

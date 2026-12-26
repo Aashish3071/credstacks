@@ -705,12 +705,9 @@ export const newDoc = ({ name, headline, detail, cta, focus, ...look }: NewAd): 
   };
 };
 
-// "Tan leather handbag" reads as "Meet the tan leather handbag" mid-line. Names such as "iPhone" or "Royal Enfield" stay as typed.
-const midLine = (s: string) => (/^\p{Lu}\p{Ll}+(\s\p{Ll}[\p{Ll}\s-]*)+$/u.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s);
-
 export function fillLine(line: string, subject: string, lang: Lang) {
   const typed = subject.trim();
-  const name = typed ? (line.startsWith("{x}") ? typed : midLine(typed)) : { en: "product", hinglish: "product", hi: "प्रोडक्ट" }[lang];
-  const text = line.replace("{x}", name);
+  const name = typed || { en: "product", hinglish: "product", hi: "प्रोडक्ट" }[lang];
+  const text = line.replace("{x}", () => name);
   return line.startsWith("{x}") && !typed ? text.charAt(0).toUpperCase() + text.slice(1) : text;
 }

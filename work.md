@@ -127,3 +127,9 @@ Merged as `16b9000b309228280c11b827d73c0c257a5628a6`. [Production deployment](ht
 ### [PR #25](https://github.com/Aashish3071/credstacks/pull/25) · 26 December 2026
 
 Merged to main as `d2772cf71640bc125360b61855547e070bbd24d5`. [Production deployment](https://vercel.com/aarav-sharmas-projects-e6441fbe/credstacks/4zssQCNquG8Dh6fhBcK4djHxp4ia) succeeded. Studio now offers four-shot hands-on UGC and a free local demonstration cut with continuous narration. TypeScript and 23 offline tests passed. Simulated provider tests covered rejection and retry. Mobile Chromium exported saved footage at 30.02s. Fresh paid generation, label and voice quality, real costs and physical Safari remain unverified.
+
+## 26 December 2026 · Studio workspace preview
+
+Home and the signed-in logo keep users in Studio. Choose a static ad, product video or UGC brief and resume recent work. My ads adds sorting and direct actions. Brand kit separates products, avatars, voices and identity. Static ads can import a listing, preview three layouts and pass the selected variation to the editor. Video briefs support audience guidance and require a separate planning action after URL import. Updated the homepage, plan guidance, image directions and script prompts. Preserved the phone showcase and billing.
+
+27 offline tests passed including graph references, ambiguous variants, social image fallback and brand casing. Local Chromium covered photo upload, layout choice, editing, My ads and reopening. Mock account checks across 320–1440px. No paid provider requests. Live imports across retailers, fresh provider quality and physical iOS remain unverified.

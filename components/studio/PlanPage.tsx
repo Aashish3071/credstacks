@@ -19,7 +19,7 @@ export function PlanPage() {
       <section>
         {left?.dailyRemaining !== undefined && <p>{left.dailyRemaining} clip attempts left in the rolling 24-hour window.</p>}
         <h2>What a render uses</h2>
-        <p className="lead">A new four-shot UGC plan uses three clip credits. The product close-up uses your original photo. A replacement costs one clip credit.</p>
+        <p className="lead">Standard UGC uses three clip credits with a still product shot. A hands-on demo uses four clips. A replacement costs one clip credit.</p>
         <a href="/studio/free-test">Test with your own clips for free →</a>
         <h2>AI pictures and clips</h2>
         <p className="lead">{left?.on ? "AI pictures and clips come out of the amounts above. Before you make one, the studio shows what it uses." : "AI pictures and clips aren’t switched on yet. Everything made from your own photos works now."}</p>

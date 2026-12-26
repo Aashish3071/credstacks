@@ -24,7 +24,7 @@ export const goals: Goal[] = [
     detail: "Price, such as ₹1,499",
     cta: { en: "Shop now", hinglish: "Abhi dekhein", hi: "अभी देखें" },
     lines: {
-      en: ["{x}, made for every day", "Meet the {x}", "Say hello to the {x}"],
+      en: ["{x}", "Meet {x}", "A closer look at {x}"],
       hinglish: ["Miliye {x} se", "{x}, roz ke liye", "Ab aapke liye: {x}"],
       hi: ["मिलिए {x} से", "{x}, हर दिन के लिए", "अब आपके लिए: {x}"],
     },
@@ -35,7 +35,7 @@ export const goals: Goal[] = [
     detail: "The offer, such as 20% off",
     cta: { en: "Get the offer", hinglish: "Offer dekhein", hi: "ऑफ़र देखें" },
     lines: {
-      en: ["{x}, now for less", "This week only: {x}", "A better price on the {x}"],
+      en: ["{x}", "Explore the {x} offer", "An offer on {x}"],
       hinglish: ["{x}, ab kam daam mein", "Sirf is hafte: {x}", "{x} par khaas offer"],
       hi: ["{x}, अब कम दाम में", "सिर्फ़ इस हफ़्ते: {x}", "{x} पर ख़ास ऑफ़र"],
     },
@@ -46,7 +46,7 @@ export const goals: Goal[] = [
     detail: "Price or date",
     cta: { en: "See it first", hinglish: "Pehle dekhein", hi: "पहले देखें" },
     lines: {
-      en: ["Just in: {x}", "The {x} is here", "New this week: {x}"],
+      en: ["Just in: {x}", "The {x} is here", "Introducing {x}"],
       hinglish: ["Naya aaya hai: {x}", "Aa gaya {x}", "Is hafte naya: {x}"],
       hi: ["नया आया है: {x}", "नया: {x}", "इस हफ़्ते नया: {x}"],
     },
@@ -68,7 +68,7 @@ export const goals: Goal[] = [
     detail: "Timing or price",
     cta: { en: "Book now", hinglish: "Abhi book karein", hi: "अभी बुक करें" },
     lines: {
-      en: ["Book your {x} today", "Time for {x}?", "{x}, whenever suits you"],
+      en: ["Book your {x} today", "Time for {x}?", "Plan your {x} visit"],
       hinglish: ["Aaj hi book karein {x}", "{x} ka time ho gaya?", "{x}, aapke time par"],
       hi: ["आज ही बुक करें {x}", "{x} का समय हो गया?", "{x}, आपके समय पर"],
     },
