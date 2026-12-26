@@ -123,3 +123,7 @@ Merged as `16b9000b309228280c11b827d73c0c257a5628a6`. [Production deployment](ht
 - Mobile Chromium at 402 × 740 restored a draft from saved ATTITUDE footage and played the 1080 × 1920 WebM through 30.02 seconds. No internal silence of one second or more. The last 1.91 seconds were quiet. Synthetic clips exercised all three aspect ratios. Mock provider and local database checks covered duplicate submission, application rejection, credit restoration and single-shot retry.
 - Offline comparison only. Run node scripts/presenter-benchmark.mjs with reviewed JSON on stdin. Include rejected attempts when comparing cost per usable second. No provider switch or live trials. Provider spend $0.
 - Still to verify live generation quality, label stability between sampled frames, lip sync, actual retry cost and physical iPhone playback. Deployment pending.
+
+### [PR #25](https://github.com/Aashish3071/credstacks/pull/25) · 26 December 2026
+
+Merged to main as `d2772cf71640bc125360b61855547e070bbd24d5`. [Production deployment](https://vercel.com/aarav-sharmas-projects-e6441fbe/credstacks/4zssQCNquG8Dh6fhBcK4djHxp4ia) succeeded. Studio now offers four-shot hands-on UGC and a free local demonstration cut with continuous narration. TypeScript and 23 offline tests passed. Simulated provider tests covered rejection and retry. Mobile Chromium exported saved footage at 30.02s. Fresh paid generation, label and voice quality, real costs and physical Safari remain unverified.
