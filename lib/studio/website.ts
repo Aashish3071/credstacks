@@ -100,11 +100,23 @@ function structuredProduct(html: string) {
     try {
       const root = JSON.parse(tag.slice(start + 1).split(/<\/script>/i, 1)[0]);
       const nodes = Array.isArray(root) ? root : Array.isArray(root?.["@graph"]) ? root["@graph"] : [root];
-      const results = nodes.filter((n: Record<string, unknown>) => n?.["@type"] === "Product");
+      type Node = Record<string, unknown>;
+      const objects: Node[] = nodes.filter((n: unknown) => n && typeof n === "object");
+      const ids = new Map(objects.filter(n => typeof n["@id"] === "string").map(n => [n["@id"], n]));
+      const resolve = (n: Node) => ids.get(n?.["@id"]) ?? n;
+      const product = (n: Node) => [n?.["@type"]].flat().some(t =>
+        typeof t === "string" && /^(?:https?:\/\/schema\.org\/)?Product$/i.test(t));
+      // Prefer an explicit primary entity. Do not traverse recommendation arrays.
+      const primary = objects.map(n => resolve(n.mainEntity as Node)).filter(product);
+      const results = primary.length ? primary : objects.filter(product);
       if (results.length !== 1) continue;
       const data = results[0];
-      const first = Array.isArray(data.image) ? data.image[0] : data.image;
-      const image = typeof first === "string" ? first : first?.url;
+      const image = [data.image].flat().map(entry => {
+        if (typeof entry === "string") return entry;
+        if (!entry || typeof entry !== "object") return undefined;
+        const obj = resolve(entry as Node);
+        return obj?.contentUrl || obj?.url;
+      }).find(value => typeof value === "string" && value.trim());
       return {
         name: typeof data.name === "string" ? data.name : "",
         image: typeof image === "string" ? image : "",
@@ -133,13 +145,13 @@ export function metadata(html: string, product = false) {
       .replace(/\s+/g, " ")
       .trim();
   const listing = product ? structuredProduct(html) : undefined;
-  const image = product && clean(listing?.image || fields.get("og:image") || fields.get("twitter:image") || "");
+  const image = product && clean(listing?.image || fields.get("og:image:secure_url") || fields.get("og:image") || fields.get("og:image:url") || fields.get("twitter:image") || fields.get("twitter:image:src") || "");
   return {
     ...(image && { image }),
     name: clean(
-      (product ? listing?.name || fields.get("og:title") : fields.get("og:site_name")) || html.match(/<title[^>]*>([^<]{1,1000})</i)?.[1] || fields.get("og:title") || "",
+      (product ? listing?.name || fields.get("og:title") || fields.get("twitter:title") : fields.get("og:site_name")) || html.match(/<title[^>]*>([^<]{1,1000})</i)?.[1] || fields.get("og:title") || "",
     ).slice(0, product ? 60 : 40),
-    description: clean(listing?.description || fields.get("description") || fields.get("og:description") || "").slice(0, 320),
+    description: clean((listing?.description || fields.get("og:description") || fields.get("description") || fields.get("twitter:description") || "").replace(/<[^>]{1,512}>/g, " ")).slice(0, 320),
   };
 }
 

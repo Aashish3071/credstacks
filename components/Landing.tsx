@@ -85,7 +85,8 @@ function Product() {
 }
 
 const questions = [
-  { q: "What files can I download?", a: "Save still images as PNG files and videos as MP4 files. Download the sizes you need, then upload them to your social account or ads manager." },
+  { q: "What files can I download?", a: "Export PNG images. Video exports use MP4 or WebM depending on browser support. Download the sizes you need, then upload them to your social account or ads manager." },
+  { q: "How do I turn a product link into a UGC ad?", a: "Choose UGC ad in Studio and paste a public product URL. Check the imported photo, confirm a product detail and review three storyboards. You can edit the script and see the clip credits needed before you render. If a store blocks imports, upload your photo directly." },
   { q: "Can I write ads in Hindi?", a: "Choose Hindi, Hinglish or English in the Studio. You can adjust the wording before you export." },
   { q: "Will AI change my product?", a: "Generated scenes can alter fine details. Check labels, colours and packaging against the original, or use the original photo when those details need to stay exact." },
 ];
@@ -97,10 +98,10 @@ export function Landing() {
     <main className="home in">
       <section className="opening-ad" data-sample={samples[shown].id}>
         <div className="pitch">
-          <h1>One photo.<br />Three ads.<br /><span>Ready to post.</span></h1>
-          <p>Create branded image and video ads from a product photo. Preview each size for Instagram and Facebook.</p>
+          <h1>One product.<br />More ways<br /><span>to sell it.</span></h1>
+          <p>Turn a product photo or link into static ads, product videos and presenter-led UGC for Instagram and Facebook.</p>
           <a className="btn main" href="/studio">Create your first ad <Arrow /></a>
-          <small>Free with your own photos. No card needed.</small>
+          <small>Free photo editor. AI generation uses credits.</small>
         </div>
         <div className="show">
             <HeroPhone paused={paused} shown={shown} onShow={setShown} />
@@ -121,8 +122,8 @@ export function Landing() {
       <section id="how" className="steps-home">
         <h2>How it works</h2>
         <ol>
-          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h20v16H2z M2 17l6-6 5 5 3-3 6 6 M17 8a1 1 0 1 0 0 .1" /></svg><h3>Upload a photo</h3><p>Use a clear shot with space around the subject for cropping.</p></li>
-          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8l10-5 10 5-10 5z M2 12l10 5 10-5 M2 16l10 5 10-5" /></svg><h3>Choose a goal</h3><p>Introduce a product, announce an offer or invite bookings.</p></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h20v16H2z M2 17l6-6 5 5 3-3 6 6 M17 8a1 1 0 1 0 0 .1" /></svg><h3>Add your product</h3><p>Paste a listing or upload a clear photo. Check that the packaging matches the variant you sell.</p></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8l10-5 10 5-10 5z M2 12l10 5 10-5 M2 16l10 5 10-5" /></svg><h3>Choose a direction</h3><p>Compare static layouts or review three video concepts and adjust the script for your audience.</p></li>
           <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4H3v17h17V11 M8 16l1-4 10-10 3 3-10 10z" /></svg><h3>Check the details</h3><p>Confirm the price, dates and call to action before you export.</p></li>
         </ol>
         <a href="/how-it-works" className="more">See the full walkthrough</a>

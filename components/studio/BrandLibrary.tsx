@@ -198,10 +198,10 @@ function EntryForm({ initial, close }: { initial: BrandEntry; close: () => void 
   );
 }
 
-export function BrandLibrary({ children }: { children: ReactNode }) {
+export function BrandLibrary({ children, identity }: { children: ReactNode; identity?: boolean }) {
   const { brand, setBrand, draft } = useStudio();
   const [query, search] = useState("");
-  const [active, select] = useState("Products");
+  const [active, select] = useState(identity ? "Identity" : "Products");
   const [editor, edit] = useState<BrandEntry>();
   const [url, change] = useState(brand.website ?? "");
   const [loading, wait] = useState(false);
@@ -209,21 +209,9 @@ export function BrandLibrary({ children }: { children: ReactNode }) {
   const [suggestion, review] = useState<{ website: string; name: string; description: string }>();
   const entries = brand.entries ?? [];
   const filter = query.trim().toLowerCase();
-  useEffect(() => {
-    if (filter) return;
-    function track() {
-      const current = [...groups, "Identity"]
-        .reverse()
-        .find((name) => (document.getElementById("bk" + name)?.getBoundingClientRect().top ?? Infinity) < 100);
-      select(current ?? "Products");
-    }
-    window.addEventListener("scroll", track, { passive: true });
-    return () => window.removeEventListener("scroll", track);
-  }, [filter]);
   function jump(section: string) {
     search("");
     select(section);
-    requestAnimationFrame(() => document.getElementById("bk" + section)?.scrollIntoView({ block: "start" }));
   }
   async function setup() {
     wait(true);
@@ -239,7 +227,7 @@ export function BrandLibrary({ children }: { children: ReactNode }) {
       const data = await response.json();
       review({ ...data, name: brand.name || data.name, description: brand.description || data.description });
     } catch {
-      report("Couldn’t read this site. Check the public URL or fill in Identity below.");
+      report("Couldn’t read this site. Check the public URL or enter your brand details below.");
     } finally {
       wait(false);
     }
@@ -247,12 +235,8 @@ export function BrandLibrary({ children }: { children: ReactNode }) {
   return (
     <div className="bk">
       <aside className="bkNav">
-        <h1>
-          <a href="#studio" aria-label="Back to Studio">
-            ←
-          </a>{" "}
-          Brand
-        </h1>
+        <h1>Brand kit</h1>
+        <p className="lead">Manage products, presenter profiles, voices and visual identity for your ads.</p>
         <label>
           <Icon name="Search" />
           <input
@@ -278,10 +262,7 @@ export function BrandLibrary({ children }: { children: ReactNode }) {
         </div>
       </aside>
       <div className="bkBody">
-        <div className="bkTrail">
-          Brand <span>/</span> <b>{filter ? "Search results" : active}</b>
-        </div>
-        {!filter && (
+        {active === "Identity" && !filter && (
           <div className="bkSetup">
             <form
               onSubmit={(e) => {
@@ -360,7 +341,7 @@ export function BrandLibrary({ children }: { children: ReactNode }) {
           const found = entries.filter(
             (e) => e.kind === kind && [kind, e.name, e.detail, e.voice].join(" ").toLowerCase().includes(filter),
           );
-          if (filter && !found.length) return null;
+          if (filter ? !found.length : kind !== active) return null;
           return (
             <section key={kind} id={"bk" + kind}>
               <header>
@@ -378,15 +359,10 @@ export function BrandLibrary({ children }: { children: ReactNode }) {
                     });
                   }}
                 >
-                  ＋ Add
+                  ＋ Add {kind === "Products" ? "product" : kind === "Avatars" ? "avatar" : "voice"}
                 </button>
               </header>
               <p>{hints[kind]}</p>
-              {found.length > 0 && (
-                <strong>
-                  All {kind.toLowerCase()} <small>{found.length}</small>
-                </strong>
-              )}
               {found.map((entry) => (
                 <div className="bkRow" key={entry.id}>
                   <button onClick={() => edit(entry)}>
@@ -403,7 +379,7 @@ export function BrandLibrary({ children }: { children: ReactNode }) {
                   {kind === "Products" && (
                     <button
                       onClick={() => {
-                        draft.current = { ...blank, subject: entry.name, detail: entry.detail, photo: entry.photo };
+                        draft.current = { ...blank, subject: entry.name, detail: entry.detail, photo: entry.photo ?? null };
                         go("studio");
                       }}
                     >
@@ -415,7 +391,7 @@ export function BrandLibrary({ children }: { children: ReactNode }) {
               {!found.length && (
                 <div className="bkEmpty">
                   <Icon name={kind} />
-                  No {kind.toLowerCase()} yet
+                  {kind === "Products" ? "Add your first product to reuse it in any ad." : "Add a profile to set a default for your next video."}
                 </div>
               )}
             </section>
@@ -427,7 +403,7 @@ export function BrandLibrary({ children }: { children: ReactNode }) {
               No matches. <button onClick={() => search("")}>Clear search</button>
             </p>
           )}
-        {!filter && (
+        {active === "Identity" && !filter && (
           <section id="bkIdentity">
             <header>
               <h2>Identity</h2>

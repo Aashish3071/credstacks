@@ -407,7 +407,7 @@ export function Editor({ item }: { item: Item }) {
 
       <div className="desk" onPointerDown={(e) => e.target === e.currentTarget && pick(null)}>
         <div className="pills" role="group" aria-label="Size">
-          {sizes.map((s) => <button key={s.id} type="button" aria-pressed={size === s.id} onClick={() => setSize(s.id)}>{s.label}</button>)}
+          {sizes.map((s) => <button key={s.id} type="button" aria-pressed={size === s.id} onClick={() => setSize(s.id)}>{s.label} <span className="wsRatio">{s.id}</span></button>)}
         </div>
         <div className="artboard" ref={stage} data-size={size} style={{ aspectRatio: `100 / ${heightOf(size)}` }}>
           <canvas ref={canvas} aria-hidden="true" />

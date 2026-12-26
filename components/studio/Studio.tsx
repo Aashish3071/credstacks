@@ -10,6 +10,7 @@ import { AccountForm } from "@/components/AccountForm";
 import { Mark } from "@/components/Chrome";
 import { rememberSignedIn } from "@/components/NavAccount";
 import { BrandPage } from "./BrandPage";
+import { Workspace as StudioHome } from "./Workspace";
 import { Conversation } from "./Conversation";
 import { Create, type Draft } from "./Create";
 import { Editor } from "./Editor";
@@ -71,7 +72,7 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
   const [keeps, setKeeps] = useState(true);
   const [items, setItems] = useState<Item[]>([]);
   const [brand, setBrandState] = useState<Brand>(noBrand);
-  const [manual, setManual] = useState(false);
+
   const [route, setRoute] = useState("studio");
   const [left, setLeft] = useState<api.Left | null>(null);
   const [waiting, setWaiting] = useState(0);
@@ -354,23 +355,21 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
   );
 
   const editing = route.startsWith("edit-") ? items.find((i) => i.id === route.slice(5)) : undefined;
-  useEffect(() => { if (route !== "studio") setManual(false); }, [route]);
-  const page = editing?.status === "ready" ? "edit" : route === "keys" ? "plan" : ["library", "brand", "plan", "account"].includes(route) ? route : route.startsWith("edit-") ? "library" : "studio";
+  const page = editing?.status === "ready" ? "edit" : route === "identity" ? "brand" : route === "keys" ? "plan" : ["library", "brand", "plan", "account"].includes(route) ? route : route.startsWith("edit-") ? "library" : "studio";
   const tab = (to: string, label: string, icon: string) => (
     <a title={label} href={`#${to}`} aria-current={page === to ? "page" : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg><span>{label}</span></a>
   );
 
   return (
     <StudioCtx.Provider value={ctx}>
-      <div className="studio" data-page={page} data-chat={page==="studio" && !manual ? "yes" : undefined}>
+      <div className="studio" data-page={page === "brand" ? "kit" : page}>
         <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); main.current?.focus(); }}>Skip to the page</a>
         <header className="bar">
-          <a className="logo" href="/"><Mark />Credstacks</a>
+          <a className="logo" href="#studio"><Mark />Credstacks</a>
           <nav aria-label="Studio">
-            <a title="Home" className="back-home" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 3l9 7v11h-6v-7H9v7H3z" /></svg><span>Home</span></a>
-            {tab("studio", "Studio", "M6 16H3V3h13v3M8 8h13v13H8z")}
+            {tab("studio", "Home", "M3 10 12 3l9 7v11h-6v-7H9v7H3z")}
             {tab("library", "My ads", "M4 4h7v9H4zM13.5 4H20v5h-6.5zM13.5 11.5H20V20h-6.5zM4 15.5h7V20H4z")}
-            {tab("brand", "Brand", "M12 3a9 9 0 1 0 0 18c2 0 1-3 3-3h3a3 3 0 0 0 3-3c0-7-4-12-9-12zM8 10h.01M12 7.5h.01M16 10h.01")}
+            {tab("brand", "Brand kit", "M12 3a9 9 0 1 0 0 18c2 0 1-3 3-3h3a3 3 0 0 0 3-3c0-7-4-12-9-12zM8 10h.01M12 7.5h.01M16 10h.01")}
             <a title="Free testing" aria-label="Test ads for free" href="/studio/free-test"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v7l-5 8a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-8V3M8 15h8" /></svg><span className="fullTest">Free testing</span><span className="shortTest">Test</span></a>
             {tab("plan", "Plan", "M3 6h18v12H3zM3 10h18M7 14.5h4")}
           </nav>
@@ -395,11 +394,13 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
           {!ready ? <p className="opening">Opening your studio…</p>
             : page === "edit" ? <Editor key={editing!.id} item={editing!} />
             : page === "library" ? <Library />
-            : page === "brand" ? <BrandPage />
+            : page === "brand" ? <BrandPage key={route} identity={route === "identity"} />
             : page === "plan" ? <PlanPage />
             : page === "account" ? <AccountPage email={person?.email} onLeave={leave} onErase={erase} />
-            : manual ? <><button className="link" onClick={()=>setManual(false)}>← Back to ad chat</button><Create /></>
-            : <Conversation account={!!person} manual={()=>setManual(true)} />}
+            : route === "static" || route === "motion" ? <Create key={route} motion={route === "motion"} />
+            : route === "video" || route === "ugc" || route === "boards" || route.startsWith("board-")
+              ? <Conversation key={route} account={!!person} route={route} />
+              : <StudioHome account={!!person} />}
         </main>
         <div className="toast" role="status">
           {toast && (
