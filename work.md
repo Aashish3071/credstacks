@@ -133,3 +133,9 @@ Merged to main as `d2772cf71640bc125360b61855547e070bbd24d5`. [Production deploy
 Home and the signed-in logo keep users in Studio. Choose a static ad, product video or UGC brief and resume recent work. My ads adds sorting and direct actions. Brand kit separates products, avatars, voices and identity. Static ads can import a listing, preview three layouts and pass the selected variation to the editor. Video briefs support audience guidance and require a separate planning action after URL import. Updated the homepage, plan guidance, image directions and script prompts. Preserved the phone showcase and billing.
 
 27 offline tests passed including graph references, ambiguous variants, social image fallback and brand casing. Local Chromium covered photo upload, layout choice, editing, My ads and reopening. Mock account checks across 320–1440px. No paid provider requests. Live imports across retailers, fresh provider quality and physical iOS remain unverified.
+
+### [PR #26](https://github.com/Aashish3071/credstacks/pull/26) · 26 December 2026
+
+Merged into main as `0c3e8b9087b97a457c99d684610e153b657b18e6`. [Production deployment](https://vercel.com/aarav-sharmas-projects-e6441fbe/credstacks/GdAqJDDCLPeuq6wqQmMqbNnk2FxS) succeeded. Home now stays inside Studio. Users can choose an ad format, resume recent work, manage products in Brand kit and edit or download from My ads. Product imports pause for review before AI planning.
+
+The preview and both GitHub checks passed. Before merge, 27 offline tests passed and local Chromium checks covered static creation, editing, reopening, brand reuse and simulated listing imports. Live retailer coverage, fresh generation quality and physical iPhone playback remain unverified.
