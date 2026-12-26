@@ -196,7 +196,7 @@ export async function inspectVideo(blob: Blob) {
   } finally { input.dispose(); }
 }
 
-export async function exportVideo(doc: Doc, size: Size, onProgress: (n: number) => void, local?: { resolve: BlobReader; imported: boolean }): Promise<Blob> {
+export async function exportVideo(doc: Doc, size: Size, onProgress: (n: number) => void, local?: { resolve: BlobReader; imported: boolean; hands?: boolean }): Promise<Blob> {
   await loadFonts();
   const w = OUT;
   // Video encoders need even sides.
@@ -246,11 +246,14 @@ export async function exportVideo(doc: Doc, size: Size, onProgress: (n: number) 
     const timed = (hasSound(doc) || imported) && !!doc.shots?.length;
     let mixed: AudioBuffer | null = timed && !imported ? await mixSound(doc) : null;
     if (imported) {
+      const hands = local?.hands;
       const duration = doc.shots!.reduce((n, s) => n + s.seconds, endsWithCard(doc) ? END_SECONDS : 0);
       const ctx = new OfflineAudioContext(2, Math.ceil(duration * RATE), RATE);
       let offset = 0;
       for (const [n, shot] of inputs.entries()) {
-        const seconds = doc.shots![n].seconds;
+        // The silent cutaway shares the second presenter's audio timeline.
+        if (hands && n === 1) continue;
+        const seconds = hands ? 15 : doc.shots![n].seconds;
         if (shot.length + 0.08 < seconds) throw Error("Clip " + (n + 1) + " is shorter than its planned shot.");
         if (shot.sound) {
           for await (const { buffer, timestamp } of new AudioBufferSink(shot.sound).buffers(shot.first, shot.first + seconds)) {
@@ -267,6 +270,13 @@ export async function exportVideo(doc: Doc, size: Size, onProgress: (n: number) 
         offset += seconds;
       }
       if (inputs.some(i => i.sound)) mixed = await ctx.startRendering();
+      if (doc.importedDemo) {
+        for (const [i, start] of (hands ? [0, 15] : [0, 9, 18]).entries()) {
+          const end = start + (hands ? 15 : 9);
+          if (!mixed || ![0, 1].some(channel => voicePresent(mixed!.getChannelData(channel).subarray(start * RATE, end * RATE), RATE)))
+            throw Error("Check the audio in presenter take " + (i + 1) + ". Speech is missing or interrupted.");
+        }
+      }
     }
     if (timed) inputs.forEach((i, n) => (i.length = doc.shots![n].seconds));
     const heard = timed ? null : (inputs.find((i) => i.sound)?.sound ?? null);
@@ -298,8 +308,10 @@ export async function exportVideo(doc: Doc, size: Size, onProgress: (n: number) 
       }
       let held: HTMLCanvasElement | OffscreenCanvas | null = null;
       let next = 0;
+      const skip = local?.hands && n === 2 ? 6 : 0;
       for await (const frame of new CanvasSink(track, { poolSize: 2 }).canvases()) {
-        const t = frame.timestamp - first;
+        if (frame.timestamp + frame.duration <= first + skip + 0.0001) continue;
+        const t = Math.max(0, frame.timestamp - first - skip);
         if (timed && t >= own - 0.001) break;
         at = offset + t;
         held = frame.canvas;

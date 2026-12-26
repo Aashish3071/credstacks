@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { sizes, type Size } from "@/lib/studio/doc";
 import { spoken } from "@/lib/studio/story";
-import { viewLabels } from "@/lib/studio/ugc";
+import { demoAction, demoLabels, viewLabels } from "@/lib/studio/ugc";
 import { Storyboard } from "./Storyboard";
 import { Mark } from "../Chrome";
 import { BlobImg } from "./BrandPage";
@@ -73,7 +73,7 @@ function FinishedAd({ item }: { item: Item }) {
         {sizes.map(s => <option key={s.id} value={s.id}>{s.label} · {s.id}</option>)}
       </select>
       <label><input type="checkbox" checked={captions} onChange={e => caption(e.target.checked)} /> Captions</label>
-      {item.doc.shots?.some(s => s.view === "in-hand" && !s.originalFallback) &&
+      {!item.doc.handsOn && item.doc.shots?.some(s => s.view === "in-hand" && !s.originalFallback) &&
         <label><input type="checkbox" checked={original} onChange={e => useOriginal(e.target.checked)} /> Replace in-hand shot with original photo</label>}
     </div>
     <details className="endVariants">
@@ -94,7 +94,7 @@ function FinishedAd({ item }: { item: Item }) {
             if (!player.current) return;
             player.current.currentTime = item.doc.shots!.slice(0, i).reduce((sum, part) => sum + part.seconds, 0);
             void player.current.play().catch(() => {});
-          }}>{i + 1} · {s.originalFallback || (original && s.view === "in-hand") ? "Original photo" : s.moving ? "Product demo" : s.view ? viewLabels[s.view] : "Shot"}</button>)}
+          }}>{i + 1} · {item.doc.handsOn ? demoLabels[i] : s.originalFallback || (original && s.view === "in-hand") ? "Original photo" : s.moving ? "Product demo" : s.view ? viewLabels[s.view] : "Shot"}</button>)}
         </div>
         <a className="chatAction" href={url} download={item.name + "-" + size.replace(":", "x") + (captions ? "-captioned" : "-clean") + "." + extension}>Download {extension.toUpperCase()}</a></>
       : <p role="status">{status} · Keep this tab open</p>}
@@ -115,7 +115,7 @@ export function Conversation({ account, manual }: { account: boolean; manual: ()
   const [url, link] = useState("");
   const [source, sourceText] = useState("");
   const [filter, search] = useState("");
-  const [animate, setAnimate] = useState(false);
+  const [mode, setMode] = useState("demo");
   const [reuse, setReuse] = useState("");
   const creators = items.filter(i => i.status === "ready" && i.doc.presenterPhoto);
   const [menu, toggle] = useState(false);
@@ -163,7 +163,7 @@ export function Conversation({ account, manual }: { account: boolean; manual: ()
   function start(p?: Project) {
     if (work) return;
     show(p);
-    setAnimate(false);
+    setMode("demo");
     setReuse("");
     set(p?.pack ?? { subject: "", detail: "", photo: "", goal: "intro", lang: "en", clip: false, adType: "ugc" });
     type("");
@@ -193,7 +193,8 @@ export function Conversation({ account, manual }: { account: boolean; manual: ()
   const item = current && result(current);
   const selected = current?.concepts[current.selected];
   const balance = left?.clip ?? 0;
-  const quote = selected && estimate(selected, balance);
+  const demo = item ? !!item.doc.handsOn : !!(mode === "demo" && left?.motion && selected?.shots.some(s => s.view === "in-hand"));
+  const quote = selected && estimate({ ...selected, demo }, balance);
   const rendered = !!(item || current?.item);
   const changed =
     current &&
@@ -326,7 +327,7 @@ export function Conversation({ account, manual }: { account: boolean; manual: ()
     busy("Submitting the selected storyboard");
     try {
       const story = selected.shots.some(s => s.view === "in-hand")
-        ? { ...selected, animate: !!left.motion && animate, reuse: reuse || undefined } : selected;
+        ? { ...selected, demo, animate: !!left.motion && mode === "motion", reuse: reuse || undefined } : selected;
       const [made] = await addPack({ ...current.pack, story }, current.id);
       if (!made) throw Error("This render was removed. Start a new project.");
       await sync({ ...current, item: made.id, updated: Date.now() });
@@ -439,7 +440,7 @@ export function Conversation({ account, manual }: { account: boolean; manual: ()
                 </div>
                 <div className="chatBoards" role="group" aria-label="Storyboards">
                   {current.concepts.map((c, i) => {
-                    const q = estimate(c, balance);
+                    const q = estimate({ ...c, demo }, balance);
                     return (
                       <button
                         key={i}
@@ -473,8 +474,9 @@ export function Conversation({ account, manual }: { account: boolean; manual: ()
                     <div key={i}>
                       <b>{failed.includes(i) ? "!" : item?.doc.shots?.[i]?.blob ? "✓" : i + 1}</b>
                       <div className="shotInfo">
-                        {item?.doc.shots?.[i]?.moving ? "Product demo" : shot.view ? viewLabels[shot.view] : shot.action}
+                        {demo ? demoLabels[i] : item?.doc.shots?.[i]?.moving ? "Product demo" : shot.view ? viewLabels[shot.view] : shot.action}
                         <small>{shot.line || shot.words}</small>
+                        {demo && i === 2 && <small>{demoAction(current.pack.subject, shot.action)}</small>}
                         {item?.doc.shots?.[i]?.originalFallback &&
                           <small>Label or grip unverified. Original photo used.</small>}
                         {!rendered && shot.view && <details className="editLine">
@@ -497,7 +499,7 @@ export function Conversation({ account, manual }: { account: boolean; manual: ()
                             <button className="link" disabled={disabled}>Save line</button>
                           </form>
                         </details>}
-                        {item?.status === "ready" && item.doc.productOverlay && shot.view !== "product" &&
+                        {item?.status === "ready" && item.doc.productOverlay && (demo || shot.view !== "product") &&
                           <button className="link" disabled={disabled || balance < 1} onClick={() => replace(i)}>Replace visual · 1 credit</button>}
                       </div>
                       <small>{Number((item?.doc.shots?.[i]?.seconds ?? shot.seconds).toFixed(1))}s</small>
@@ -512,15 +514,23 @@ export function Conversation({ account, manual }: { account: boolean; manual: ()
                         {creators.map(i => <option key={i.id} value={i.id}>Reuse from {i.name} · {new Date(i.created).toLocaleDateString()}</option>)}
                       </select>
                     </label>}
-                    {left?.motion && <label><input type="checkbox" disabled={disabled} checked={animate} onChange={e => setAnimate(e.target.checked)} />
-                      Animate product handling (beta)
-                      <small>Uses additional paid provider calls for motion and video review. Studio credits stay the same. Failed product checks use the original photo.</small>
-                    </label>}
+                    {left?.motion && <>
+                      <label>Product presentation
+                        <select disabled={disabled} value={mode} onChange={e => setMode(e.target.value)} aria-describedby="demoHelp">
+                          <option value="demo">Hands-on demo · 4 clips</option>
+                          <option value="motion">Animated hold · 3 clips</option>
+                          <option value="photo">Photo cutaways · 3 clips</option>
+                        </select>
+                      </label>
+                      <small id="demoHelp">{demo
+                        ? "The presenter holds your product, shows its label and demonstrates use before the closing line. Failed checks pause the affected shots for review."
+                        : mode === "motion" ? "One moving product shot and an original photo. Failed product checks use the original photo." : "Uses still images between two speaking shots."}</small>
+                    </>}
                   </div>}
                 {!rendered ? (
                   <div className="chatQuote">
                     <div>
-                      <b>Estimated cost · {cost(quote.credits)}</b>
+                      <b aria-live="polite">Estimated cost · {cost(quote.credits)}</b>
                       <small>
                         {text.trim()
                           ? "Send your revision or clear it to generate."
@@ -528,7 +538,7 @@ export function Conversation({ account, manual }: { account: boolean; manual: ()
                             ? "You need " + cost(quote.missing) + " more. Your storyboard can wait."
                             : changed
                               ? "Send your changes to update the storyboard."
-                              : current.pack.adType === "ugc" ? "30 seconds · Check the label. Unverified in-hand photos revert to the original." : "One credit per shot. Voice timing can change the length."}
+                              : demo ? "30 seconds · Includes paid image, motion, voice and review calls. Check all four shots before publishing." : current.pack.adType === "ugc" ? "30 seconds · Check the label. Unverified in-hand photos revert to the original." : "One credit per shot. Voice timing can change the length."}
                       </small>
                     </div>
                     <button

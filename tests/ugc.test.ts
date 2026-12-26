@@ -116,3 +116,36 @@ test("motion and creator reuse require a structured UGC storyboard", () => {
   assert.equal(readConcept({ ...draft, shots, reuse: "../../x" }, pack, undefined, can)?.reuse, undefined);
   assert.equal(readConcept({ ...draft, animate: true }, pack, undefined, can)?.animate, undefined);
 });
+
+import { demoAction, demoApproved } from "../lib/studio/ugc";
+import { testPlans, shotBrief } from "../lib/studio/free-test";
+import { asEndCard, newDoc } from "../lib/studio/doc";
+
+test("hands-on mode quotes all four clips and never accepts an unstructured plan", () => {
+  const shots = draft.shots.map((s, i) => ({ ...s, view: shotViews("in-hand")[i] }));
+  const demo = readConcept({ ...draft, shots, demo: true }, pack, undefined, can)!;
+  assert.deepEqual(estimate(demo, 3), { credits: 4, seconds: 30, missing: 1 });
+  assert.equal(readConcept({ ...draft, demo: true }, pack, undefined, can)?.demo, undefined);
+  assert.match(demoAction(pack.subject, "Turn"), /two fingertips/);
+  assert.match(demoAction("Coffee maker", "Fill filter"), /Fill filter/);
+});
+test("a speaking presenter needs grip, legible packaging and lip sync, use requires visible action", () => {
+  const ok = { samePerson:true, naturalMovement:true, realInteraction:true, naturalGrip:true, sameProduct:true,
+    allTextMatches:true, noAddedText:true, reference:"ABC", labels:["ABC","ABC","ABC"], continuousSpeech:true, lipSync:true };
+  assert.ok(demoApproved(JSON.stringify(ok), "speaker"));
+  assert.equal(demoApproved(JSON.stringify({ ...ok, labels:["ABC","ABD","ABC"] }), "speaker"), false);
+  assert.equal(demoApproved(JSON.stringify({ ...ok, naturalGrip:false }), "speaker"), false);
+  assert.equal(demoApproved(JSON.stringify({ ...ok, lipSync:false }), "speaker"), false);
+  assert.equal(demoApproved(JSON.stringify(ok), "application"), false);
+  assert.ok(demoApproved(JSON.stringify({ ...ok, useCompleted:true, naturalHands:true }), "application"));
+});
+test("hands-on free editor accepts a silent insert, keeps spoken bookends", () => {
+  const plan = testPlans(pack.subject, "", "Shop", "ugc")[2];
+  assert.deepEqual(plan.shots.map(s => [s.seconds, s.spoken]), [[15,true],[6,false],[15,true]]);
+  assert.match(shotBrief(plan, pack.subject, "", 2), /voiceover/);
+});
+test("end card does not repeat the product headline", () => {
+  const doc = newDoc({ layout:"minimal", font:"sans", main:"#111111", on:"#ffffff", logo:null, media:null,
+    name:"Example", headline:"Example", detail:"", cta:"Shop" });
+  assert.equal(asEndCard(doc).texts.filter(t => t.text === "Example").length, 1);
+});

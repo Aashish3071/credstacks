@@ -205,7 +205,7 @@ export async function saveBlob(blob: Blob) {
 }
 
 const filesOf = (items: Item[], brand: Brand | undefined) =>
-  new Set([brand?.logo, ...(brand?.entries ?? []).map(e => e.photo), ...(brand?.photos ?? []), ...items.flatMap((i) => [i.doc.media?.blob, i.doc.media?.poster, i.doc.logo, i.ask?.photo])].filter((b): b is string => !!b));
+  new Set([brand?.logo, ...(brand?.entries ?? []).map(e => e.photo), ...(brand?.photos ?? []), ...items.flatMap((i) => [i.doc.media?.blob, i.doc.media?.poster, i.doc.logo, i.ask?.photo, i.from, i.doc.presenterPhoto, i.doc.heldPhoto, i.doc.music, ...(i.doc.shots ?? []).flatMap(s => [s.blob, s.voice])])].filter((b): b is string => !!b));
 
 // Runs when the studio opens, so undo after delete still works.
 export const tidy = (items: Item[], brand: Brand | undefined) => place.tidy(filesOf(items, brand));
