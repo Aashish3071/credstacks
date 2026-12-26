@@ -140,9 +140,10 @@ Merged into main as `0c3e8b9087b97a457c99d684610e153b657b18e6`. [Production depl
 
 The preview and both GitHub checks passed. Before merge, 27 offline tests passed and local Chromium checks covered static creation, editing, reopening, brand reuse and simulated listing imports. Live retailer coverage, fresh generation quality and physical iPhone playback remain unverified.
 
-## Creative production preview — 26 Dec 2026
+## PR #27 — Creative production release — 26 Dec 2026
 
 - Differentiate pack and storyboard directions by buyer motivation. Keep ingredient styling opt-in via explicit product facts. Compare visible package text against the reference before accepting generated pack images.
 - Add an editable three-part photo video, shot-specific product camera directions, short cut transitions and voice-aware music levels. Request portrait fal keyframes for vertical video.
 - Fit the entire presenter take and support SRT timing across cuts in Free testing. Tested with existing ATTITUDE footage at 402 CSS pixels, exported a 30-second portrait WebM with audio. The square source uses a softened background.
 - Zero paid provider calls. Fresh image fidelity, hand motion, native presenter framing and generated audio still need live validation. No billing changes.
+- Release checks passed on preview (31 tests, static editing and resume, six-second photo sequence, imported presenter playback). Live validation is separate from these preview results.
