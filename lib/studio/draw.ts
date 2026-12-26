@@ -51,7 +51,7 @@ export function draw(pen: Pen, width: number, doc: Doc, size: Size, assets: Asse
       ...still, layout: doc.layout === "split" ? "panel" : "split", nudge: {}, crop: {},
       texts: doc.texts.filter(t => t.role !== "cta" && t.role !== "detail")
         .map(t => t.role === "headline" && detail ? {...t, text:detail} : t),
-    } : { ...still, texts: still.texts.filter(t => t.role !== "cta") };
+    } : { ...still, texts: still.texts.filter(t => t.role !== "cta" && t.role !== "detail") };
     return draw(pen,width,scene,size,assets,{...opts,time:time-beat*2});
   }
   const unit = width / 100;

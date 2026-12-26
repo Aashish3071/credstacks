@@ -104,15 +104,14 @@ export function Create({ motion }: { motion: boolean }) {
     });
 
   const directions = creativeBrief(d.subject,d.detail);
-  const angles = goal.id === "intro" && d.lang === "en" && d.subject.trim() && !paid && !d.own && !d.line
-    ? angleHeadlines(d.subject,d.detail) : null;
+  const angles = goal.id === "intro" && d.lang === "en" && d.subject.trim() && !paid
+    ? angleHeadlines(d.subject,facts.note) : null;
   function variation(index: number) {
     const lines = goal.lines[d.lang];
     const line = lines[(d.line + index) % lines.length];
     const doc = build(index, goal, d.own || angles?.[index] || fillLine(line, d.subject, d.lang));
-    if (angles && index && !facts.price && !facts.badge) {
-      doc.texts = doc.texts.filter(t => t.role !== "detail");
-      doc.texts.push({id:"product-detail",role:"detail",text:d.subject});
+    if (angles && index && !d.own) {
+      doc.texts = doc.texts.map(t => t.role === "detail" ? {...t, text:d.subject} : t);
     }
     return { ...doc, protectPack: !!photo && !paid, sequence: video && !paid && !!photo };
   }
@@ -301,7 +300,9 @@ export function Create({ motion }: { motion: boolean }) {
                     <>
                       {!pack && (
                         <>
-                          <Options legend="Headline" list={goal.lines[d.lang].map((l, i) => ({ id: String(i), label: fillLine(l, d.subject, d.lang) }))} value={d.own === null ? String(d.line) : null} set={(v) => set({ line: Number(v), own: null })} />
+                          <Options legend="Headline" list={(angles ?? goal.lines[d.lang].map(l => fillLine(l,d.subject,d.lang))).map((label,i) => ({ id: String(i), label }))}
+                            value={d.own === null ? String(angles ? variant : d.line) : null}
+                            set={(v) => { if (angles) { choose(Number(v)); set({own:null}); } else set({ line:Number(v), own:null }); }} />
                           <label className="field"><span>Or write your own</span><input value={d.own ?? ""} maxLength={90} onChange={(e) => set({ own: e.target.value || null })} /></label>
                         </>
                       )}
@@ -366,7 +367,7 @@ export function Create({ motion }: { motion: boolean }) {
             {photo && d.subject.trim() ? <ul className="ideas">{previews.map((doc,i) =>
               <li key={i}><button className="idea" aria-pressed={variant === i} onClick={() => choose(i)}>
                 <span className="face"><AdCanvas doc={doc} size="4:5" label="" /></span>
-                <b>{variant === i ? "Selected · " : ""}{angles ? directions[i].title : "Layout " + (i+1)}</b>
+                <b>{variant === i ? "Selected · " : ""}{angles && !d.own ? directions[i].title : "Layout " + (i+1)}</b>
               </button></li>)}</ul> : <p className="lead">Add a name and photo to preview three layouts with your product.</p>}
           </section>}
     </div>

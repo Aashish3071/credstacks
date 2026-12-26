@@ -611,14 +611,14 @@ async function makeSound(pool: Pool, who: Who, job: Job) {
 // The presenter picture: an invented person holding the real product, checked against the photo.
 async function makeCast(pool: Pool, who: Who, job: Job, presenter: string, setting: string): Promise<string> {
   if (job.input.overlay) {
-    const prompt = `Native 9:16 phone frame, chest-up invented adult presenter. Leave space for the full product beside the face. Keep face, hands and label in the middle 65 percent, lower quarter clear for captions. Styling: ${presenter}. Natural lighting, face centered in the upper third, solid unmarked clothing, blank neutral wall. Empty scene, no lettering, props, products, logos or hands.`;
+    const prompt = `Native 9:16 phone frame, chest-up invented adult presenter. Leave space for the full product beside the face. Keep the face in the middle 65 percent, lower quarter clear for captions. Styling: ${presenter}. Natural lighting, face centered in the upper third, solid unmarked clothing, blank neutral wall. Empty scene, no lettering, props, products, logos or hands.`;
     const { answer } = await firstAnswer(servicesFor({ provider: null }), (id, k) =>
       providers[id].image(k, prompt, null, AbortSignal.timeout(PICTURE_TIME), "flux", undefined, true));
     const bytes = answer instanceof Response ? Buffer.from(await answer.arrayBuffer()) : Buffer.from(answer);
     return keep(pool, job, await jpeg(bytes, 1600), "image/jpeg");
   }
   const original = await jpeg(await readFile(job), 1024);
-  const made = await firstAnswer(servicesFor({ provider: null }), (id, k) => providers[id].image(k, castPrompt(job.input.pack.subject, presenter, setting), asPhoto(original), AbortSignal.timeout(PICTURE_TIME)));
+  const made = await firstAnswer(servicesFor({ provider: null }), (id, k) => providers[id].image(k, castPrompt(job.input.pack.subject, presenter, setting), asPhoto(original), AbortSignal.timeout(PICTURE_TIME), "nano", undefined, true));
   const raw = made.answer instanceof Response ? Buffer.from(await made.answer.arrayBuffer()) : Buffer.from(made.answer);
   const picture = await jpeg(raw, 1600);
   const check = await findFault(asPhoto(original), asPhoto(await jpeg(picture, 1024)), thinker(who, job));
