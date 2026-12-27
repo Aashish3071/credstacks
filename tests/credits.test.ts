@@ -34,9 +34,7 @@ test("no plan or recharge can sell credits below what they cost us, whatever the
 
 test("bigger plans cost less a credit, and a recharge never undercuts a plan", () => {
   const each = (p: c.Plan) => p.rupees / p.credits;
-  // The small plan has no UGC and is priced to be affordable, so it stands outside the order.
-  const full = c.plans.filter(p => p.ugc !== false);
-  for (let n = 1; n < full.length; n++) assert.ok(each(full[n]) < each(full[n - 1]));
+  for (let n = 1; n < c.plans.length; n++) assert.ok(each(c.plans[n]) < each(c.plans[n - 1]));
   for (const r of c.recharges) assert.ok(c.plans.every(p => each(r) > each(p)));
 });
 

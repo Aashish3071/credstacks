@@ -3,8 +3,9 @@
 export const models = {
   // Plans the ads, writes the scripts and checks finished pictures and clips. It must accept video.
   vision: "google/gemini-3.8-flash",
-  // Pictures and first frames. Strong at keeping a real product and its label unchanged.
-  image: "openai/gpt-image-2.6-sunburst",
+  // Pictures and first frames. The owner chose it after comparing four models on 28 December 2026. Every picture of a
+  // product is still checked against the real photo, because this model likes to add small touches to labels.
+  image: "meta/muse-image-2.0",
   // People talking to the camera. Takes the presenter sheet, the real product photo and our voice line as references.
   presenter: "heygen/heygen-video-1",
   // Shots of the product only. Starts, and can end, on a checked frame.

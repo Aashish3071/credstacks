@@ -25,8 +25,8 @@ export const videoSeconds = (shots: Lasting) => shots.reduce((sum, s) => sum + s
 export const cost = {
   // Per second of clip at 768p.
   video: { [models.presenter]: 0.05, [models.product]: 0.08 },
-  // One medium picture with its reference photos. Published prices are $0.034 to $0.052; this leaves room.
-  image: 0.08,
+  // One picture. It was billed at $0.01 in the test of 28 December, made from words only. This leaves room for reference photos.
+  image: 0.02,
   // One check of a picture or a clip, and one round of three ideas.
   check: 0.01,
   plan: 0.03,
@@ -65,10 +65,10 @@ export const keptFrom = (rupees: number) => (rupees / (1 + GST) - rupees * PAYME
 // ugc: false marks a plan that makes image ads and product videos only. The studio has to refuse UGC for it once accounts have plans.
 export type Plan = { id: string; name: string; rupees: number; credits: number; ugc?: false };
 export const plans: Plan[] = [
-  { id: "small", name: "Small business", rupees: 399, credits: 10, ugc: false },
-  { id: "starter", name: "Starter", rupees: 1299, credits: 30 },
-  { id: "pro", name: "Pro", rupees: 4499, credits: 115 },
-  { id: "agency", name: "Agency", rupees: 7999, credits: 210 },
+  { id: "starter", name: "Starter", rupees: 399, credits: 10, ugc: false },
+  { id: "growth", name: "Growth", rupees: 999, credits: 30 },
+  { id: "pro", name: "Pro", rupees: 2499, credits: 76 },
+  { id: "agency", name: "Agency", rupees: 5999, credits: 185 },
 ];
 export const recharges: Plan[] = [
   { id: "recharge-10", name: "10 credits", rupees: 499, credits: 10 },

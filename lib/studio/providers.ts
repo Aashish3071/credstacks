@@ -82,7 +82,7 @@ export async function image(prompt: string, photos: Photo[] = [], signal: AbortS
     model: models.image,
     prompt: photos.length ? { text: prompt, images: photos.map((p) => new Uint8Array(p.bytes)) } : prompt,
     size: "1024x1536",
-    providerOptions: { openai: { quality: "medium" } },
+    providerOptions: { meta: { outputFormat: "jpeg" } },
     maxRetries: 0,
     abortSignal: signal,
   }));
