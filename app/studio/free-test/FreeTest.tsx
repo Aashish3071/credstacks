@@ -124,7 +124,7 @@ export function FreeTest({ account }: { account: string }) {
   return <main className="ft">
     <header><a href="/studio">← Studio</a><span role="status">{saveStatus}</span></header>
     <h1>Free ad testing</h1>
-    <p>Test the Credstacks ad editor and exporter. No paid model calls or Studio credits. For video, bring clips you generate separately using your available fal Agent allowance. The allowance is not an API credit or guaranteed to be free.</p>
+    <p>Test the Credstacks ad editor and exporter. No paid model calls or Studio credits. For video, bring clips you generate separately in any video tool you use. That tool may charge you.</p>
     <div className="ft-tabs" role="group" aria-label="Advertising format">
       {(["static", "video", "ugc"] as const).map(f => <button key={f} disabled={busy} aria-pressed={draft.format === f} onClick={() => choose(f)}>{{ static: "Static ad", video: "Video ad", ugc: "UGC ad" }[f]}</button>)}
     </div>
@@ -137,18 +137,17 @@ export function FreeTest({ account }: { account: string }) {
         {draft.photo && <Preview file={draft.photo} />}
         <label>Export size<select value={draft.size} disabled={busy} onChange={e => change({ size: e.target.value as Size })}><option value="9:16">9:16 Reels / TikTok</option><option value="4:5">4:5 Feed</option><option value="1:1">1:1 Square</option></select></label>
       </section>
-      <section><h2>Test estimate</h2><strong className="ft-cost">$0 in Credstacks</strong><p>{quote.studioCredits} clip credits · {video ? quote.shots + " imported clips · " + quote.seconds + "s total" : "PNG export"}</p>
+      <section><h2>Test estimate</h2><strong className="ft-cost">$0 in Credstacks</strong><p>{quote.studioCredits} credits · {video ? quote.shots + " imported clips · " + quote.seconds + "s total" : "PNG export"}</p>
         <p>Drafts and media stay on this browser, not in My ads. Export does not validate claims or the quality of generated imagery.</p>
-        {video && <a href="https://fal.ai" target="_blank" rel="noreferrer">Open fal Agent ↗</a>}
         <button disabled={busy} onClick={() => { if (window.confirm("Clear this local test draft and its media?")) { set(empty()); review(false); rendered(undefined); report(""); } }}>Clear local draft</button>
       </section>
     </div>
-    {video && <section><h2>Choose an ad direction</h2><p>These are local test templates, not AI-generated storyboard suggestions. Customize the prompt in fal Agent.</p>
+    {video && <section><h2>Choose an ad direction</h2><p>These are local test templates, not AI-generated storyboard suggestions. Customize the prompt in your video tool.</p>
       <div className="ft-plans">{plans.map((p, i) => <button key={p.title} disabled={busy} aria-pressed={draft.selected === i} onClick={() => i !== draft.selected && choose(draft.format, i)}><b>{p.title}</b><span>{p.shots[0].direction}</span></button>)}</div>
       <h2>Import your shots · {draft.clips.filter(Boolean).length}/3</h2>
       <div className="ft-plans">{plan.shots.map((shot, i) => <article key={i}>
         <b>Shot {i + 1} · {shot.seconds ?? SHOT_LENGTH}s</b><p>{shot.direction}</p>
-        <details><summary>Prompt for fal Agent</summary><textarea readOnly rows={7} value={shotBrief(plan, draft.product, draft.detail, i)} /></details>
+        <details><summary>Prompt for your video tool</summary><textarea readOnly rows={7} value={shotBrief(plan, draft.product, draft.detail, i)} /></details>
         <label>Import clip<input type="file" disabled={busy || !draft.product.trim() || !draft.photo} accept="video/*" onChange={e => void upload(e.target.files?.[0], i)} /></label>
         {draft.clips[i] && <><Preview file={draft.clips[i]!.file} video /><small>{draft.clips[i]!.name} · {draft.clips[i]!.seconds.toFixed(1)}s · {draft.clips[i]!.audio ? "Audio track" : "No audio"}</small><button disabled={busy} onClick={() => change({ clips: draft.clips.map((c, j) => j === i ? null : c) })}>Remove</button></>}
       </article>)}</div>

@@ -317,7 +317,7 @@ footer a:hover { text-decoration: underline; text-underline-offset: 4px; }
 .rates > header,.walk > header { text-align:center; padding:clamp(32px,5vw,64px) 0 36px; }
 .rates h1,.walk h1 { font:850 clamp(38px,4.7vw,64px)/1.05 "Schibsted Grotesk Variable",var(--sans); letter-spacing:-.055em; }
 .rates p,.walk p { color:var(--soft); margin-top:10px; }
-.rate-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+.rate-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:16px; }
 .rate { border-radius:20px; padding:clamp(18px,2vw,30px); border:1px solid var(--line); }
 .rate:first-child { border-color:var(--mark); background:linear-gradient(#fff4f0,white 60%); }
 .rate > div:first-child { display:flex; gap:8px; align-items:center; justify-content:space-between; flex-wrap:wrap; }
@@ -330,7 +330,15 @@ footer a:hover { text-decoration: underline; text-underline-offset: 4px; }
 .rate ul { border-top:1px solid var(--line); padding:20px 0; display:grid; gap:12px; font-size:15px; }
 .rate li { display:flex; gap:10px; }
 .rate li::before { content:"✓"; color:var(--mark); font-weight:700; }
+.rate .without { color:var(--soft); }
+.rate .without::before { content:"–"; color:inherit; }
 .rate .btn { width:100%; min-height:46px; }
+.credit-key { max-width:760px; margin:0 auto 32px; }
+.rate-grid + .credit-key { margin-top:40px; }
+.credit-key h2 { font-size:22px; font-weight:700; }
+.credit-key dl { margin-top:12px; }
+.credit-key dl div { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:16px; padding:12px 0; border-top:1px solid var(--line); }
+.credit-key dd { margin:0; font-weight:700; white-space:nowrap; }
 .rates .rate-note { text-align:center; margin-top:20px; font-size:14px; }
 .rates .faq { padding:52px 0; }
 .rates .faq h2 { font-size:34px; }

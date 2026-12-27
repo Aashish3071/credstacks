@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { keyPrompt, presenterKeyPrompt, readConcept, shotPrompt } from "../lib/studio/story";
-import { filmLook } from "../lib/studio/ugc";
+import { keyPrompt, readConcept, shotPrompt } from "../lib/studio/story";
+import { filmLook, talkPrompt, useMotion, usePrompt } from "../lib/studio/ugc";
 
 const pack = { subject: "Steel bottle", goal: "intro", lang: "en", photo: "p", detail: "", clip: false } as const;
 const shot = {
@@ -10,7 +10,7 @@ const shot = {
 };
 
 test("the approved action, place, angle and light reach every video and first-frame prompt", () => {
-  for (const prompt of [filmLook(shot), shotPrompt(shot, pack.subject), keyPrompt(shot, pack.subject), presenterKeyPrompt(shot, pack.subject)])
+  for (const prompt of [filmLook(shot), shotPrompt(shot, pack.subject), keyPrompt(shot, pack.subject), talkPrompt(shot, 1, "See this lid."), usePrompt(shot), useMotion(shot)])
     for (const part of [shot.action, shot.setting, shot.camera, shot.light]) assert.ok(prompt.includes(part), part);
 });
 

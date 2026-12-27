@@ -37,14 +37,14 @@ const plan = (ideas: unknown[]) =>
     { description: "", avatar: "", direction: "Show the ice" },
   );
 
-test("price each storyboard by its shot count and include the end card in the time", async () => {
+test("price each storyboard by its finished seconds, end card included", async () => {
   const list = await plan(concepts);
   assert.deepEqual(
-    list.map((c) => estimate(c, 4)),
+    list.map((c) => estimate(c, 11)),
     [
-      { credits: 3, seconds: 18, missing: 0 },
-      { credits: 4, seconds: 23, missing: 0 },
-      { credits: 5, seconds: 28, missing: 1 },
+      { credits: 11, seconds: 18, missing: 0 },
+      { credits: 14, seconds: 23, missing: 3 },
+      { credits: 17, seconds: 28, missing: 6 },
     ],
   );
 });

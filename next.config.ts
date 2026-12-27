@@ -4,6 +4,8 @@ import type { NextConfig } from "next";
 const oldPages = ["book-demo", "crm", "ecommerce", "erp", "hrms"];
 
 const config: NextConfig = {
+  // Used by several routes. Bundling it into each one loads it more than once, which it warns against.
+  serverExternalPackages: ["mediabunny"],
   redirects: async () => [
     // One address for the website. The studio, its API and files stay reachable on the bare domain, because ads
     // saved in a browser belong to the address they were made on.

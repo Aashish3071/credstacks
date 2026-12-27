@@ -4,7 +4,7 @@ import { site } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: `Ad Maker Pricing and Free Features | ${site.name}`,
-  description: "See what you can create free with your photos and compare planned Starter and Monthly packs for AI images and short videos.",
+  description: "One credit makes one image, and videos use a few more. See how many image ads, product videos and UGC videos each plan makes.",
 };
 
 export default function Page() {

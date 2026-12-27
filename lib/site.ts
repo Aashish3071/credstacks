@@ -11,15 +11,3 @@ export const site = {
 };
 
 // Planned prices. Keep in step with the plan before launch.
-export const packs = [
-  {
-    name: "Starter pack",
-    price: "₹999",
-    per: "one time",
-  },
-  {
-    name: "Monthly",
-    price: "₹2,499",
-    per: "a month",
-  },
-];
