@@ -6,7 +6,7 @@ import type { Pool, PoolClient } from "pg";
 import sharp from "sharp";
 import { site } from "@/lib/site";
 import { camera } from "./creative";
-import { IMAGE_CREDITS, shotCredits, SINGLE_CLIP_CREDITS, SINGLE_CLIP_SECONDS, videoSeconds } from "./credits";
+import { IMAGE_CREDITS, PRODUCT_VIDEO_CREDITS, roundsFor, shotCredits, SINGLE_CLIP_CREDITS, SINGLE_CLIP_SECONDS, UGC_CREDITS, videoSeconds } from "./credits";
 import { cuesOf, newDoc, readFacts, type Doc, type Layout } from "./doc";
 import { chooseLayouts } from "./choose";
 import { clipFrames } from "./frames";
@@ -97,7 +97,7 @@ const count = (db: PoolClient, job: { user_id: string; id: string }, amount: num
 
 // What a job costs at today's prices.
 const priceOf = (kind: Kind, input: Input) =>
-  kind === "image" ? IMAGE_CREDITS : input.shot === undefined ? SINGLE_CLIP_CREDITS : shotCredits(input.pack.story?.shots ?? [], input.shot);
+  kind === "image" ? IMAGE_CREDITS : input.shot === undefined ? SINGLE_CLIP_CREDITS : shotCredits(input.pack.story?.shots ?? [], input.shot, !!input.overlay);
 
 // One request at a time per account, so two taps can't spend the same credits twice.
 const queueUp = (db: PoolClient, user: string) => db.query(`select 1 from "user" where id = $1 for update`, [user]);
@@ -187,11 +187,11 @@ async function startStory(db: PoolClient, who: Who, pack: Pack, pack_id: string,
     made = { cast: found.cast, sheet: found.sheet };
     story.voice = found.pack.story?.voice || story.voice;
   }
-  await afford(db, who.user, shots.reduce((sum, _, n) => sum + shotCredits(shots, n), 0));
+  await afford(db, who.user, shots.reduce((sum, _, n) => sum + shotCredits(shots, n, overlay), 0));
   const brand = await brandOf(db, who.user);
   const now = Date.now();
   const doc: Doc = { ...design(brand, pack, story.hook, 0, "clip"), ...(overlay && { productOverlay: true, ending: true, handsOn: true }), shots: shots.map((s) => ({ seconds: s.seconds, words: s.words, view: s.view })) };
-  const item: Item = { id: newId(), pack: pack_id, from: pack.photo, project: request ?? undefined, kind: "video", status: "working", name: `${pack.subject} video`, size: "9:16", costs: shots.map((_, n) => shotCredits(shots, n)), doc, created: now, updated: now };
+  const item: Item = { id: newId(), pack: pack_id, from: pack.photo, project: request ?? undefined, kind: "video", status: "working", name: `${pack.subject} video`, size: "9:16", costs: shots.map((_, n) => shotCredits(shots, n, overlay)), doc, created: now, updated: now };
   await db.query("insert into studio_items (user_id, id, data) values ($1, $2, $3)", [who.user, item.id, item]);
   // The plan row marks the request, so the same request isn't started twice. With a voice, it also makes the sound
   // first, and the shots wait for it.
@@ -202,7 +202,7 @@ async function startStory(db: PoolClient, who: Who, pack: Pack, pack_id: string,
   ]);
   for (const n of shots.keys()) {
     const job = { id: newId(), user_id: who.user };
-    const cost = shotCredits(shots, n);
+    const cost = shotCredits(shots, n, overlay);
     await db.query("insert into studio_jobs (id, user_id, pack_id, item_id, kind, state, own_key, provider, input) values ($1, $2, $3, $4, 'clip', $5, false, null, $6)", [job.id, who.user, pack_id, item.id, sound ? "blocked" : "queued", { pack, overlay, shot: n, cost }]);
     await count(db, job, -cost, "made");
   }
@@ -355,6 +355,9 @@ const later = (pool: Pool, job: Job, state: string, seconds: number, change: Par
 async function stumble(pool: Pool, job: Job, err: unknown) {
   const shown = err instanceof Shown ? err : null;
   console.error(`engine ${job.kind} ${job.id}:`, err instanceof Error ? err.message : err);
+  // A refused request costs nothing, so a busy service only means waiting a little.
+  const busy = shown?.status === 429 && job.tries < 6;
+  if (job.input.sound && busy) return void (await later(pool, job, "queued", 15 * job.tries));
   if (job.input.sound) {
     // Without its voice the video isn't made. Every reserved credit goes back, once.
     return together(pool, async db => {
@@ -374,7 +377,7 @@ async function stumble(pool: Pool, job: Job, err: unknown) {
     // The clip is being made and already paid for, so a few failed looks at it don't matter.
     const misses = (job.input.misses ?? 0) + 1;
     if (misses < 8) return void (await later(pool, job, "waiting", 10 * misses, { misses }));
-  } else if (job.kind === "image" && job.tries < 3 && shown?.status === 429) {
+  } else if (busy) {
     return void (await later(pool, job, "queued", 15 * job.tries));
   }
   const ours = !shown || [401, 402, 429].includes(shown.status);
@@ -536,10 +539,10 @@ type Found = { heard?: number; seconds: number; line?: string; voice?: string; c
 
 // Makes the spoken lines first, so each shot lasts as long as its line. Then the music for the whole length and, for a
 // creator ad, the presenter: a portrait, six views of the same person, and that person holding the real product.
-async function makeSound(pool: Pool, job: Job) {
+async function makeSound(pool: Pool, job: Job & { was: string }) {
   const { pack, overlay } = job.input;
   const story = pack.story!;
-  if (job.tries > 2) throw new Shown("The voice couldn’t be made. Your credits are back. Resume to try again.");
+  if (job.was === "running" && job.tries > 2) throw new Shown("The voice couldn’t be made. Your credits are back. Resume to try again.");
   const voice = voiceOf(story.voice ?? "female");
   const lang = pack.lang === "en" ? "en" : "hi";
   const speaking = Promise.all(story.shots.map(async (s, n): Promise<Found> => {
@@ -738,19 +741,30 @@ export async function keepWorking(who: Who) {
 
 export const canMake = (): Can => ({ voice: aiOn(), presenter: aiOn() });
 
-// Three plans to choose from, before anything is spent. Planning costs us little, so it isn't counted,
-// but each account may ask only a few times a minute and thirty times a day.
-const asked = new Map<string, number[]>();
+// Three plans to choose from, before anything is spent. They're free, but each round costs us, so an account needs the
+// credits to film one, and gets ten rounds in 30 days plus one for every three credits it has spent.
+const ROUND = "storyboard";
+async function countRound(who: Who, ugc: boolean) {
+  await together(backend().pool, async (db) => {
+    await queueUp(db, who.user);
+    const need = ugc ? UGC_CREDITS : PRODUCT_VIDEO_CREDITS;
+    await afford(db, who.user, need);
+    const { rows } = await db.query(
+      `select count(*) filter (where reason = $2)::int as month,
+         count(*) filter (where reason = $2 and created_at > now() - interval '1 minute')::int as minute,
+         coalesce(-sum(amount) filter (where reason in ('made', 'made again', 'given back')), 0)::int as spent
+       from studio_usage where user_id = $1 and kind = 'credit' and created_at > now() - interval '30 days'`, [who.user, ROUND]);
+    const { month, minute, spent } = rows[0];
+    if (minute >= 6) throw new Shown("That’s a lot of ideas in one minute. Wait a moment, then try again.", 429);
+    if (month >= roundsFor(spent)) throw new Shown("You’ve used your free storyboards for now. Film one of the ideas you have to get more.", 429);
+    await count(db, { user_id: who.user, id: newId() }, 0, ROUND);
+  });
+}
 export async function concepts(who: Who, pack: Pack, direction?: string): Promise<Concept[]> {
-  const now = Date.now();
-  const recent = (asked.get(who.user) ?? []).filter((t) => now - t < 24 * 60 * 60_000);
-  if (recent.length >= 30) throw new Shown("That’s all the new ideas for today. Try again tomorrow, or make one you already have.", 429);
-  if (recent.filter((t) => now - t < 60_000).length >= 6) throw new Shown("That’s a lot of ideas in one minute. Wait a moment, then try again.", 429);
-  asked.set(who.user, [...recent, now]);
   const { pool } = backend();
   const own = await pool.query("select 1 from studio_files where user_id = $1 and id = $2", [who.user, pack.photo]);
   if (!own.rowCount) throw new Shown("That photo isn’t in your account. Add it again.", 400);
-  if (!aiOn()) throw notAvailable();
+  await countRound(who, pack.adType === "ugc");
   const brand = await brandOf(pool, who.user);
   const photo = await jpeg(await readFile({ user_id: who.user, input: { pack } } as Job), 1024);
   const entries = Array.isArray(brand.entries) ? brand.entries : [];

@@ -45,7 +45,7 @@ export function Pricing() {
       </section>
       <p className="rate-note">Making ads from your own photos stays free, with unlimited edits and downloads. Planned prices include GST and may change before launch. <a className="more" href="/studio">Open Studio</a></p>
       <Questions items={[
-        { q: "What is a credit?", a: `${CREDIT_MEANING} Longer product videos use more, up to 15 credits for 30 seconds. Voice, music and captions are included.` },
+        { q: "What is a credit?", a: `${CREDIT_MEANING} Longer product videos use more, up to 18 credits for 30 seconds. Voice, music and captions are included.` },
         { q: "Can I mix images and videos?", a: "Yes. The numbers on each plan show what you could make if you spent every credit on one kind of ad. Split them any way you like." },
         { q: "Which plans include UGC videos?", a: "Growth, Pro and Agency. The Starter plan makes image ads and product videos." },
         { q: "Do edits use credits?", a: "Changing the wording, colours or crop is free. Filming one shot again costs only that shot’s credits, which you see first." },

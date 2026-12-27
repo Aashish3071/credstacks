@@ -42,9 +42,9 @@ test("price each storyboard by its finished seconds, end card included", async (
   assert.deepEqual(
     list.map((c) => estimate(c, 11)),
     [
-      { credits: 9, seconds: 18, missing: 0 },
-      { credits: 11, seconds: 23, missing: 0 },
-      { credits: 14, seconds: 28, missing: 3 },
+      { credits: 11, seconds: 18, missing: 0 },
+      { credits: 14, seconds: 23, missing: 3 },
+      { credits: 17, seconds: 28, missing: 6 },
     ],
   );
 });

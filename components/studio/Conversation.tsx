@@ -211,7 +211,7 @@ export function Conversation({ account, route }: { account: boolean; route: stri
       pack.subject !== current.pack.subject ||
       pack.detail !== current.pack.detail);
   const failed = item?.failedShots ?? [];
-  const priceOf = (i: number) => item?.costs?.[i] ?? shotCredits(selected?.shots ?? [], i);
+  const priceOf = (i: number) => item?.costs?.[i] ?? shotCredits(selected?.shots ?? [], i, !!selected?.presenter);
   const resume = failed.reduce((sum, i) => sum + priceOf(i), 0);
   const done = item?.doc.shots?.filter((s) => s.blob).length ?? 0;
   const disabled = !!work;

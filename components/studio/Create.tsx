@@ -333,7 +333,7 @@ export function Create({ motion }: { motion: boolean }) {
               <ul>
                 {concepts.map((c, i) => {
                   const secs = videoSeconds(c.shots);
-                  const credits = videoCredits(c.shots);
+                  const credits = videoCredits(c.shots, !!c.presenter);
                   const enough = !!left && left.credit >= credits;
                   return (
                     <li key={i}>

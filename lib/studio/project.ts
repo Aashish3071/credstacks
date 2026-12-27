@@ -13,7 +13,7 @@ export type Project = {
 };
 
 export function estimate(concept: Concept, balance: number) {
-  const credits = videoCredits(concept.shots);
+  const credits = videoCredits(concept.shots, !!concept.presenter);
   const seconds = videoSeconds(concept.shots);
   return { credits, seconds, missing: Math.max(0, credits - Math.max(0, balance)) };
 }
