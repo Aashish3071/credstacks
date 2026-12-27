@@ -2,27 +2,32 @@
 
 import { useState } from "react";
 import { signOutOthers } from "@/lib/studio/account";
+import { buys, CREDIT_MEANING, prices, recharges, rupees } from "@/lib/studio/credits";
 import { useStudio } from "./Studio";
 
 export function PlanPage() {
   const { left } = useStudio();
+  const unlimited = (left?.credit ?? 0) >= 100_000;
+  const can = buys(left?.credit ?? 0);
   return (
     <div className="narrow">
       <h1>Plan</h1>
-      <p className="lead">Manual edits and local exports are free. AI generation uses the allowance shown here.</p>
+      <p className="lead">Manual edits and local exports are free. AI ads use credits. {CREDIT_MEANING}</p>
       {left?.on && (
         <dl className="left">
-          <div><dt>AI images left</dt><dd>{left.image >= 100_000 ? "No limit" : left.image}</dd></div>
-          <div><dt>AI clips left</dt><dd>{left.clip >= 100_000 ? "No limit" : left.clip}</dd></div>
+          <div><dt>Credits left</dt><dd>{unlimited ? "No limit" : left.credit}</dd></div>
         </dl>
       )}
+      {left?.on && !unlimited && <p className="lead">Enough for {can.images} images, or {can.productVideos} product {can.productVideos === 1 ? "video" : "videos"} of 15 seconds, or {can.ugc} UGC {can.ugc === 1 ? "video" : "videos"} of 30 seconds.</p>}
       <section>
-        {left?.dailyRemaining !== undefined && <p>{left.dailyRemaining} clip attempts left in the rolling 24-hour window.</p>}
-        <h2>What a render uses</h2>
-        <p className="lead">Standard UGC uses three clip credits with a still product shot. A hands-on demo uses four clips. A replacement costs one clip credit.</p>
+        {left?.dailyRemaining !== undefined && <p>{left.dailyRemaining} credits left to use in the next 24 hours.</p>}
+        <h2>What things cost</h2>
+        <dl className="list">{prices.map((p) => <div key={p.what}><dt>{p.what}</dt><dd>{p.credits} {p.credits === 1 ? "credit" : "credits"}</dd></div>)}</dl>
+        <p className="lead">You see the exact number before you make anything. If something fails, its credits come back. Changing words, colours or crop is free.</p>
+        <h2>Recharge</h2>
+        <p className="lead">When your plan’s credits run out, a recharge will let you carry on without changing plan. Payments aren’t open yet.</p>
+        <dl className="list">{recharges.map((r) => <div key={r.id}><dt>{r.name}</dt><dd>{rupees(r.rupees)}</dd></div>)}</dl>
         <a href="/studio/free-test">Test with your own clips for free →</a>
-        <h2>AI pictures and clips</h2>
-        <p className="lead">{left?.on ? "AI pictures and clips come out of the amounts above. Before you make one, the studio shows what it uses." : "AI pictures and clips aren’t switched on yet. Everything made from your own photos works now."}</p>
       </section>
     </div>
   );

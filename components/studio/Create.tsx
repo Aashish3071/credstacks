@@ -1,5 +1,6 @@
 "use client";
 
+import { CREDIT_MEANING, CREDITS_PER_SECOND, IMAGE_CREDITS, SINGLE_CLIP_CREDITS, videoCredits, videoSeconds } from "@/lib/studio/credits";
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { fillLine, newDoc, readFacts } from "@/lib/studio/doc";
 import { angleHeadlines, creativeBrief } from "@/lib/studio/creative";
@@ -8,7 +9,7 @@ import { lookAt, type Look } from "@/lib/studio/look";
 import { goals, langs, motions, PACK_IMAGES, scenes, type Brief, type GoalId, type Lang, type MotionId, type SceneId } from "@/lib/studio/recipes";
 import { pictureOf, shrink } from "@/lib/studio/media";
 import { saveBlob } from "@/lib/studio/store";
-import type { Concept } from "@/lib/studio/story";
+import { VIDEO_SECONDS, type Concept } from "@/lib/studio/story";
 import * as api from "@/lib/studio/api";
 import { AdCanvas } from "./AdCanvas";
 import { BlobImg } from "./BrandPage";
@@ -62,8 +63,8 @@ export function Create({ motion }: { motion: boolean }) {
   }, [d, draft]);
 
   const goal = goals.find((g) => g.id === (d.goal ?? "intro"))!;
-  // AI pictures and clips come out of the account's allowance.
-  const covers = (clip: boolean) => !!left?.on && left.image >= PACK_IMAGES && (!clip || left.clip >= 1);
+  // AI pictures and clips are paid with the account's credits.
+  const covers = (clip: boolean) => !!left?.on && left.credit >= PACK_IMAGES * IMAGE_CREDITS + (clip ? SINGLE_CLIP_CREDITS : 0);
   // Nothing that costs money is chosen for them.
   const format = (d.format === "pack" || d.format === "story") && !left ? "image" : (d.format ?? (covers(false) ? "pack" : "image"));
   const pack = format === "pack";
@@ -79,9 +80,9 @@ export function Create({ motion }: { motion: boolean }) {
   const [ideas, setIdeas] = useState<{ key: string; list: Concept[] } | null>(null);
   const ideasKey = JSON.stringify([photo, d.subject.trim(), d.detail, goal.id, d.lang]);
   const concepts = ideas?.key === ideasKey ? ideas.list : null;
-  // What this ad takes from the allowance, and whether there is enough.
-  const need = story ? { image: 0, clip: 3 } : pack ? { image: PACK_IMAGES, clip: d.clip ? 1 : 0 } : ai ? { image: video ? 0 : total, clip: video ? 1 : 0 } : { image: 0, clip: 0 };
-  const afford = !!left?.on && left.image >= need.image && left.clip >= need.clip;
+  // What this ad costs in credits, and whether there is enough. A story is priced once its concepts are known.
+  const need = story ? VIDEO_SECONDS.least * CREDITS_PER_SECOND : pack ? PACK_IMAGES * IMAGE_CREDITS + (d.clip ? SINGLE_CLIP_CREDITS : 0) : ai ? (video ? SINGLE_CLIP_CREDITS : total * IMAGE_CREDITS) : 0;
+  const afford = !!left?.on && left.credit >= need;
   const count = (n: number, one: string) => (n >= 100_000 ? `unlimited ${one}s` : `${n} ${n === 1 ? one : `${one}s`}`);
   const headline = d.own ?? fillLine(goal.lines[d.lang][d.line], d.subject, d.lang);
 
@@ -319,8 +320,8 @@ export function Create({ motion }: { motion: boolean }) {
             <p>
               {paid && !left ? "AI pictures and clips need an account. Log in to use them."
                 : paid && !left!.on ? "AI pictures and clips aren’t available right now. Ads from your own photo still work."
-                : story ? `Planning uses the AI service. Each shot uses 1 AI clip, so a video uses 3 to 5. You have ${count(left!.clip, "clip")} left.`
-                : paid ? `Uses ${[need.image && count(need.image, "AI image"), need.clip && count(need.clip, "AI clip")].filter(Boolean).join(" and ")}. ${afford ? "You have" : "You don’t have enough left. You have"} ${count(left!.image, "image")} and ${count(left!.clip, "clip")} left.`
+                : story ? `${CREDIT_MEANING} A product video is ${VIDEO_SECONDS.least} to ${VIDEO_SECONDS.most} seconds. You have ${count(left!.credit, "credit")} left.`
+                : paid ? `Uses ${count(need, "credit")}. ${afford ? "You have" : "You don’t have enough. You have"} ${count(left!.credit, "credit")} left.`
                 : "Free with your own photo."}
               {!brand.name && <> <a href="#identity">Add brand colours and logo</a></>}
             </p>
@@ -331,8 +332,9 @@ export function Create({ motion }: { motion: boolean }) {
               <h2 id="concepts">Pick one to film</h2>
               <ul>
                 {concepts.map((c, i) => {
-                  const secs = c.shots.reduce((t, s) => t + s.seconds, 0);
-                  const enough = !!left && left.clip >= c.shots.length;
+                  const secs = videoSeconds(c.shots);
+                  const credits = videoCredits(c.shots);
+                  const enough = !!left && left.credit >= credits;
                   return (
                     <li key={i}>
                       <p className="title">{i + 1} · {c.title}</p>
@@ -346,8 +348,8 @@ export function Create({ motion }: { motion: boolean }) {
                         </ul>
                       )}
                       <ol>{c.shots.map((s, n) => <li key={n}>{s.line ? <>{s.talk ? "Presenter: " : ""}“{s.line}”</> : s.words || "No caption"} <small>{s.line ? "" : `${s.seconds} s`}</small></li>)}</ol>
-                      <p className="cost">{c.shots.length} shots · {c.voice ? "about " : ""}{secs} s · uses {c.shots.length} AI clips, plus your end card{c.voice ? ". Includes voice and music." : ""}</p>
-                      <button type="button" className="btn main" disabled={busy || !enough} onClick={() => film(c)}>{enough ? "Film this one" : "Not enough clips left"}</button>
+                      <p className="cost">{c.shots.length} shots · {c.voice ? "about " : ""}{secs} s with your end card · {credits} credits{c.voice ? ". Includes voice and music." : ""}</p>
+                      <button type="button" className="btn main" disabled={busy || !enough} onClick={() => film(c)}>{enough ? "Film this one" : "Not enough credits left"}</button>
                     </li>
                   );
                 })}

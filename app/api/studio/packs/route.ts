@@ -17,7 +17,7 @@ export async function POST(req: Request) {
     let items;
     if (isId(body.replace) && isId(body.expected) && typeof body.index === "number" && Number.isInteger(body.index) && typeof body.revision === "number" && Number.isSafeInteger(body.revision))
       items = [await replaceShot(who, body.replace, body.index, body.expected, body.revision)];
-    else if (isId(body.again)) items = [await tryAgain(who, body.again, typeof body.expectedClips === "number" ? body.expectedClips : undefined)];
+    else if (isId(body.again)) items = [await tryAgain(who, body.again, typeof body.expectedCredits === "number" ? body.expectedCredits : undefined)];
     else {
       const pack = readPack(body);
       if (!pack || !isId(pack.photo)) throw new Shown("Some choices are missing. Please check the form.", 400);

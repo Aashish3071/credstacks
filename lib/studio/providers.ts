@@ -1,34 +1,20 @@
-import { measured } from "./usage";
-import { videoModels, visionModel, type ImageRoute, type VideoRoute } from "./routing";
+import {
+  experimental_getVideoStatus as getVideoStatus, experimental_startVideo as startVideoJob,
+  generateImage, generateSpeech, generateText, transcribe,
+} from "ai";
+import { clipLength, isVideoModel, models, type VideoModel } from "./routing";
+import { note } from "./usage";
 
-// The AI services behind the studio. Each one has the same jobs, so a service can be swapped
-// without touching the rest of the app. Runs on the server only. Credstacks pays for every request with its own keys,
-// which are set in Vercel. People never bring their own.
+// The AI behind the studio. Every request goes through Vercel AI Gateway and is paid from the project's gateway credits.
+// Runs on the server only. People never bring their own keys.
 
-export type ProviderId = "fal";
+export type ProviderId = "gateway";
 export type JobState = { status: "working" | "ready" } | { status: "failed"; error: string };
-
 export type Photo = { type: string; bytes: ArrayBuffer };
-// A sound file, sent the same way as a photo.
-export type Sound = Photo;
 // One spoken word and when it is heard, in seconds from the start of the line.
 export type Word = { text: string; start: number; end: number };
-
-type Provider = {
-  check(key: string): Promise<void>;
-  // Reads pictures and answers in words. The engine asks for JSON and checks what comes back.
-  think(key: string, rules: string, ask: string, photos: Photo[]): Promise<string>;
-  image(key: string, prompt: string, photo: Photo | null, signal?: AbortSignal, route?: ImageRoute, identity?: Photo, vertical?: boolean): Promise<Response | Uint8Array<ArrayBuffer>>;
-  // first is the opening frame. Services that can also take a last frame end the clip on it.
-  // speech: a spoken line the person on screen says, lips in time with it. Only services with talk can take it.
-  startVideo(key: string, prompt: string, first: Photo, last?: Photo, seconds?: number, speech?: Sound, route?: VideoRoute): Promise<string>;
-  // Voices and music. Services without them leave them out.
-  speak?(key: string, text: string, voice: string, lang: string): Promise<{ audio: Uint8Array; words: Word[] }>;
-  music?(key: string, prompt: string, seconds: number): Promise<Uint8Array>;
-  talk?: boolean;
-  videoState(key: string, job: string): Promise<JobState>;
-  videoFile(key: string, job: string): Promise<Response>;
-};
+// A file the video model may look at or listen to. Video requests are small, so files are lent by a short-lived address.
+export type Lent = { url: string; type: string };
 
 // An error whose message is safe and useful to show to the person.
 export class Shown extends Error {
@@ -37,15 +23,10 @@ export class Shown extends Error {
   }
 }
 
-const providerIds: ProviderId[] = ["fal"];
-export const isProvider = (v: unknown): v is ProviderId => providerIds.includes(v as ProviderId);
 export const notAvailable = () => new Shown("AI ads aren’t available right now. Please try again later.", 503);
 
-export type Keys = Partial<Record<ProviderId, string>>;
-export function ourKeys(): Keys {
-  const fal = process.env.FAL_KEY?.trim() || process.env.FAL_API_KEY?.trim();
-  return fal ? { fal } : {};
-}
+// On Vercel the project signs in to the gateway by itself. Anywhere else it needs a key. STUDIO_AI_OFF=1 stops all AI spending.
+export const aiOn = () => process.env.STUDIO_AI_OFF !== "1" && !!(process.env.AI_GATEWAY_API_KEY?.trim() || process.env.VERCEL);
 
 export function answerError(err: unknown) {
   if (err instanceof Shown) return Response.json({ error: err.message }, { status: err.status });
@@ -53,171 +34,134 @@ export function answerError(err: unknown) {
   return Response.json({ error: "The AI service didn't answer. Please try again." }, { status: 502 });
 }
 
-// Turns a failed answer from a service into words. The service's own message is kept, because it often says what to fix.
-async function explain(res: Response, name: string): Promise<never> {
-  const text = await res.text().catch(() => "");
-  let said = "";
+// Turns a failed call into words. An empty balance or a refused key is ours to fix, so the person only hears that it isn't available.
+export function explain(err: unknown): Shown {
+  if (err instanceof Shown) return err;
+  const status = Number((err as { statusCode?: unknown } | null)?.statusCode) || 0;
+  console.error(`AI Gateway failed${status ? ` (${status})` : ""}:`, err instanceof Error ? err.message.slice(0, 300) : "unknown");
+  if ([401, 402, 403].includes(status)) return new Shown("AI ads aren’t available right now. Please try again later.", 402);
+  if (status === 429) return new Shown("The AI service is busy right now. Wait a minute, then try again.", 429);
+  if (status === 400 || status === 422) return new Shown("The AI service refused this request. Change the wording or the photo, then try again.");
+  return new Shown("The AI service had a problem. Please try again.", 503);
+}
+
+// One request, never repeated by itself: a request that timed out may already have been charged.
+async function ask<T extends { providerMetadata?: unknown }>(model: string, call: () => Promise<T>, status: "ok" | "started" = "ok"): Promise<T> {
+  if (!aiOn()) throw notAvailable();
   try {
-    const body = JSON.parse(text);
-    const found = body?.error?.message ?? body?.error ?? body?.detail?.[0]?.msg ?? body?.detail ?? body?.message;
-    if (typeof found === "string") said = found.slice(0, 200);
-  } catch {}
-  console.error(`${name} answered ${res.status}: ${said}`);
-  // A refused key or an empty balance is ours to fix, so the person only hears that it isn't available.
-  if (res.status === 401 || res.status === 402) throw new Shown("AI ads aren’t available right now. Please try again later.", res.status);
-  if (res.status === 429) throw new Shown("The AI service is busy right now. Wait a minute, then try again.", 429);
-  if (res.status >= 500) throw new Shown(`The AI service had a problem (${res.status}). Please try again.`, 503);
-  throw new Shown(said ? `${name} couldn't make this: ${said}` : `${name} had a problem (${res.status}). Please try again.`);
-}
-
-const quick = () => AbortSignal.timeout(30_000);
-const slow = () => AbortSignal.timeout(280_000);
-const reading = () => AbortSignal.timeout(40_000);
-const dataUrl = (p: Photo) => `data:${p.type};base64,${Buffer.from(p.bytes).toString("base64")}`;
-const JOB = /^[A-Za-z0-9_-]{6,120}$/;
-const safeJob = (job: string) => {
-  if (!JOB.test(job)) throw new Shown("That video job isn't valid.", 400);
-  return job;
-};
-
-// fal keeps the job's address under the model's first two path parts.
-function queueJob(job: string) {
-  const route = job.startsWith("lc_") ? "longcat" : job.startsWith("av_") ? "avatar" : "h3";
-  const id = safeJob(route === "h3" ? job : job.slice(3));
-  return "https://queue.fal.run/" + videoModels[route].split("/").slice(0,2).join("/") + "/requests/" + id;
-}
-
-export async function openRouterVision(key: string, rules: string, ask: string, photos: Photo[], video?: Buffer) {
-  const response = await measured("https://openrouter.ai/api/v1/chat/completions", {
-    method: "POST",
-    headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model: visionModel, response_format: { type: "json_object" },
-      max_tokens: photos.length > 1 ? 512 : 4096, temperature: photos.length > 1 ? 0 : 0.4,
-      messages: [
-        { role: "system", content: rules },
-        { role: "user", content: [{ type: "text", text: ask }, ...photos.map(p => ({ type: "image_url", image_url: { url: dataUrl(p) } })),
-          ...(video ? [{ type: "video_url", video_url: { url: "data:video/mp4;base64," + video.toString("base64") } }] : [])] },
-      ],
-    }),
-    signal: reading(),
-  });
-  if (!response.ok) throw new Shown("The planning service is unavailable.", response.status);
-  const result = await response.json();
-  const content = result?.choices?.[0]?.message?.content;
-  if (typeof content !== "string" || !content.trim()) throw new Shown("The planning service returned no answer.");
-  return content;
-}
-const falFile = async (url: unknown) => {
-  const at = new URL(String(url));
-  if (at.protocol !== "https:" || !/(^|\.)fal\.(media|ai|run)$/.test(at.hostname)) throw new Shown("fal.ai sent back an unexpected file address.");
-  const res = await fetch(at, { signal: slow() });
-  if (!res.ok) throw new Shown("The finished file couldn't be downloaded from fal.ai. Please try again.");
-  return res;
-};
-// Reads the word timings ElevenLabs returns, whichever shape they come in.
-export function readWords(v: unknown): Word[] {
-  if (!Array.isArray(v)) return [];
-  const num = (x: unknown) => (typeof x === "number" && Number.isFinite(x) ? x : null);
-  const words: Word[] = [];
-  for (const w of v as Record<string, unknown>[]) {
-    const text = typeof w?.text === "string" ? w.text : typeof w?.word === "string" ? w.word : null;
-    const start = num(w?.start) ?? num(w?.start_time) ?? num(w?.start_s);
-    const end = num(w?.end) ?? num(w?.end_time) ?? num(w?.end_s);
-    if (text?.trim() && start !== null && end !== null && end >= start) words.push({ text: text.trim(), start, end });
+    const result = await call();
+    note(model, status, result.providerMetadata);
+    return result;
+  } catch (err) {
+    note(model, "failed");
+    throw explain(err);
   }
-  return words;
 }
-const bytesOf = async (res: Response) => new Uint8Array(await res.arrayBuffer());
+const within = (ms: number) => ({ maxRetries: 0, abortSignal: AbortSignal.timeout(ms) });
 
-const fal: Provider = {
-  talk: true,
-  // fal has no free call that tests a key, so only its shape is checked here.
-  async check(key) {
-    if (!/^[^\s:]+:[^\s:]+$/.test(key)) throw new Shown("A fal.ai key has two parts joined by a colon. Copy the whole key.", 400);
-  },
-  async think(key, rules, ask, photos) {
-    const res = await measured("https://fal.run/openrouter/router/vision", {
-      method: "POST",
-      headers: { Authorization: `Key ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ model: visionModel, system_prompt: rules, prompt: ask, image_urls: photos.map(dataUrl) }),
-      signal: reading(),
-    });
-    if (!res.ok) await explain(res, "fal.ai");
-    return String((await res.json())?.output ?? "");
-  },
-  async image(key, prompt, photo, signal = slow(), route = "nano", identity, vertical = false) {
-    const flux = !photo || route === "flux";
-    const model = flux ? "fal-ai/flux-2/klein/9b" : "google/nano-banana-2.1";
-    const res = await measured("https://fal.run/" + model + (photo ? "/edit" : ""), {
-      method: "POST",
-      headers: { Authorization: "Key " + key, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        prompt, output_format: "jpeg",
-        ...(flux ? { image_size: vertical ? { width: 720, height: 1280 } : { width: 800, height: 1200 } } : { aspect_ratio: vertical ? "9:16" : "2:3" }),
-        ...(photo && { image_urls: identity ? [dataUrl(photo), dataUrl(identity)] : [dataUrl(photo)] }),
-      }),
-      signal,
-    });
-    if (!res.ok) await explain(res, "fal.ai");
-    return falFile((await res.json())?.images?.[0]?.url);
-  },
-  async startVideo(key, prompt, first, last, seconds = 6, speech, route = "h3") {
-    const model = last || (speech && route !== "avatar") || (!speech && route === "avatar") ? "h3" : route;
-    const image_url = dataUrl(first);
-    const ending = last ? " In the final second settle on the supplied end frame." : "";
-    const input = model === "longcat"
-      ? { prompt, image_url, num_frames: Math.round(seconds * 30), fps: 30 }
-      : model === "avatar"
-        ? { prompt, image_url, audio_url: dataUrl(speech!) }
-        : { prompt: prompt + ending, image_url, ...(last && { end_image_url: dataUrl(last) }), duration: seconds, resolution: "768P", ...(speech && { target_audio_url: dataUrl(speech) }) };
-    const res = await measured("https://queue.fal.run/" + videoModels[model], {
-      method: "POST", headers: { Authorization: "Key " + key, "Content-Type": "application/json" },
-      body: JSON.stringify(input), signal: slow(),
-    });
-    if (!res.ok) await explain(res, "fal.ai");
-    const id = safeJob(String((await res.json())?.request_id ?? ""));
-    // Existing untagged job IDs refer to H3. Use only fixed prefixes in persisted IDs.
-    return (model === "longcat" ? "lc_" : model === "avatar" ? "av_" : "") + id;
-  },
-  async videoState(key, job) {
-    const res = await fetch(`${queueJob(job)}/status`, { headers: { Authorization: `Key ${key}` }, signal: quick() });
-    if (!res.ok) await explain(res, "fal.ai");
-    const body = await res.json();
-    if (body?.error) return { status: "failed", error: String(body.error).slice(0, 200) };
-    return { status: body?.status === "COMPLETED" ? "ready" : "working" };
-  },
-  async videoFile(key, job) {
-    const res = await fetch(`${queueJob(job)}`, { headers: { Authorization: `Key ${key}` }, signal: quick() });
-    if (!res.ok) await explain(res, "fal.ai");
-    return falFile((await res.json())?.video?.url);
-  },
-};
+// Reads pictures, and a clip when given one, and answers with JSON. The caller checks what comes back.
+export async function think(rules: string, question: string, photos: Photo[], video?: Uint8Array): Promise<string> {
+  const { text } = await ask(models.vision, () => generateText({
+    model: models.vision,
+    instructions: rules,
+    messages: [{ role: "user", content: [
+      { type: "text", text: question },
+      ...photos.map((p) => ({ type: "file" as const, data: new Uint8Array(p.bytes), mediaType: p.type })),
+      ...(video ? [{ type: "file" as const, data: video, mediaType: "video/mp4" }] : []),
+    ] }],
+    ...within(video ? 90_000 : 60_000),
+  }));
+  const json = text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1);
+  if (!json) throw new Shown("The planning service returned no answer.");
+  return json;
+}
 
-fal.speak = async (key, text, voice, lang) => {
-  const res = await measured("https://fal.run/elevenlabs/tts/eleven-v4", {
-    method: "POST",
-    headers: { Authorization: `Key ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ text, voice, language_code: lang, output_format: "mp3_44100_128", timestamps: true }),
-    signal: reading(),
-  });
-  if (!res.ok) await explain(res, "fal.ai");
-  const body = await res.json();
-  return { audio: await bytesOf(await falFile(body?.audio?.url)), words: readWords(body?.timestamps) };
-};
-fal.music = async (key, prompt, seconds) => {
-  const res = await measured("https://fal.run/sonilo/v1.1/text-to-music", {
-    method: "POST",
-    headers: { Authorization: `Key ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ prompt, duration: Math.max(10, Math.ceil(seconds)) }),
-    signal: slow(),
-  });
-  if (!res.ok) await explain(res, "fal.ai");
-  const body = await res.json();
-  return bytesOf(await falFile(body?.audio?.url ?? body?.audios?.[0]?.url));
-};
+// Makes a tall picture (2:3), from the photos in the order given.
+export async function image(prompt: string, photos: Photo[] = [], signal: AbortSignal = AbortSignal.timeout(200_000)): Promise<Uint8Array> {
+  const result = await ask(models.image, () => generateImage({
+    model: models.image,
+    prompt: photos.length ? { text: prompt, images: photos.map((p) => new Uint8Array(p.bytes)) } : prompt,
+    size: "1024x1536",
+    providerOptions: { openai: { quality: "medium" } },
+    maxRetries: 0,
+    abortSignal: signal,
+  }));
+  return result.image.uint8Array;
+}
 
-export const providers: Record<ProviderId, Provider> = { fal };
+type Film = { model: VideoModel; prompt: string; seconds: number; first?: Lent; last?: Lent; references?: Lent[] };
+// Starts a clip and gives back its job name. The presenter model takes references, the product model takes frames.
+export async function startVideo({ model, prompt, seconds, first, last, references }: Film): Promise<string> {
+  const { operation } = await ask(model, () => startVideoJob({
+    model, prompt, duration: clipLength(seconds),
+    ...(model === models.presenter
+      ? { aspectRatio: "9:16" as const, inputReferences: references?.map((r) => ({ data: r.url, mediaType: r.type })), providerOptions: { heygen: { resolution: "768p" } } }
+      : { frameImages: [
+          ...(first ? [{ image: first.url, frameType: "first_frame" as const }] : []),
+          ...(last ? [{ image: last.url, frameType: "last_frame" as const }] : []),
+        ], providerOptions: { minimax: { resolution: "768P" } } }),
+    ...within(90_000),
+  }), "started");
+  const id = (operation as { gatewayJobId?: unknown } | null)?.gatewayJobId;
+  if (typeof id !== "string" || !JOB.test(id)) throw new Shown("The video service sent an unexpected answer. Please try again.");
+  return id;
+}
+
+const JOB = /^[A-Za-z0-9_-]{6,200}$/;
+async function look(model: unknown, job: string) {
+  if (!isVideoModel(model) || !JOB.test(job)) throw new Shown("That video job isn’t valid.", 400);
+  if (!aiOn()) throw notAvailable();
+  try {
+    return await getVideoStatus(model, { operation: { gatewayJobId: job }, ...within(30_000) });
+  } catch (err) {
+    throw explain(err);
+  }
+}
+export async function videoState(model: unknown, job: string): Promise<JobState> {
+  const state = await look(model, job);
+  if (state.status === "completed") {
+    note(String(model), "ok", state.providerMetadata);
+    return { status: "ready" };
+  }
+  if (state.status !== "error") return { status: "working" };
+  console.error("video failed:", String(state.error).slice(0, 300));
+  return { status: "failed", error: "The video service couldn’t make this shot. Please try again." };
+}
+export async function videoFile(model: unknown, job: string): Promise<Uint8Array> {
+  const state = await look(model, job);
+  const video = state.status === "completed" ? state.videos[0] : undefined;
+  if (video?.type === "base64") return Buffer.from(video.data, "base64");
+  if (video?.type === "binary") return video.data;
+  if (video?.type !== "url" || !video.url.startsWith("https://")) throw new Shown("The finished clip is missing. Please try again.");
+  const res = await fetch(video.url, { signal: AbortSignal.timeout(120_000) });
+  if (!res.ok) throw new Shown("The finished clip couldn’t be downloaded. Please try again.");
+  return new Uint8Array(await res.arrayBuffer());
+}
+
+// ElevenLabs voice IDs: Sarah and Brian. STUDIO_VOICE_FEMALE and STUDIO_VOICE_MALE can set others, such as Indian voices.
+export const voiceOf = (v: "female" | "male") =>
+  v === "male" ? process.env.STUDIO_VOICE_MALE?.trim() || "nPczCjzI2devNBz1zWJE" : process.env.STUDIO_VOICE_FEMALE?.trim() || "EXAVITQu4vr4xnSDxMaL";
+export async function speak(text: string, voice: string, language: string): Promise<Uint8Array> {
+  const { audio } = await ask(models.voice, () => generateSpeech({ model: models.voice, text, voice, language, outputFormat: "mp3", ...within(60_000) }));
+  if (!audio.uint8Array.length) throw new Shown("The voice came back empty. Please try again.");
+  return audio.uint8Array;
+}
+export async function music(prompt: string, seconds: number): Promise<Uint8Array> {
+  const { audio } = await ask(models.music, () => generateSpeech({
+    model: models.music, text: prompt, providerOptions: { elevenlabs: { musicLengthMs: Math.max(10, Math.ceil(seconds)) * 1000 } }, ...within(180_000),
+  }));
+  return audio.uint8Array;
+}
+// When each word is heard. Captions still work without it, so a failure only means less exact timing.
+export async function hear(audio: Uint8Array): Promise<Word[]> {
+  try {
+    const { words, segments } = await ask(models.words, () => transcribe({ model: models.words, audio, providerOptions: { openai: { timestampGranularities: ["word"] } }, ...within(40_000) }));
+    return (words?.length ? words : segments).map((w) => ({ text: w.text.trim(), start: w.startSecond, end: w.endSecond }))
+      .filter((w) => w.text && Number.isFinite(w.start) && w.end >= w.start);
+  } catch {
+    return [];
+  }
+}
 
 const MAX_PHOTO = 4_000_000;
 export async function readPhoto(form: FormData): Promise<Photo | null> {
