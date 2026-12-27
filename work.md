@@ -39,6 +39,14 @@ The business goal is repeat revenue from creatives customers can confidently run
 4. **UGC production (Phase 4).** Track each hand and the tube across cuts. Show the presenter setting down the tube before using both hands. Keep one identity and voice, time shots to narration and verify captions against the final audio.
 5. **Production readiness (Phase 6).** Run the complete URL-to-export workflow across multiple products and devices without outside editing. Measure rejection rates, retry costs, latency and cost per accepted ad. Test recovery and have advertisers assess launch readiness in a beta. Keep testing free-only unless a spend limit is explicitly approved. Billing remains deferred.
 
+## Removing unused parts · 27 December 2026
+
+First step of the backend simplification. Removed the FreeModel service (its key is not set in production), the internal design lab page, the waiting-list endpoint, the clean-up endpoint for old customer AI keys and the offline presenter benchmark. Waiting-list emails stay in the database. No AI calls, provider spend $0.
+
+## Shots follow the approved plan · 27 December 2026
+
+Storyboards now plan a camera angle and a light source for every shot, and scripts are asked for in everyday speech. The approved action, setting, camera and light go into every first-frame and video prompt. Before this, UGC presenter and in-hand shots used fixed instructions, and creams always used one bathroom scene. No AI label is drawn on ads, by the owner's decision. Checked offline only. How real the results look is untested. Provider spend $0.
+
 ## Earlier implementation and test records
 
 The entries below preserve the evidence available at each milestone. The status and proposed order above supersede older priorities.
@@ -159,7 +167,7 @@ Merged as `16b9000b309228280c11b827d73c0c257a5628a6`. [Production deployment](ht
 - Studio quotes four clip credits for a presenter holding the pack, a label view, a product demonstration and a spoken close. The original product returns for the final three seconds. Shared references and visual checks guard identity, grip, application and label fidelity. Rejected shots can be retried individually. No billing changes.
 - Free Testing accepts two 15-second presenter clips plus a six-second demonstration. The closing audio continues beneath the insert. Captions have reserved space and the imported demo ends on the presenter.
 - Mobile Chromium at 402 × 740 restored a draft from saved ATTITUDE footage and played the 1080 × 1920 WebM through 30.02 seconds. No internal silence of one second or more. The last 1.91 seconds were quiet. Synthetic clips exercised all three aspect ratios. Mock provider and local database checks covered duplicate submission, application rejection, credit restoration and single-shot retry.
-- Offline comparison only. Run node scripts/presenter-benchmark.mjs with reviewed JSON on stdin. Include rejected attempts when comparing cost per usable second. No provider switch or live trials. Provider spend $0.
+- Offline comparison only. The benchmark script used here was removed on 27 December. Include rejected attempts when comparing cost per usable second. No provider switch or live trials. Provider spend $0.
 - Still to verify live generation quality, label stability between sampled frames, lip sync, actual retry cost and physical iPhone playback. Deployment pending.
 
 ### [PR #25](https://github.com/Aashish3071/credstacks/pull/25) · 26 December 2026
@@ -185,3 +193,13 @@ The preview and both GitHub checks passed. Before merge, 27 offline tests passed
 - Fit the entire presenter take and support SRT timing across cuts in Free testing. Tested with existing ATTITUDE footage at 402 CSS pixels, exported a 30-second portrait WebM with audio. The square source uses a softened background.
 - At preview, zero paid provider calls. Fresh image fidelity, hand motion, native presenter framing and generated audio still need live validation. No billing changes.
 - Release checks passed on preview (31 tests, static editing and resume, six-second photo sequence, imported presenter playback). Live validation is separate from these preview results.
+
+## Review fixes · 27 December 2026 (pull request open)
+
+- **No AI label on ads.** The owner decided on 27 December that creatives carry no "AI-generated" label, replacing the 23 December decision. The code already works this way since PR #22, so only the README changed. The reminder to check disclosure settings stays in the studio.
+- **Extra hands.** The checks on UGC presenter pictures and clips now need a count of visible hands. More than two, or no count, fails the shot. Generated images and first frames are also rejected when someone has an extra hand. Prompts ask for one person, two hands, and the product standing on a surface when both are busy. The 26 December ATTITUDE defect is a regression test on the checker's answer, not on the footage.
+- **Plain products.** Hands-on UGC no longer needs printed text. A plain product passes only when the checker reports no print on the original and none in the new media. Unreadable print still fails.
+- **Free testing** doesn't check imported clips, so it now asks the person to confirm they watched them before export. Changing a clip clears the tick.
+- **Tests.** Fixed two outdated tests that failed on main (PR #27 recorded 31 passes, but the folder held 40 tests, 2 failing). `npm test` runs them all, and a GitHub workflow runs it with the type check on every pull request.
+- **Checked.** 43 offline tests, the type check and a production build pass. In Chromium at 402 px, Free testing assembled a 30.02-second WebM from test patterns.
+- **Outstanding.** No AI was called and provider spend was $0. How reliably the vision model counts hands or recognises a plain product is unverified. Clips in product videos made outside UGC mode still get no automatic review after filming, only on their first frame.

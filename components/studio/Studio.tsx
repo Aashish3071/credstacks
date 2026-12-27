@@ -254,8 +254,8 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
   }
   async function leave() {
     try {
-      // Saved copies, and any AI key cookie from before, must not stay behind for the next person on this computer.
-      await Promise.all([api.removeKey(), forgetCache()]);
+      // Saved copies must not stay behind for the next person on this computer.
+      await forgetCache();
       await signOut();
       forgetPictures();
       go("studio");
@@ -267,7 +267,7 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
   // Errors go to the form that asked, next to the password.
   async function erase(password: string) {
     await deleteAccount(password);
-    await Promise.all([api.removeKey(), forgetCache().catch(() => {})]);
+    await forgetCache().catch(() => {});
     forgetPictures();
     rememberSignedIn(false);
     location.assign("/");

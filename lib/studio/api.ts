@@ -23,9 +23,6 @@ function form(brief: Brief, photo: Blob | null) {
 }
 
 // Every ad is made with Credstacks' own AI keys and taken from the account's allowance (see packNews' left).
-// Clears any AI key cookie left from when people brought their own keys.
-export const removeKey = async () => void (await fetch("/api/studio/keys", { method: "DELETE" }).catch(() => {}));
-
 export const makeImage = async (brief: Brief, photo: Blob | null): Promise<Blob> =>
   (await reach("/api/studio/image", { method: "POST", body: form(brief, photo) })).blob();
 

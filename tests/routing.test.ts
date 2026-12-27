@@ -21,11 +21,11 @@ test("capabilities take precedence over unit price", () => {
   assert.equal(videoRoute("shoe", "unknown"), "h3");
 });
 
-test("prefer fal while retaining old job credentials", t => {
+test("fal is the only media service", t => {
   const old = process.env;
-  process.env = { NODE_ENV: "test", FAL_KEY:"fal", OPENROUTER_API_KEY:"or", FREEMODEL_API_KEY:"old" };
+  process.env = { NODE_ENV: "test", FAL_KEY:"fal", OPENROUTER_API_KEY:"or" };
   t.after(() => { process.env = old; });
-  assert.deepEqual(Object.keys(ourKeys()), ["fal","freemodel"]);
+  assert.deepEqual(Object.keys(ourKeys()), ["fal"]);
 });
 
 test("queue submissions, polling and result requests use the same model family", async t => {
@@ -82,7 +82,7 @@ test("quality checks cap correction at one and never repeat after an ambiguous f
   t.mock.method(globalThis, "fetch", async (url: string) => {
     if (String(url).startsWith("https://fal.media/")) return new Response(new Uint8Array(jpg));
     if (url.startsWith("https://openrouter.ai/")) {
-      const content = mode === "bad" ? "{}" : JSON.stringify({same_subject:mode==="repair" && media.length===2,stray_text:false});
+      const content = mode === "bad" ? "{}" : JSON.stringify({same_subject:mode==="repair" && media.length===2,stray_text:false,extra_hands:false,label_present:false,reference:"",candidate:""});
       return ok({choices:[{message:{content}}]});
     }
     media.push(url);
