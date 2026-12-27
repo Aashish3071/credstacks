@@ -52,10 +52,10 @@ import { verifiedHold, voiceMatches, voicePresent, shotViews } from "../lib/stud
 
 test("an uncertain label or unnatural grip must fall back to the source", () => {
   const good = { original: "ATTITUDE", generated: "ATTITUDE", samePerson: true, sameProduct: true,
-    naturalGrip: true, unobstructed: true, allTextMatches: true, noAddedText: true };
+    naturalGrip: true, unobstructed: true, allTextMatches: true, noAddedText: true, maxHands: 2 };
   assert.ok(verifiedHold(JSON.stringify(good)));
   for (const change of [{ generated: "ATTlTUDE" }, { original: "", generated: "" },
-    { allTextMatches: false }, { naturalGrip: false }, { samePerson: undefined }, { noAddedText: false }])
+    { allTextMatches: false }, { naturalGrip: false }, { samePerson: undefined }, { noAddedText: false }, { maxHands: 3 }, { maxHands: undefined }])
     assert.equal(verifiedHold(JSON.stringify({ ...good, ...change })), false);
   assert.equal(verifiedHold("invalid JSON"), false);
 });
@@ -86,7 +86,7 @@ import { passesMotionReview, dailyLimit } from "../lib/studio/ugc";
 test("a label that drifts mid-demo rejects the entire generated insert", () => {
   const review = { naturalMovement: true, samePerson: true, noAddedText: true,
     realInteraction: true, sameProduct: true, allTextMatches: true,
-    reference: "ATTITUDE", labels: ["ATTITUDE", "ATTITUDE", "ATTITUDE"] };
+    maxHands: 2, reference: "ATTITUDE", labels: ["ATTITUDE", "ATTITUDE", "ATTITUDE"] };
   assert.ok(passesMotionReview(JSON.stringify(review), true));
   for (const change of [{ labels: ["ATTITUDE", "ATT1TUDE", "ATTITUDE"] },
     { labels: [] }, { naturalMovement: false }, { samePerson: false }, { realInteraction: false }])
@@ -95,7 +95,7 @@ test("a label that drifts mid-demo rejects the entire generated insert", () => {
 });
 
 test("speaking clips require explicit audio and lip-sync approval", () => {
-  const review = { naturalMovement: true, samePerson: true, noAddedText: true, lipSync: true, continuousSpeech: true };
+  const review = { naturalMovement: true, samePerson: true, noAddedText: true, maxHands: 1, lipSync: true, continuousSpeech: true };
   assert.ok(passesMotionReview(JSON.stringify(review), false));
   assert.equal(passesMotionReview(JSON.stringify({ ...review, lipSync: false }), false), false);
   assert.equal(passesMotionReview(JSON.stringify({ ...review, continuousSpeech: false }), false), false);
@@ -131,7 +131,7 @@ test("hands-on mode quotes all four clips and never accepts an unstructured plan
 });
 test("a speaking presenter needs grip, legible packaging and lip sync, use requires visible action", () => {
   const ok = { samePerson:true, naturalMovement:true, realInteraction:true, naturalGrip:true, sameProduct:true,
-    allTextMatches:true, noAddedText:true, reference:"ABC", labels:["ABC","ABC","ABC"], continuousSpeech:true, lipSync:true };
+    allTextMatches:true, noAddedText:true, maxHands:2, reference:"ABC", labels:["ABC","ABC","ABC"], continuousSpeech:true, lipSync:true };
   assert.ok(demoApproved(JSON.stringify(ok), "speaker"));
   assert.equal(demoApproved(JSON.stringify({ ...ok, labels:["ABC","ABD","ABC"] }), "speaker"), false);
   assert.equal(demoApproved(JSON.stringify({ ...ok, naturalGrip:false }), "speaker"), false);
@@ -148,4 +148,29 @@ test("end card does not repeat the product headline", () => {
   const doc = newDoc({ layout:"minimal", font:"sans", main:"#111111", on:"#ffffff", logo:null, media:null,
     name:"Example", headline:"Example", detail:"", cta:"Shop" });
   assert.equal(asEndCard(doc).texts.filter(t => t.text === "Example").length, 1);
+});
+
+// 26 December 2026: two hands rubbed in the cream while a third held the tube, and nothing caught it.
+test("the ATTITUDE three-hand shot is rejected in every view", () => {
+  const seen = { samePerson:true, naturalMovement:true, realInteraction:true, naturalGrip:true, naturalHands:true,
+    useCompleted:true, sameProduct:true, allTextMatches:true, noAddedText:true, labelPresent:true,
+    reference:"ATTITUDE", labels:["ATTITUDE","ATTITUDE","ATTITUDE"], continuousSpeech:true, lipSync:true };
+  for (const view of ["speaker", "in-hand", "application"] as const) {
+    assert.ok(demoApproved(JSON.stringify({ ...seen, maxHands:2 }), view));
+    for (const maxHands of [3, 2.5, -1, "2", null, undefined])
+      assert.equal(demoApproved(JSON.stringify({ ...seen, maxHands }), view), false);
+  }
+});
+test("a plain product passes only when the checker says it has no print", () => {
+  const hold = { samePerson:true, naturalGrip:true, sameProduct:true, unobstructed:true, noAddedText:true,
+    allTextMatches:true, maxHands:1, labelPresent:false, original:"", generated:"" };
+  assert.ok(verifiedHold(JSON.stringify(hold)));
+  // Unreadable print, print the AI added, and a contradictory answer all fail.
+  for (const change of [{ labelPresent:true }, { labelPresent:undefined }, { generated:"CUP" }, { noAddedText:false },
+    { allTextMatches:false }, { original:"CUP", generated:"CUP" }, { sameProduct:false }])
+    assert.equal(verifiedHold(JSON.stringify({ ...hold, ...change })), false);
+  const clip = { ...hold, naturalMovement:true, realInteraction:true, reference:"", labels:["","",""] };
+  assert.ok(demoApproved(JSON.stringify(clip), "in-hand"));
+  assert.equal(demoApproved(JSON.stringify({ ...clip, labels:["","CUP",""] }), "in-hand"), false);
+  assert.equal(demoApproved(JSON.stringify({ ...clip, labels:[] }), "in-hand"), false);
 });

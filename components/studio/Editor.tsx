@@ -564,7 +564,7 @@ export function Editor({ item }: { item: Item }) {
             </div>
             </> : <>
               {shots && <p className="hint">{shots.some((s) => s.line) ? "Captions follow the voice, a few words at a time. If you change one, it shows as you typed it, all at once." : "Captions on each shot."} The words below them go on the end card.</p>}
-              {doc.ai && <p className="hint">This ad uses an AI presenter. Check disclosure settings when publishing.</p>}
+              {doc.ai && <p className="hint">This video has an AI presenter, so it always shows the “AI-generated” label. Turn on the platform’s own AI label when you post it too.</p>}
               {shots?.map((sh, i) => (
                 <div className="field" key={`shot-${i}`}>
                   <label><span>Shot {i + 1} caption <small>{Number(sh.seconds.toFixed(1))} s</small></span>

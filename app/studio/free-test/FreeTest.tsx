@@ -43,6 +43,7 @@ export function FreeTest({ account }: { account: string }) {
   const [saveStatus, saved] = useState("");
   const [error, report] = useState("");
   const [busy, working] = useState(false);
+  const [reviewed, review] = useState(false);
   const [progress, advance] = useState(0);
   const [output, rendered] = useState<Blob>();
   useEffect(() => {
@@ -68,6 +69,7 @@ export function FreeTest({ account }: { account: string }) {
     (!video || draft.clips.every((c, i) => c && c.seconds + 0.08 >= (plan.shots[i].seconds ?? SHOT_LENGTH) && (!plan.shots[i].spoken || c.audio)));
   function change(patch: Partial<Draft>) {
     rendered(undefined);
+    if (patch.clips) review(false);
     set(d => ({ ...d, ...patch }));
   }
   function choose(format: AdFormat, selected = 0) {
@@ -93,7 +95,7 @@ export function FreeTest({ account }: { account: string }) {
     finally { working(false); }
   }
   async function make() {
-    if (!complete || busy) return;
+    if (!complete || busy || (video && !reviewed)) return;
     working(true); report(""); rendered(undefined); advance(0);
     try {
       const resolve = async (id: string) => id === "product" ? draft.photo ?? null : draft.clips[Number(id)]?.file ?? null;
@@ -138,7 +140,7 @@ export function FreeTest({ account }: { account: string }) {
       <section><h2>Test estimate</h2><strong className="ft-cost">$0 in Credstacks</strong><p>{quote.studioCredits} clip credits · {video ? quote.shots + " imported clips · " + quote.seconds + "s total" : "PNG export"}</p>
         <p>Drafts and media stay on this browser, not in My ads. Export does not validate claims or the quality of generated imagery.</p>
         {video && <a href="https://fal.ai" target="_blank" rel="noreferrer">Open fal Agent ↗</a>}
-        <button disabled={busy} onClick={() => { if (window.confirm("Clear this local test draft and its media?")) { set(empty()); rendered(undefined); report(""); } }}>Clear local draft</button>
+        <button disabled={busy} onClick={() => { if (window.confirm("Clear this local test draft and its media?")) { set(empty()); review(false); rendered(undefined); report(""); } }}>Clear local draft</button>
       </section>
     </div>
     {video && <section><h2>Choose an ad direction</h2><p>These are local test templates, not AI-generated storyboard suggestions. Customize the prompt in fal Agent.</p>
@@ -157,7 +159,9 @@ export function FreeTest({ account }: { account: string }) {
     </section>}
     {error && <p role="alert" className="ft-error">{error}</p>}
     <section><h2>Preview & export</h2>
-      <button className="ft-primary" disabled={!complete || busy} onClick={() => void make()}>{busy ? "Working… " + Math.round(progress * 100) + "%" : video ? "Assemble 30-second ad" : "Build static ad"}</button>
+      {video && <label className="ft-check"><input type="checkbox" checked={reviewed} disabled={busy || !complete} onChange={e => review(e.target.checked)} />
+        <span>I watched every clip to the end. Nobody has more than two hands, and the product looks like my photo. Credstacks doesn’t check imported clips.</span></label>}
+      <button className="ft-primary" disabled={!complete || busy || (video && !reviewed)} onClick={() => void make()}>{busy ? "Working… " + Math.round(progress * 100) + "%" : video ? "Assemble 30-second ad" : "Build static ad"}</button>
       {output && <div className="ft-output"><Preview file={output} video={video} /><button className="ft-primary" onClick={download}>Download {output.type === "video/webm" ? "WebM" : video ? "MP4" : "PNG"}</button></div>}
     </section>
   </main>;

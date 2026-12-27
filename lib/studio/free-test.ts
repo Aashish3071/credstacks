@@ -12,7 +12,7 @@ export function testPlans(product: string, detail: string, cta: string, format: 
     ? [
       ["Creator introduction", "Adult presenter holds the actual product up to a phone camera and introduces it.", "Same presenter turns the product and explains the supplied detail.", "Same presenter demonstrates the product and invites the viewer to act."],
       ["Show and tell", "Same adult presenter opens with a close view of the actual product, then faces the camera.", "Presenter points out the supplied detail while keeping the product label visible.", "Presenter holds the product beside their face and gives the call to action."],
-      ["Hands-on demo", "Frame the presenter chest up, holding the full product beside their face, front label legible. No zoom.", "Show the same hands using the product in one continuous action. Keep the packaging nearby. For body cream, spread a small dab in circles on the back of the hand. Never substitute a still.", "Return to the same presenter, voice and room. Hold the product throughout the closing line."],
+      ["Hands-on demo", "Frame the presenter chest up, holding the full product beside their face, front label legible. No zoom.", "Show the same hands using the product in one continuous action. Never more than two hands in frame. The packaging stands on a surface, nobody holds it. For body cream, spread a small dab in circles on the back of the hand. Never substitute a still.", "Return to the same presenter, voice and room. Hold the product throughout the closing line."],
     ]
     : [
       ["Product spotlight", "Open on the actual product in its real setting.", "Show the supplied detail in a product close-up.", "Return to the entire product with room for the call to action."],

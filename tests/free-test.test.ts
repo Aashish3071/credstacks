@@ -9,7 +9,8 @@ test("free mode gives an exact three-shot + end-card schedule and zero provider 
   assert.equal(new Set(plans.map(p => p.title)).size, 3);
   for (const p of plans) {
     assert.equal(p.shots.length, 3);
-    assert.ok(p.shots.every(s => s.spoken));
+    // The hands-on demo is silent: the presenter's closing line plays under it.
+    assert.deepEqual(p.shots.map(s => s.spoken), p.title === "Hands-on demo" ? [true,false,true] : [true,true,true]);
     assert.ok(shotBrief(p, "Body cream", "Pear & Amber", 1).includes("Pear & Amber"));
     assert.equal(p.shots[2].caption, "Shop now");
   }
