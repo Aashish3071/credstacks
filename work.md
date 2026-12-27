@@ -204,7 +204,9 @@ The preview and both GitHub checks passed. Before merge, 27 offline tests passed
 - **Checked.** 43 offline tests, the type check and a production build pass. In Chromium at 402 px, Free testing assembled a 30.02-second WebM from test patterns.
 - **Outstanding.** No AI was called and provider spend was $0. How reliably the vision model counts hands or recognises a plain product is unverified. Clips in product videos made outside UGC mode still get no automatic review after filming, only on their first frame.
 
-## Support email · 28 December 2026 (pull request open)
+## Support email · 28 December 2026 (live)
+
+Pull request 34 (https://github.com/Aashish3071/credstacks/pull/34), merged as b8895241d34c6c3f8b295554fbe7df9601b0624e. Type check, 51 of 51 tests, production build and pull request checks passed; the production deployment is ready. Outstanding: a test message to the support mailbox, and the owner's image test in the live studio.
 
 support@credstacks.com replaces info@credstacks.com wherever customers see it: the footer of every public page, privacy, business details for search engines, and the reply address of account emails. It's also now on log in, sign up, pricing, the not-found page, and Plan and Account in the studio. The address lives in `lib/site.ts`. The domain's mail goes to Zoho. Whether the support mailbox receives mail hasn't been tested. The owner's own studio account now has no credit limit, through `STUDIO_TEAM_EMAILS` in production.
 
