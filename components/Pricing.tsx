@@ -1,31 +1,57 @@
-import { packs } from "@/lib/site";
+import { buys, CREDIT_MEANING, plans, prices, recharges, rupees } from "@/lib/studio/credits";
 import { Page, Questions } from "./Chrome";
 
-const plans = [
-  { name: "Free", price: "₹0", per: "no card needed", audience: "For making ads with your own photos.", features: ["Unlimited photo ads", "Videos with a slow zoom", "Custom headlines and brand colours"] },
-  { ...packs[0], audience: "For a launch or a seasonal offer.", features: ["20 image ads", "2 short videos from photos", "One payment, no renewal"] },
-  { ...packs[1], audience: "For regular campaigns and new stock.", features: ["40 image ads per month", "8 short videos per month", "AI footage in 2 of the 8 videos"] },
-];
+const audiences: Record<string, string> = {
+  starter: "For one shop that needs image ads and product videos.",
+  growth: "For brands that want people in their ads.",
+  pro: "For regular campaigns and new stock.",
+  agency: "For agencies and teams making ads for several brands.",
+};
 
 export function Pricing() {
   return <Page current="/pricing">
     <main className="rates in">
-      <header><h1>Pricing</h1><p>Start free with your photos. AI packs are coming soon.</p></header>
+      <header>
+        <h1>Pricing</h1>
+        <p>{CREDIT_MEANING} Every plan has a fixed number of credits a month, and you choose how to spend them.</p>
+      </header>
+      <section className="credit-key" aria-labelledby="costs">
+        <h2 id="costs">What each ad costs</h2>
+        <dl>{prices.map((p) => <div key={p.what}><dt>{p.what}</dt><dd>{p.credits} {p.credits === 1 ? "credit" : "credits"}</dd></div>)}</dl>
+      </section>
       <div className="rate-grid">
-        {plans.map((plan, i) => <section key={plan.name} className="rate">
-          <div><h2>{plan.name}</h2><span>{i ? "Coming soon" : "Available now"}</span></div>
-          <p>{plan.audience}</p>
-          <div className="amount"><strong>{plan.price}</strong> {plan.per}</div>
-          <ul>{plan.features.map(feature => <li key={feature}>{feature}</li>)}</ul>
-          {!i && <a href="/studio" className="btn main">Create an ad</a>}
-        </section>)}
+        {plans.map((plan) => {
+          const can = buys(plan.credits);
+          return <section key={plan.id} className="rate">
+            <div><h2>{plan.name}</h2><span>Coming soon</span></div>
+            <p>{audiences[plan.id]}</p>
+            <div className="amount"><strong>{rupees(plan.rupees)}</strong> a month</div>
+            <p><b>{plan.credits} credits a month.</b> That makes:</p>
+            <ul>
+              <li>{can.images} image ads</li>
+              <li>or {can.productVideos} product {can.productVideos === 1 ? "video" : "videos"} of 15 seconds</li>
+              {plan.ugc === false ? <li className="without">No UGC videos</li> : <li>or {can.ugc} UGC videos of 30 seconds</li>}
+            </ul>
+          </section>;
+        })}
       </div>
-      <p className="rate-note">All plans include Story, feed and square exports. Planned prices include GST and may change before launch.</p>
+      <section className="credit-key" aria-labelledby="recharge">
+        <h2 id="recharge">Used them all? Recharge</h2>
+        <p>Add credits to carry on without changing plan. UGC videos need Growth or a bigger plan. Coming with the paid plans.</p>
+        <dl>{recharges.map((r) => {
+          const can = buys(r.credits);
+          return <div key={r.id}><dt>{r.name}: {can.images} images{can.ugc ? `, or ${can.ugc} UGC ${can.ugc === 1 ? "video" : "videos"}` : `, or ${can.productVideos} product video of 15 seconds`}</dt><dd>{rupees(r.rupees)}</dd></div>;
+        })}</dl>
+      </section>
+      <p className="rate-note">Making ads from your own photos stays free, with unlimited edits and downloads. Planned prices include GST and may change before launch. <a className="more" href="/studio">Open Studio</a></p>
       <Questions items={[
-        { q:"What can I test without using AI credits?", a:"Use Free testing in Studio to create static ads or assemble your own video and UGC clips locally. External generation is separate and may require provider credits." },
-        { q:"Does each size count as an ad?", a:"One design counts once, even when you download it in all three sizes." },
-        { q:"Do edits use my allowance?", a:"Changing the wording, colours or crop is free. Generating a new AI scene or clip uses your account allowance." },
-        { q:"Where can I check my AI balance?", a:"Open Plan in the Studio to see the images and clips left in your account." },
+        { q: "What is a credit?", a: `${CREDIT_MEANING} Longer product videos use more, up to 18 credits for 30 seconds. Voice, music and captions are included.` },
+        { q: "Can I mix images and videos?", a: "Yes. The numbers on each plan show what you could make if you spent every credit on one kind of ad. Split them any way you like." },
+        { q: "Which plans include UGC videos?", a: "Growth, Pro and Agency. The Starter plan makes image ads and product videos." },
+        { q: "Do edits use credits?", a: "Changing the wording, colours or crop is free. Filming one shot again costs only that shot’s credits, which you see first." },
+        { q: "What if an ad fails?", a: "If the AI can’t make a shot, or it fails our product check, its credits come back to your account." },
+        { q: "Does each size count as an ad?", a: "One design counts once, even when you download it in all three sizes." },
+        { q: "Where can I check my credits?", a: "Open Plan in the Studio. The Studio also shows the cost before you make anything." },
       ]} />
     </main>
   </Page>;

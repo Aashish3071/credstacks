@@ -4,23 +4,14 @@ import { AsyncLocalStorage } from "node:async_hooks";
 // Do not log credentials, user IDs, prompts, URLs, media or response bodies.
 export const usageScope = new AsyncLocalStorage<{ item?: string | null; shot?: number; job?: string; planning?: string }>();
 
-export async function measured(url: string, init: RequestInit) {
-  const scope = usageScope.getStore();
-  if (!scope) return fetch(url, init);
-  const router = url.startsWith("https://openrouter.ai/");
-  const event = { event: "studio-usage", ...scope, provider: router ? "openrouter" : "fal",
-    model: router ? "vision" : new URL(url).pathname.slice(1) };
-  let response: Response;
-  try { response = await fetch(url, init); }
-  catch (error) {
-    console.info(JSON.stringify({ ...event, status: "unknown" }));
-    throw error;
-  }
-  const data = response.ok ? await response.clone().json().catch(() => null) : null;
-  const request = router ? data?.id : data?.request_id ?? response.headers.get("x-fal-request-id");
-  const usd = router ? data?.usage?.cost : undefined;
-  console.info(JSON.stringify({ ...event, status: response.status,
-    request: typeof request === "string" ? request : null,
-    usd: typeof usd === "number" && Number.isFinite(usd) ? usd : null }));
-  return response;
+const money = (v: unknown) => {
+  const n = typeof v === "string" || typeof v === "number" ? Number(v) : NaN;
+  return Number.isFinite(n) ? n : null;
+};
+
+// What the gateway says a call cost, when it says so.
+export function note(model: string, status: "ok" | "failed" | "started", metadata?: unknown) {
+  const gateway = (metadata as { gateway?: { cost?: unknown; generationId?: unknown } } | undefined)?.gateway;
+  console.info(JSON.stringify({ event: "studio-usage", ...usageScope.getStore(), model, status,
+    request: typeof gateway?.generationId === "string" ? gateway.generationId : null, usd: money(gateway?.cost) }));
 }

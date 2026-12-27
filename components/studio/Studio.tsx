@@ -336,7 +336,7 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
       },
       retry: (item) => {
         if (!item.pack) return void make(item);
-        api.makeAgain(item.id,item.failedShots?.length).then(([next]) => {
+        api.makeAgain(item.id, item.costs && item.failedShots?.reduce((sum, n) => sum + item.costs![n], 0)).then(([next]) => {
           live.current.set(next.id, next);
           show();
         }).catch((err) => say(message(err)));

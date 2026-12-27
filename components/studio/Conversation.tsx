@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { sizes, type Size } from "@/lib/studio/doc";
 import { spoken } from "@/lib/studio/story";
+import { CREDIT_MEANING, shotCredits } from "@/lib/studio/credits";
 import { demoLabels, viewLabels } from "@/lib/studio/ugc";
 import { Storyboard } from "./Storyboard";
 import { Mark } from "../Chrome";
@@ -27,7 +28,7 @@ export async function projects(project?: Project) {
 }
 const reason = (e: unknown) => (e instanceof Error ? e.message : "Please try again.");
 const credits = (n: number) => (n >= 100000 ? "Unlimited" : String(Math.max(0, n)));
-const cost = (n: number) => n + " clip credit" + (n === 1 ? "" : "s");
+const cost = (n: number) => n + " credit" + (n === 1 ? "" : "s");
 
 function FinishedAd({ item }: { item: Item }) {
   const [url, ready] = useState("");
@@ -116,7 +117,6 @@ export function Conversation({ account, route }: { account: boolean; route: stri
   const [url, link] = useState("");
   const [source, sourceText] = useState("");
   const [filter, search] = useState("");
-  const [mode, setMode] = useState("demo");
   const [reuse, setReuse] = useState("");
   const creators = items.filter(i => i.status === "ready" && i.doc.presenterPhoto);
   const [menu, toggle] = useState(route === "boards");
@@ -170,7 +170,6 @@ export function Conversation({ account, route }: { account: boolean; route: stri
     if (work) return;
     show(p);
     target("");
-    setMode("demo");
     setReuse("");
     set(p?.pack ?? { subject: "", detail: "", photo: "", goal: "intro", lang: "en", clip: false, adType: "ugc" });
     type("");
@@ -199,9 +198,9 @@ export function Conversation({ account, route }: { account: boolean; route: stri
   }
   const item = current && result(current);
   const selected = current?.concepts[current.selected];
-  const balance = left?.clip ?? 0;
-  const demo = item ? !!item.doc.handsOn : !!(mode === "demo" && left?.motion && selected?.shots.some(s => s.view === "in-hand"));
-  const quote = selected && estimate({ ...selected, demo }, balance);
+  const balance = left?.credit ?? 0;
+  const demo = item ? !!item.doc.handsOn : current?.pack.adType === "ugc";
+  const quote = selected && estimate(selected, balance);
   const rendered = !!(item || current?.item);
   const changed =
     current &&
@@ -212,6 +211,8 @@ export function Conversation({ account, route }: { account: boolean; route: stri
       pack.subject !== current.pack.subject ||
       pack.detail !== current.pack.detail);
   const failed = item?.failedShots ?? [];
+  const priceOf = (i: number) => item?.costs?.[i] ?? shotCredits(selected?.shots ?? [], i, !!selected?.presenter);
+  const resume = failed.reduce((sum, i) => sum + priceOf(i), 0);
   const done = item?.doc.shots?.filter((s) => s.blob).length ?? 0;
   const disabled = !!work;
   async function upload(file?: File) {
@@ -320,7 +321,7 @@ export function Conversation({ account, route }: { account: boolean; route: stri
     }
   }
   async function replace(index: number) {
-    if (!item || disabled || balance < 1 || !window.confirm("Replace shot " + (index + 1) + " for 1 clip credit? The current visual will be replaced. Voice and other shots stay the same.")) return;
+    if (!item || disabled || balance < priceOf(index) || !window.confirm("Film shot " + (index + 1) + " again for " + cost(priceOf(index)) + "? The current visual will be replaced. The script and the other shots stay the same.")) return;
     busy("Replacing shot " + (index + 1));
     report("");
     try { await replaceShot(item, index); }
@@ -333,8 +334,7 @@ export function Conversation({ account, route }: { account: boolean; route: stri
     report("");
     busy("Submitting the selected storyboard");
     try {
-      const story = selected.shots.some(s => s.view === "in-hand")
-        ? { ...selected, demo, animate: !!left.motion && mode === "motion", reuse: reuse || undefined } : selected;
+      const story = { ...selected, reuse: demo && reuse ? reuse : undefined };
       const [made] = await addPack({ ...current.pack, story }, current.id);
       if (!made) throw Error("This render was removed. Start a new project.");
       await sync({ ...current, item: made.id, updated: Date.now() });
@@ -403,7 +403,7 @@ export function Conversation({ account, route }: { account: boolean; route: stri
         <header className="chatTop">
           <button aria-haspopup="dialog" aria-expanded={menu} onClick={() => toggle(true)}><span aria-hidden="true">☰ </span>Projects</button>
           <b>{current?.pack.subject ?? "Video brief"}</b>
-          <a href="#plan">{left?.on ? credits(balance) + " clip credits" : "My plan"}</a>
+          <a href="#plan">{left?.on ? credits(balance) + " credits" : "My plan"}</a>
         </header>
         <div className="chatStream" ref={top}>
           <div className="chatThread" data-empty={!current}>
@@ -440,7 +440,7 @@ export function Conversation({ account, route }: { account: boolean; route: stri
                 </div>
                 <div className="chatBoards" role="group" aria-label="Storyboards">
                   {current.concepts.map((c, i) => {
-                    const q = estimate({ ...c, demo }, balance);
+                    const q = estimate(c, balance);
                     return (
                       <button
                         key={i}
@@ -501,32 +501,20 @@ export function Conversation({ account, route }: { account: boolean; route: stri
                           </form>
                         </details>}
                         {item?.status === "ready" && item.doc.productOverlay && (demo || shot.view !== "product") &&
-                          <button className="link" disabled={disabled || balance < 1} onClick={() => replace(i)}>Replace visual · 1 credit</button>}
+                          <button className="link" disabled={disabled || balance < priceOf(i)} onClick={() => replace(i)}>Film again · {cost(priceOf(i))}</button>}
                       </div>
                       <small>{Number((item?.doc.shots?.[i]?.seconds ?? shot.seconds).toFixed(1))}s</small>
                     </div>
                   ))}
                 </details>
-                {!rendered && selected.shots.some(s => s.view === "in-hand") && (creators.length > 0 || left?.motion) &&
+                {!rendered && demo && creators.length > 0 &&
                   <div className="presenterOptions">
-                    {creators.length > 0 && <label>Presenter and voice
+                    <label>Presenter and voice
                       <select disabled={disabled} value={reuse} onChange={e => setReuse(e.target.value)}>
                         <option value="">New presenter</option>
                         {creators.map(i => <option key={i.id} value={i.id}>Reuse from {i.name} · {new Date(i.created).toLocaleDateString()}</option>)}
                       </select>
-                    </label>}
-                    {left?.motion && <>
-                      <label>Product presentation
-                        <select disabled={disabled} value={mode} onChange={e => setMode(e.target.value)} aria-describedby="demoHelp">
-                          <option value="demo">Hands-on demo · 4 clips</option>
-                          <option value="motion">Animated hold · 3 clips</option>
-                          <option value="photo">Photo cutaways · 3 clips</option>
-                        </select>
-                      </label>
-                      <small id="demoHelp">{demo
-                        ? "The presenter holds your product, shows its label and demonstrates use before the closing line. Failed checks pause the affected shots for review."
-                        : mode === "motion" ? "One moving product shot and an original photo. Failed product checks use the original photo." : "Uses still images between two speaking shots."}</small>
-                    </>}
+                    </label>
                   </div>}
                 {!rendered ? (
                   <div className="chatQuote">
@@ -539,7 +527,7 @@ export function Conversation({ account, route }: { account: boolean; route: stri
                             ? "You need " + cost(quote.missing) + " more. Your storyboard can wait."
                             : changed
                               ? "Send your changes to update the storyboard."
-                              : demo ? "30 seconds · Includes paid image, motion, voice and review calls. Check all four shots before publishing." : current.pack.adType === "ugc" ? "30 seconds · Check the label. Unverified in-hand photos revert to the original." : "One credit per shot. Voice timing can change the length."}
+                              : CREDIT_MEANING + " This one is about " + quote.seconds + " seconds with voice, music and end card. You have " + (balance >= 100_000 ? "no limit" : cost(balance)) + (balance >= 100_000 ? "." : " left.")}
                       </small>
                     </div>
                     <button
@@ -575,16 +563,16 @@ export function Conversation({ account, route }: { account: boolean; route: stri
                         Edit & export
                       </a>
                     )}
-                    {item?.status === "failed" && balance < failed.length && (
-                      <small>You need {cost(failed.length - balance)} more to resume.</small>
+                    {item?.status === "failed" && balance < resume && (
+                      <small>You need {cost(resume - balance)} more to resume.</small>
                     )}
                     {item?.status === "failed" && (
                       <button
                         className="chatAction"
-                        disabled={disabled || balance < failed.length}
+                        disabled={disabled || balance < resume}
                         onClick={() => retry(item)}
                       >
-                        Resume · {cost(failed.length)}
+                        Resume · {cost(resume)}
                       </button>
                     )}
                   </div>
@@ -757,7 +745,7 @@ export function Conversation({ account, route }: { account: boolean; route: stri
               </div>
             </form>
             <footer>
-              <span>Import is free. AI planning uses a paid API · 0 clip credits.</span>
+              <span>Import is free. Planning ideas uses 0 credits.</span>
               <span>9:16 · {pack.adType === "ugc" ? "30s UGC ad" : "Video ad"}</span>
             </footer>
           </div>

@@ -86,7 +86,7 @@ function Product() {
 
 const questions = [
   { q: "What files can I download?", a: "Export PNG images. Video exports use MP4 or WebM depending on browser support. Download the sizes you need, then upload them to your social account or ads manager." },
-  { q: "How do I turn a product link into a UGC ad?", a: "Choose UGC ad in Studio and paste a public product URL. Check the imported photo, confirm a product detail and review three storyboards. You can edit the script and see the clip credits needed before you render. If a store blocks imports, upload your photo directly." },
+  { q: "How do I turn a product link into a UGC ad?", a: "Choose UGC ad in Studio and paste a public product URL. Check the imported photo, confirm a product detail and review three storyboards. You can edit the script and see the credits needed before you render. If a store blocks imports, upload your photo directly." },
   { q: "Can I write ads in Hindi?", a: "Choose Hindi, Hinglish or English in the Studio. You can adjust the wording before you export." },
   { q: "Will AI change my product?", a: "Generated scenes can alter fine details. Check labels, colours and packaging against the original, or use the original photo when those details need to stay exact." },
 ];
@@ -131,7 +131,7 @@ export function Landing() {
       <section className="plans-home">
         <h2>Start creating for free.</h2>
         <div><article><h3>Free</h3><p>Use your own photos, add movement and download as many versions as you need.</p><a className="btn main" href="/signup">Start free</a></article>
-        <article><h3>AI packs</h3><p>AI scenes and clips use your account allowance. Additional paid packs are coming soon.</p><a className="more" href="/pricing">Compare planned packs</a></article></div>
+        <article><h3>AI ads</h3><p>One credit makes one image. Videos use a few more. Monthly plans and recharges are coming soon.</p><a className="more" href="/pricing">See what each plan makes</a></article></div>
       </section>
       <Questions items={questions} />
       <section className="home-end"><h2>What are you promoting?</h2><a href="/studio" className="btn">Open Studio <Arrow /></a></section>

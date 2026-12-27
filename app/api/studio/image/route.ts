@@ -1,12 +1,12 @@
 import { makeSingleImage } from "@/lib/studio/single-image";
-import { firstService, giveBackOne, newRef, spendOne } from "@/lib/studio/engine";
+import { giveBackOne, newRef, spendOne } from "@/lib/studio/engine";
 import { answerError, readPhoto, Shown } from "@/lib/studio/providers";
 import { readBrief } from "@/lib/studio/recipes";
 import { whoIs } from "@/lib/studio/server";
 
 export const maxDuration = 300;
 
-// One picture, made on our key and taken from the account's allowance. A failed picture is given back.
+// One picture, paid from the account's credits. A failed picture is given back.
 export async function POST(req: Request) {
   try {
     const { user } = await whoIs(req);
@@ -14,17 +14,14 @@ export async function POST(req: Request) {
     const photo = await readPhoto(form);
     const brief = readBrief(JSON.parse(String(form.get("brief"))));
     if (!brief || brief.kind !== "image") throw new Shown("Some choices are missing. Please check the form.", 400);
-    const [id, key] = firstService();
     const ref = newRef();
     await spendOne(user, "image", ref);
     try {
-      const made = await makeSingleImage(id, key, brief, photo);
-      if (made instanceof Response && !made.ok) throw new Shown("The finished picture couldn’t be downloaded. Please try again.");
+      const made = await makeSingleImage(brief, photo);
       // Streamed, because Vercel caps ordinary answers at 4.5 MB.
-      const body = made instanceof Response ? made.body : new Blob([made]).stream();
-      return new Response(body, { headers: { "Content-Type": "application/octet-stream", "Cache-Control": "no-store" } });
+      return new Response(new Blob([new Uint8Array(made)]).stream(), { headers: { "Content-Type": "application/octet-stream", "Cache-Control": "no-store" } });
     } catch (err) {
-      await giveBackOne(user, "image", ref);
+      await giveBackOne(user, ref);
       throw err;
     }
   } catch (err) {

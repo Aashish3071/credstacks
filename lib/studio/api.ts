@@ -22,7 +22,7 @@ function form(brief: Brief, photo: Blob | null) {
   return f;
 }
 
-// Every ad is made with Credstacks' own AI keys and taken from the account's allowance (see packNews' left).
+// Every AI ad is paid from the account's credits (see packNews' left).
 export const makeImage = async (brief: Brief, photo: Blob | null): Promise<Blob> =>
   (await reach("/api/studio/image", { method: "POST", body: form(brief, photo) })).blob();
 
@@ -35,7 +35,7 @@ export const startVideo = async (brief: Brief, photo: Blob, main: string): Promi
 
 // Packs are made by the engine on our server, so they carry on after this page closes.
 // confirm: the free amount starts once they confirm their email.
-export type Left = { motion?: boolean; dailyRemaining?: number; on: boolean; image: number; clip: number; confirm: boolean };
+export type Left = { dailyRemaining?: number; on: boolean; credit: number; confirm: boolean };
 const ask = async (body: object): Promise<Item[]> =>
   (await reach("/api/studio/packs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })).json();
 // The request id lets the server spot the same request sent twice, for example after a dropped connection.
@@ -45,7 +45,7 @@ export const concepts = async (pack: Pack, direction?: string): Promise<Concept[
   (await (await reach("/api/studio/concepts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({...pack, direction}) })).json()).concepts;
 export const replaceShot = (item: Item, index: number) =>
   ask({ replace: item.id, index, expected: item.doc.shots?.[index]?.blob, revision: item.updated });
-export const makeAgain = (id: string, expectedClips?:number) => ask({ again: id, expectedClips });
+export const makeAgain = (id: string, expectedCredits?: number) => ask({ again: id, expectedCredits });
 export const packNews = async (ids: string[]): Promise<{ items: Item[]; left: Left }> => (await reach(`/api/studio/packs?ids=${ids.join(",")}`)).json();
 
 export const videoState = async (job: string): Promise<{ status: "working" | "ready" | "failed"; error?: string }> =>
