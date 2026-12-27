@@ -39,6 +39,13 @@ The business goal is repeat revenue from creatives customers can confidently run
 4. **UGC production (Phase 4).** Track each hand and the tube across cuts. Show the presenter setting down the tube before using both hands. Keep one identity and voice, time shots to narration and verify captions against the final audio.
 5. **Production readiness (Phase 6).** Run the complete URL-to-export workflow across multiple products and devices without outside editing. Measure rejection rates, retry costs, latency and cost per accepted ad. Test recovery and have advertisers assess launch readiness in a beta. Keep testing free-only unless a spend limit is explicitly approved. Billing remains deferred.
 
+## PR #29 release (includes PR #28) · 27 December 2026
+
+- **Pull requests:** [#29](https://github.com/Aashish3071/credstacks/pull/29) and [#28](https://github.com/Aashish3071/credstacks/pull/28), merged together as `ee90e4a`. The three 27 December entries describe the changes.
+- **Tested:** 44 offline tests, the type check and a production build pass. The test workflow passed on main.
+- **Deployed:** Vercel deployment `dpl_DANAb2dgUdMZ7N7bNvKnHSYUBanq` is Ready and holds credstacks.com and www.credstacks.com. `/login` and `/studio` return 200 on it. Nobody signed in during this check.
+- **Outstanding:** no AI was called, so the look of real videos, the hand count and plain-product checks are unverified with live providers.
+
 ## Removing unused parts · 27 December 2026
 
 First step of the backend simplification. Removed the FreeModel service (its key is not set in production), the internal design lab page, the waiting-list endpoint, the clean-up endpoint for old customer AI keys and the offline presenter benchmark. Waiting-list emails stay in the database. No AI calls, provider spend $0.
@@ -194,7 +201,7 @@ The preview and both GitHub checks passed. Before merge, 27 offline tests passed
 - At preview, zero paid provider calls. Fresh image fidelity, hand motion, native presenter framing and generated audio still need live validation. No billing changes.
 - Release checks passed on preview (31 tests, static editing and resume, six-second photo sequence, imported presenter playback). Live validation is separate from these preview results.
 
-## Review fixes · 27 December 2026 (pull request open)
+## Review fixes · 27 December 2026 (PR #28, released with PR #29)
 
 - **No AI label on ads.** The owner decided on 27 December that creatives carry no "AI-generated" label, replacing the 23 December decision. The code already works this way since PR #22, so only the README changed. The reminder to check disclosure settings stays in the studio.
 - **Extra hands.** The checks on UGC presenter pictures and clips now need a count of visible hands. More than two, or no count, fails the shot. Generated images and first frames are also rejected when someone has an extra hand. Prompts ask for one person, two hands, and the product standing on a surface when both are busy. The 26 December ATTITUDE defect is a regression test on the checker's answer, not on the footage.
