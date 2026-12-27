@@ -204,7 +204,12 @@ The preview and both GitHub checks passed. Before merge, 27 offline tests passed
 - **Checked.** 43 offline tests, the type check and a production build pass. In Chromium at 402 px, Free testing assembled a 30.02-second WebM from test patterns.
 - **Outstanding.** No AI was called and provider spend was $0. How reliably the vision model counts hands or recognises a plain product is unverified. Clips in product videos made outside UGC mode still get no automatic review after filming, only on their first frame.
 
-## One AI gateway, realistic UGC and credits · 27 December 2026 (pull request open)
+## One AI gateway, realistic UGC and credits · 28 December 2026
+
+### [PR #31](https://github.com/Aashish3071/credstacks/pull/31)
+
+Merged into main as `aff1fa83a4ae772b188c04a2a1a836a303a3d5fe` on the owner's request. [Production deployment](https://vercel.com/aarav-sharmas-projects-e6441fbe/credstacks/2A1obFajNvsDZsuBahwiGYWgBV7d) succeeded and ran migration `0006_credits.sql`. The build signed in to AI Gateway without a key and reported a balance under $10, so videos are refused until it is topped up. The live pricing page shows the new plans, and no runtime errors were logged just after release. Before merge, the type check, all 51 offline tests, a production build and the pull request checks passed. No ad has been made on the live site yet. `FAL_KEY` and `OPENROUTER_API_KEY` in Vercel are no longer used.
+
 
 - **Vercel AI Gateway only.** fal.ai and OpenRouter are gone, and Veo isn't used, both by the owner's decision. HeyGen films presenters, MiniMax H3 Max films products, Muse Image 2.0 draws, Gemini plans and checks, and ElevenLabs makes voice and music. Jobs still running on fal.ai at release fail safely and are refunded.
 - **UGC from the owner's playbook.** 30 seconds in four shots: a hook, the product in hand, a demonstration and a close. Prompts ask for a phone in a real room, plain skin, busy hands and everyday speech. One presenter, one reference sheet and one checked in-hand picture keep the person and product the same. Every UGC clip is checked for hands, label, identity and speech. Made-up customer reviews stay blocked.
@@ -213,4 +218,4 @@ The preview and both GitHub checks passed. Before merge, 27 offline tests passed
 - **Fixed on the way.** A product video whose voice step failed retried forever and never returned its credits. It now fails once, refunds everything and can be resumed.
 - **Tested with stand-in AI answers only.** A local Postgres run covered no credits, a full UGC ad, replacing a shot, a failed shot, a failed presenter picture, a script that is too long, a failed voice, resuming, a product video and an image pack with a clip. Each ended with the right credits.
 - **First image test, 28 December.** 11 pictures from text only, about $0.27 of the owner's gateway credit, on GPT Image 2.6, FLUX 3.1, Seedream 5.5 and Muse Image 2.0. Seedream prints "AI generated" on its pictures. The owner chose Muse, which sometimes adds small touches to labels. No customer photo was used, so keeping a real product accurate is untested.
-- **Outstanding.** No finished ad was made with real AI, so video quality, lip sync, the match between the filmed and generated voices, real costs and the failure rate are unknown. Sign-in to the gateway without a key is untested in background work. Payments and monthly credits aren't built. Accounts don't have a plan yet, so the studio can't refuse UGC on the Starter plan until they do.
+- **Outstanding.** No finished ad was made with real AI, so video quality, lip sync, the match between the filmed and generated voices, real costs and the failure rate are unknown. Sign-in to the gateway without a key worked in the build but is untested in background work. Payments and monthly credits aren't built. Accounts don't have a plan yet, so the studio can't refuse UGC on the Starter plan until they do.
