@@ -45,7 +45,7 @@ Makes a full pack (three image ads and an optional clip) from one photo, a name 
 - UGC is made in this order: voice lines, one presenter, a reference sheet of that person, one checked picture of them holding the product, then the four shots. Talking shots use HeyGen and keep the voice filmed with them. The demonstration and product videos use MiniMax H3 Max. The studio mixes voice and music in the browser (`mixSound` in `lib/studio/media.ts`). `STUDIO_VOICE_FEMALE` and `STUDIO_VOICE_MALE` can hold other ElevenLabs voice IDs, such as Indian voices.
 - `app/api/studio/packs/route.ts`: starts packs, tries a failed ad again, and gives the studio news. `app/api/studio/engine/route.ts` is the handover.
 
-Every picture and video is paid for with credits: 1 credit is 1 image or 1 second of finished video. `STUDIO_FREE_CREDITS` is what each account starts with (0 when unset), `STUDIO_DAILY_CREDIT_LIMIT` caps a day, and accounts listed in `STUDIO_TEAM_EMAILS` (comma separated) have no limit. Every change is a row of kind `credit` in `studio_usage`, so adding credits is adding a row. A shot that fails gives its credits back. Payments aren't connected yet.
+Every picture and video is paid for with credits: 1 credit is 1 image, a 15-second product video is 7 and a 30-second video is 15. `STUDIO_FREE_CREDITS` is what each account starts with (0 when unset), `STUDIO_DAILY_CREDIT_LIMIT` caps a day, and accounts listed in `STUDIO_TEAM_EMAILS` (comma separated) have no limit. Every change is a row of kind `credit` in `studio_usage`, so adding credits is adding a row. A shot that fails gives its credits back. Payments aren't connected yet.
 
 
 ## Studio accounts

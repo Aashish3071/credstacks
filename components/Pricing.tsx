@@ -29,7 +29,7 @@ export function Pricing() {
             <p><b>{plan.credits} credits a month.</b> That makes:</p>
             <ul>
               <li>{can.images} image ads</li>
-              <li>or {can.productVideos} product videos of 15 seconds</li>
+              <li>or {can.productVideos} product {can.productVideos === 1 ? "video" : "videos"} of 15 seconds</li>
               {plan.ugc === false ? <li className="without">No UGC videos</li> : <li>or {can.ugc} UGC videos of 30 seconds</li>}
             </ul>
           </section>;
@@ -45,10 +45,10 @@ export function Pricing() {
       </section>
       <p className="rate-note">Making ads from your own photos stays free, with unlimited edits and downloads. Planned prices include GST and may change before launch. <a className="more" href="/studio">Open Studio</a></p>
       <Questions items={[
-        { q: "What is a credit?", a: `${CREDIT_MEANING} The end card counts as part of the video. Voice, music and captions are included.` },
+        { q: "What is a credit?", a: `${CREDIT_MEANING} Longer product videos use more, up to 15 credits for 30 seconds. Voice, music and captions are included.` },
         { q: "Can I mix images and videos?", a: "Yes. The numbers on each plan show what you could make if you spent every credit on one kind of ad. Split them any way you like." },
         { q: "Which plans include UGC videos?", a: "Starter, Pro and Agency. The Small business plan makes image ads and product videos." },
-        { q: "Do edits use credits?", a: "Changing the wording, colours or crop is free. Filming a shot again uses that shot’s seconds." },
+        { q: "Do edits use credits?", a: "Changing the wording, colours or crop is free. Filming one shot again costs only that shot’s credits, which you see first." },
         { q: "What if an ad fails?", a: "If the AI can’t make a shot, or it fails our product check, its credits come back to your account." },
         { q: "Does each size count as an ad?", a: "One design counts once, even when you download it in all three sizes." },
         { q: "Where can I check my credits?", a: "Open Plan in the Studio. The Studio also shows the cost before you make anything." },

@@ -7,12 +7,12 @@ import { ugcSlots } from "../lib/studio/ugc";
 const shots = (...list: number[]) => list.map(seconds => ({ seconds }));
 const ugc = shots(...ugcSlots);
 
-test("one image is one credit and one finished second is one credit", () => {
-  assert.equal(c.videoCredits(ugc), 30);
-  assert.equal(c.videoCredits(shots(4, 4, 4)), 15);
-  assert.equal(c.videoCredits(shots(7, 7, 7, 6)), 30);
+test("an image is 1 credit, a 15 second video 7 and a 30 second video 15", () => {
+  assert.equal(c.videoCredits(ugc), 15);
+  assert.equal(c.videoCredits(shots(4, 4, 4)), 7);
+  assert.equal(c.videoCredits(shots(7, 7, 7, 6)), 15);
   // A shot is paid for by itself, and the end card goes with the last one.
-  assert.deepEqual(ugc.map((_, n) => c.shotCredits(ugc, n)), [7, 7, 7, 9]);
+  assert.deepEqual(ugc.map((_, n) => c.shotCredits(ugc, n)), [3, 4, 3, 5]);
 });
 
 test("no plan or recharge can sell credits below what they cost us, whatever the customer makes", () => {
@@ -34,8 +34,10 @@ test("no plan or recharge can sell credits below what they cost us, whatever the
 
 test("bigger plans cost less a credit, and a recharge never undercuts a plan", () => {
   const each = (p: c.Plan) => p.rupees / p.credits;
-  for (let n = 1; n < c.plans.length; n++) assert.ok(each(c.plans[n]) < each(c.plans[n - 1]));
-  for (const r of c.recharges) assert.ok(each(r) > each(c.plans[0]));
+  // The small plan has no UGC and is priced to be affordable, so it stands outside the order.
+  const full = c.plans.filter(p => p.ugc !== false);
+  for (let n = 1; n < full.length; n++) assert.ok(each(full[n]) < each(full[n - 1]));
+  for (const r of c.recharges) assert.ok(c.plans.every(p => each(r) > each(p)));
 });
 
 test("a product video stays between 15 and 30 seconds, and long lines are paid for", () => {

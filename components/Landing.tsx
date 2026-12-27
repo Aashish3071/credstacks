@@ -131,7 +131,7 @@ export function Landing() {
       <section className="plans-home">
         <h2>Start creating for free.</h2>
         <div><article><h3>Free</h3><p>Use your own photos, add movement and download as many versions as you need.</p><a className="btn main" href="/signup">Start free</a></article>
-        <article><h3>AI ads</h3><p>One credit makes one AI image or one second of video. Monthly plans and recharges are coming soon.</p><a className="more" href="/pricing">See what each plan makes</a></article></div>
+        <article><h3>AI ads</h3><p>One credit makes one image. Videos use a few more. Monthly plans and recharges are coming soon.</p><a className="more" href="/pricing">See what each plan makes</a></article></div>
       </section>
       <Questions items={questions} />
       <section className="home-end"><h2>What are you promoting?</h2><a href="/studio" className="btn">Open Studio <Arrow /></a></section>

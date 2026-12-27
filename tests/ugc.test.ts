@@ -21,7 +21,7 @@ test("a listing can supply a product-specific image alongside a generic social i
   assert.equal(siteUrl("https://cdn.example.org/file?size=large", true).search, "?size=large");
 });
 
-test("three UGC plans each quote 30 credits for a 30 second ad", async () => {
+test("three UGC plans each quote 15 credits for a 30 second ad", async () => {
   const plans = await planConcepts(pack, "", { type: "image/jpeg", bytes: new ArrayBuffer(0) },
     async rules => {
       assert.match(rules, /exactly FOUR shots/);
@@ -29,7 +29,7 @@ test("three UGC plans each quote 30 credits for a 30 second ad", async () => {
     }, can);
   assert.equal(plans.length, 3);
   for (const plan of plans) {
-    assert.deepEqual(estimate(plan, 20), { credits: 30, missing: 10, seconds: 30 });
+    assert.deepEqual(estimate(plan, 10), { credits: 15, missing: 5, seconds: 30 });
     assert.ok(plan.shots.every(s => s.line));
     assert.deepEqual(plan.shots.map(s => s.view), ["speaker", "in-hand", "application", "speaker"]);
     assert.deepEqual(plan.shots.map(s => s.talk), [true, true, false, true]);
@@ -75,7 +75,7 @@ test("a storyboard from the browser cannot change which shots are filmed", () =>
   const shots = draft.shots.map(s => ({ ...s, view: "product", talk: false, seconds: 60 }));
   const plan = readConcept({ ...draft, shots }, pack, undefined, can)!;
   assert.deepEqual(plan.shots.map(s => s.view), ["speaker", "in-hand", "application", "speaker"]);
-  assert.equal(estimate(plan, 0).credits, 30);
+  assert.equal(estimate(plan, 0).credits, 15);
 });
 
 const ok = { samePerson:true, naturalMovement:true, realInteraction:true, naturalGrip:true, sameProduct:true, looksReal:true,

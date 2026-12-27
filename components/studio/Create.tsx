@@ -1,6 +1,6 @@
 "use client";
 
-import { CREDIT_MEANING, CREDITS_PER_SECOND, IMAGE_CREDITS, SINGLE_CLIP_CREDITS, videoCredits, videoSeconds } from "@/lib/studio/credits";
+import { CREDIT_MEANING, IMAGE_CREDITS, PRODUCT_VIDEO_CREDITS, SINGLE_CLIP_CREDITS, videoCredits, videoSeconds } from "@/lib/studio/credits";
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { fillLine, newDoc, readFacts } from "@/lib/studio/doc";
 import { angleHeadlines, creativeBrief } from "@/lib/studio/creative";
@@ -81,7 +81,7 @@ export function Create({ motion }: { motion: boolean }) {
   const ideasKey = JSON.stringify([photo, d.subject.trim(), d.detail, goal.id, d.lang]);
   const concepts = ideas?.key === ideasKey ? ideas.list : null;
   // What this ad costs in credits, and whether there is enough. A story is priced once its concepts are known.
-  const need = story ? VIDEO_SECONDS.least * CREDITS_PER_SECOND : pack ? PACK_IMAGES * IMAGE_CREDITS + (d.clip ? SINGLE_CLIP_CREDITS : 0) : ai ? (video ? SINGLE_CLIP_CREDITS : total * IMAGE_CREDITS) : 0;
+  const need = story ? PRODUCT_VIDEO_CREDITS : pack ? PACK_IMAGES * IMAGE_CREDITS + (d.clip ? SINGLE_CLIP_CREDITS : 0) : ai ? (video ? SINGLE_CLIP_CREDITS : total * IMAGE_CREDITS) : 0;
   const afford = !!left?.on && left.credit >= need;
   const count = (n: number, one: string) => (n >= 100_000 ? `unlimited ${one}s` : `${n} ${n === 1 ? one : `${one}s`}`);
   const headline = d.own ?? fillLine(goal.lines[d.lang][d.line], d.subject, d.lang);
@@ -320,7 +320,7 @@ export function Create({ motion }: { motion: boolean }) {
             <p>
               {paid && !left ? "AI pictures and clips need an account. Log in to use them."
                 : paid && !left!.on ? "AI pictures and clips aren’t available right now. Ads from your own photo still work."
-                : story ? `${CREDIT_MEANING} A product video is ${VIDEO_SECONDS.least} to ${VIDEO_SECONDS.most} seconds. You have ${count(left!.credit, "credit")} left.`
+                : story ? `${CREDIT_MEANING} Product videos run ${VIDEO_SECONDS.least} to ${VIDEO_SECONDS.most} seconds. You have ${count(left!.credit, "credit")} left.`
                 : paid ? `Uses ${count(need, "credit")}. ${afford ? "You have" : "You don’t have enough. You have"} ${count(left!.credit, "credit")} left.`
                 : "Free with your own photo."}
               {!brand.name && <> <a href="#identity">Add brand colours and logo</a></>}

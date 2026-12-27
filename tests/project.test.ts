@@ -40,11 +40,11 @@ const plan = (ideas: unknown[]) =>
 test("price each storyboard by its finished seconds, end card included", async () => {
   const list = await plan(concepts);
   assert.deepEqual(
-    list.map((c) => estimate(c, 23)),
+    list.map((c) => estimate(c, 11)),
     [
-      { credits: 18, seconds: 18, missing: 0 },
-      { credits: 23, seconds: 23, missing: 0 },
-      { credits: 28, seconds: 28, missing: 5 },
+      { credits: 9, seconds: 18, missing: 0 },
+      { credits: 11, seconds: 23, missing: 0 },
+      { credits: 14, seconds: 28, missing: 3 },
     ],
   );
 });
