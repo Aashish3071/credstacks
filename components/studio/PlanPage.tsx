@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { signOutOthers } from "@/lib/studio/account";
+import { site } from "@/lib/site";
 import { buys, CREDIT_MEANING, prices, recharges, rupees } from "@/lib/studio/credits";
 import { useStudio } from "./Studio";
 
@@ -28,6 +29,7 @@ export function PlanPage() {
         <p className="lead">When your plan’s credits run out, a recharge will let you carry on without changing plan. UGC videos need Growth or a bigger plan. Payments aren’t open yet.</p>
         <dl className="list">{recharges.map((r) => <div key={r.id}><dt>{r.name}</dt><dd>{rupees(r.rupees)}</dd></div>)}</dl>
         <a href="/studio/free-test">Test with your own clips for free →</a>
+        <p className="lead">Need help? Email <a href={`mailto:${site.email}`}>{site.email}</a>.</p>
       </section>
     </div>
   );
@@ -83,6 +85,7 @@ export function AccountPage({ email, onLeave, onErase }: { email?: string; onLea
           <div className="line"><a className="link" href="/">Go to the website</a></div>
         </>
       )}
+      <p className="lead">Need help? Email <a href={`mailto:${site.email}`}>{site.email}</a>.</p>
     </div>
   );
 }
