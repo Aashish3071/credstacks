@@ -203,3 +203,12 @@ The preview and both GitHub checks passed. Before merge, 27 offline tests passed
 - **Tests.** Fixed two outdated tests that failed on main (PR #27 recorded 31 passes, but the folder held 40 tests, 2 failing). `npm test` runs them all, and a GitHub workflow runs it with the type check on every pull request.
 - **Checked.** 43 offline tests, the type check and a production build pass. In Chromium at 402 px, Free testing assembled a 30.02-second WebM from test patterns.
 - **Outstanding.** No AI was called and provider spend was $0. How reliably the vision model counts hands or recognises a plain product is unverified. Clips in product videos made outside UGC mode still get no automatic review after filming, only on their first frame.
+
+## Search visibility changes · 28 December 2026 (pull request open)
+
+- **New pages.** About, Contact and Terms replace old redirects to the homepage. A Hindi and Hinglish ads page shows three examples drawn with the studio's own designs. All are in the footer and sitemap. The Terms are a plain-language draft for the owner to review, without liability or governing-law clauses.
+- **One address.** credstacks.com permanently redirects to www.credstacks.com. The studio, API and files still open on the bare domain, so ads saved in a browser there are not lost.
+- **Search text.** The homepage title and description name UGC and the languages. The hero has a small line saying what Credstacks is. Shared links get a preview image, and the business details include a logo and description.
+- **Pricing.** The questions now say what a UGC ad costs in clip credits and that the planned packs cover image ads and short videos.
+- **Checked.** 45 tests (one new, for sitemap pages that are redirected), the type check and a production build pass. Redirects were tested on the local production build. Pages were viewed in Chromium at 390 and 1280 px.
+- **Outstanding.** Search Console and Bing setup, live redirect check after release, and owner review of the Terms and Hindi wording.

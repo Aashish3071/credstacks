@@ -36,6 +36,7 @@ export default function ForIndex() {
         <section className="in prose wide">
           <h2>Not on the list?</h2>
           <p>Clinics, gyms, coaching classes, hotels, florists, furniture stores and local services all work the same way. Start with a clear photo of your product, your place or your team, choose what you want to promote, and change anything before you post.</p>
+          <p>Selling to customers who read Hindi? See how to make <a className="more" href="/hindi-ads">ads in Hindi and Hinglish</a>.</p>
           <p><a className="btn main" href="/signup">Make your first ad</a></p>
         </section>
       </main>

@@ -3,9 +3,11 @@ export const site = {
   name: "Credstacks",
   email: "info@credstacks.com",
   url: "https://www.credstacks.com",
-  title: "AI Ad Maker for Instagram and Facebook",
+  title: "AI Ad Maker for Product Photos and UGC Videos",
   description:
-    "Create image and video ads from one photo. Edit your headline, preview Story, feed and square layouts, and download ads made with your own photos for free.",
+    "Turn one product photo or link into image ads, product videos and UGC-style ads for Instagram and Facebook. Write in English, Hindi or Hinglish.",
+  // The one sentence that says what this is. Use the same words on profiles and listings elsewhere.
+  about: "Credstacks is an AI ad maker that turns a product photo into image ads, product videos and UGC-style ads.",
 };
 
 // Planned prices. Keep in step with the plan before launch.

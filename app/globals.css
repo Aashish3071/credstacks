@@ -60,6 +60,7 @@ body:has(.top) .btn.main:hover { background:#a82a11; }
 .opening-ad { display:grid; grid-template-columns:42% 58%; align-items:center; padding:26px 0 36px; border-bottom:1px solid var(--line); }
 .pitch h1 { font-size:clamp(38px,5vw,67px); line-height:1.03; }
 .pitch h1 span { color:var(--mark); }
+.pitch .eyeline { margin-bottom:14px; }
 .pitch p { font-size:clamp(17px,1.54vw,21px); max-width:20em; margin:20px 6% 24px 0; }
 .show { position:relative; }
 [data-sample=bag] { --wash:#f1dfca; }

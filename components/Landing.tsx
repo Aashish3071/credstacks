@@ -98,6 +98,7 @@ export function Landing() {
     <main className="home in">
       <section className="opening-ad" data-sample={samples[shown].id}>
         <div className="pitch">
+          <span className="eyeline">AI ad maker for Instagram and Facebook</span>
           <h1>One product.<br />More ways<br /><span>to sell it.</span></h1>
           <p>Turn a product photo or link into static ads, product videos and presenter-led UGC for Instagram and Facebook.</p>
           <a className="btn main" href="/studio">Create your first ad <Arrow /></a>
@@ -115,7 +116,7 @@ export function Landing() {
             </button>
           </div>
         </section>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "Organization", name: site.name, url: site.url, email: site.email }) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "Organization", name: site.name, url: site.url, email: site.email, description: site.about, logo: site.url + "/logo.png" }) }} />
       <Gallery />
       <Product />
       <EditorSample />
