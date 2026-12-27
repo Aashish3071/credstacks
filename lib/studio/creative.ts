@@ -34,6 +34,7 @@ export function similar(a:string,b:string) {
   return intersection > 0 && intersection / (x.size + y.size - intersection) >= 0.8;
 }
 
+// Used only for plans saved before shots had their own camera direction.
 export function camera(index:number, count:number) {
   if (!index) return "Open already in action. One short lateral slide at product height. Settle with the front label fully readable.";
   if (index === count - 1) return "Return to the same light and surface. Ease back to the complete package and hold steady for the cut to the call to action.";

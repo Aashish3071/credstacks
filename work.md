@@ -41,7 +41,11 @@ The business goal is repeat revenue from creatives customers can confidently run
 
 ## Removing unused parts · 27 December 2026
 
-First step of the backend simplification. Removed the FreeModel service (its key is not set in production), the internal design lab page, the waiting-list endpoint, the clean-up endpoint for old customer AI keys and the offline presenter benchmark. Waiting-list emails stay in the database. No change to how ads are made. No AI calls, provider spend $0.
+First step of the backend simplification. Removed the FreeModel service (its key is not set in production), the internal design lab page, the waiting-list endpoint, the clean-up endpoint for old customer AI keys and the offline presenter benchmark. Waiting-list emails stay in the database. No AI calls, provider spend $0.
+
+## Shots follow the approved plan · 27 December 2026
+
+Storyboards now plan a camera angle and a light source for every shot, and scripts are asked for in everyday speech. The approved action, setting, camera and light go into every first-frame and video prompt. Before this, UGC presenter and in-hand shots used fixed instructions, and creams always used one bathroom scene. No AI label is drawn on ads, by the owner's decision. Checked offline only. How real the results look is untested. Provider spend $0.
 
 ## Earlier implementation and test records
 

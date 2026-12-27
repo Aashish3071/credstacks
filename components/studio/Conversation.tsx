@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { sizes, type Size } from "@/lib/studio/doc";
 import { spoken } from "@/lib/studio/story";
-import { demoAction, demoLabels, viewLabels } from "@/lib/studio/ugc";
+import { demoLabels, viewLabels } from "@/lib/studio/ugc";
 import { Storyboard } from "./Storyboard";
 import { Mark } from "../Chrome";
 import { BlobImg } from "./BrandPage";
@@ -476,7 +476,8 @@ export function Conversation({ account, route }: { account: boolean; route: stri
                       <div className="shotInfo">
                         {demo ? demoLabels[i] : item?.doc.shots?.[i]?.moving ? "Product demo" : shot.view ? viewLabels[shot.view] : shot.action}
                         <small>{shot.line || shot.words}</small>
-                        {demo && i === 2 && <small>{demoAction(current.pack.subject, shot.action)}</small>}
+                        {(shot.camera || shot.light) && <small>{[shot.camera && "Camera: " + shot.camera, shot.light && "Light: " + shot.light].filter(Boolean).join(" ")}</small>}
+                        {demo && i === 2 && <small>{shot.action}</small>}
                         {item?.doc.shots?.[i]?.originalFallback &&
                           <small>Label or grip unverified. Original photo used.</small>}
                         {!rendered && shot.view && <details className="editLine">

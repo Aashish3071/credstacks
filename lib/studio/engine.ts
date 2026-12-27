@@ -1,5 +1,5 @@
 import { camera } from "./creative";
-import { demoAction, demoApproved, demoSpeaker, demoViews, holdPrompt, reviewLabel, handlingMotion, passesMotionReview, dailyLimit, fitSpeech, presenterMotion, verifiedHold, voiceMatches } from "./ugc";
+import { demoAction, demoApproved, demoSpeaker, demoViews, holdPrompt, reviewLabel, handlingMotion, passesMotionReview, dailyLimit, fitSpeech, presenterMotion, verifiedHold, voiceMatches, filmLook, realLook } from "./ugc";
 import { usageScope } from "./usage";
 import { imageRoute, videoRoute } from "./routing";
 import { openRouterVision } from "./providers";
@@ -577,7 +577,8 @@ async function makeSound(pool: Pool, who: Who, job: Job) {
       found.forEach((f, i) => { f.seconds = slots[i]; });
     }
     const total = found.reduce((t, f) => t + f.seconds, 0) + END_CARD;
-    const scene = story.shots.find((s) => s.presenter)?.setting ?? story.shots[0].setting;
+    const opening = story.shots.find((s) => s.presenter) ?? story.shots[0];
+    const scene = [opening.setting, opening.light].filter(Boolean).join(". Light: ");
     [music, cast] = await Promise.all([
       // A video without music is still a video, so music never holds it up.
       story.music && fal.music
@@ -610,7 +611,7 @@ async function makeSound(pool: Pool, who: Who, job: Job) {
 // The presenter picture: an invented person holding the real product, checked against the photo.
 async function makeCast(pool: Pool, who: Who, job: Job, presenter: string, setting: string): Promise<string> {
   if (job.input.overlay) {
-    const prompt = `Native 9:16 phone frame, chest-up invented adult presenter. Leave space for the full product beside the face. Keep the face in the middle 65 percent, lower quarter clear for captions. Styling: ${presenter}. Natural lighting, face centered in the upper third, solid unmarked clothing, blank neutral wall. Empty scene, no lettering, props, products, logos or hands.`;
+    const prompt = `Native 9:16 phone frame, chest-up invented adult presenter. Leave space for the full product beside the face. Keep the face in the middle 65 percent, lower quarter clear for captions. Styling: ${presenter}. Face centered in the upper third, solid unmarked clothing. Place: ${setting}. The room is slightly out of focus. ${realLook} No lettering, packaging, logos or hands.`;
     const { answer } = await firstAnswer(servicesFor({ provider: null }), (id, k) =>
       providers[id].image(k, prompt, null, AbortSignal.timeout(PICTURE_TIME), "flux", undefined, true));
     const bytes = answer instanceof Response ? Buffer.from(await answer.arrayBuffer()) : Buffer.from(answer);
@@ -653,9 +654,10 @@ async function makeShot(pool: Pool, who: Who, job: Job & { was: string }) {
     const use = shot.view === "application";
     const action = demoAction(pack.subject, shot.action);
     const frame = use ? await checkedFrame(pool, who, job, key,
-      "Vertical phone photo, same hands, clothes and location as reference two. Focus on hands ready to begin the following action. Include the complete, unchanged, legible product from reference one, above the lower caption area. No added words. " + action, true) : key;
+      "Vertical phone photo, same hands, clothes and location as reference two. Focus on hands ready to begin the following action. Include the complete, unchanged, legible product from reference one, above the lower caption area. No added words. " + filmLook({ ...shot, action }), true) : key;
     const first = asPhoto(await jpeg(await readBlob(job.user_id, frame), 1600));
-    const prompt = use ? camera(1,4) + " " + action + " One continuous take. Keep the label and package unchanged. No speech, captions or added text." : handlingMotion;
+    const prompt = use ? filmLook({ ...shot, action }) + (shot.camera ? "" : " " + camera(1,4)) + " One continuous take. Keep the label and package unchanged. No speech, captions or added text."
+      : filmLook(shot) + " " + handlingMotion;
     const duration = Math.max(4, Math.ceil(job.input.seconds ?? shot.seconds));
     if (duration > 15) throw new Shown("Shorten the demo narration.");
     const result = await firstAnswer(servicesFor(job), (id, k) => providers[id].startVideo(k, prompt, first, undefined, duration, undefined, "h3"));
@@ -667,7 +669,7 @@ async function makeShot(pool: Pool, who: Who, job: Job & { was: string }) {
     if (!cast || !voice || job.was === "running") throw new Shown("Product shot interrupted. Resume to try it again.");
     const original = asPhoto(await jpeg(await readFile(job), 1400));
     const identity = asPhoto(await jpeg(await readBlob(job.user_id, cast), 1024));
-    const prompt = "Vertical phone photo. The same adult from reference two holds the exact product from reference one next to their face. Natural grip at the edges. Show the entire product upright in the central upper half. Match every letter, colour and shape of the label. No added text. Plain background.";
+    const prompt = "Vertical phone photo. The same adult from reference two holds the exact product from reference one next to their face. Natural grip at the edges. Show the entire product upright in the central upper half. Match every letter, colour and shape of the label. No added text. " + filmLook(shot);
     const made = await firstAnswer(servicesFor(job), (id, k) =>
       providers[id].image(k, prompt, original, AbortSignal.timeout(PICTURE_TIME), "nano", identity, true));
     const bytes = made.answer instanceof Response ? Buffer.from(await made.answer.arrayBuffer()) : Buffer.from(made.answer);
@@ -683,7 +685,7 @@ async function makeShot(pool: Pool, who: Who, job: Job & { was: string }) {
     if (duration > 15) return finishShot(pool, job, made.by, image);
     const framed = await sharp(picture).resize(720, 1280, { fit: "contain", background: "#fafafa" }).jpeg({ quality: 95 }).toBuffer();
     const started = await firstAnswer(servicesFor(job), (id, k) =>
-      providers[id].startVideo(k, handlingMotion, asPhoto(framed), undefined, Math.max(4, duration), undefined, "h3"));
+      providers[id].startVideo(k, filmLook(shot) + " " + handlingMotion, asPhoto(framed), undefined, Math.max(4, duration), undefined, "h3"));
     job.outside_id = started.answer;
     job.provider = started.by;
     return void (await later(pool, job, "waiting", 20, { began: Date.now(), held: image }));
@@ -721,7 +723,7 @@ async function makeShot(pool: Pool, who: Who, job: Job & { was: string }) {
     const filmed = speech ? shot : { ...shot, talk: false };
     const route = videoRoute(pack.subject, shot.action, !!shot.presenter, !!speech, final);
     const started = await firstAnswer(speech ? talkers : servicesFor(job), (id, k) =>
-      providers[id].startVideo(k, job.input.overlay ? (story?.demo ? demoSpeaker : presenterMotion) + (n === 0 ? " Begin with a curious expression and lean slightly forward." : " Maintain eye contact, then finish with a relaxed nod.") : shotPrompt(filmed, pack.subject, story?.presenter) + (shot.presenter ? "" : " " + camera(n, shots.length)), first, final ? last : undefined, seconds, speech, route));
+      providers[id].startVideo(k, job.input.overlay ? filmLook(story?.demo ? shot : { ...shot, action: "The person talks to the camera." }) + " " + (story?.demo ? demoSpeaker : presenterMotion) + (n === 0 ? " Begin with a curious expression and lean slightly forward." : " Maintain eye contact, then finish with a relaxed nod.") : shotPrompt(filmed, pack.subject, story?.presenter) + (shot.presenter || shot.camera ? "" : " " + camera(n, shots.length)), first, final ? last : undefined, seconds, speech, route));
     job.outside_id = started.answer;
     job.provider = started.by;
     return void (await later(pool, job, "waiting", 20, { began: Date.now() }));

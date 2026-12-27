@@ -126,7 +126,7 @@ test("hands-on mode quotes all four clips and never accepts an unstructured plan
   const demo = readConcept({ ...draft, shots, demo: true }, pack, undefined, can)!;
   assert.deepEqual(estimate(demo, 3), { credits: 4, seconds: 30, missing: 1 });
   assert.equal(readConcept({ ...draft, demo: true }, pack, undefined, can)?.demo, undefined);
-  assert.match(demoAction(pack.subject, "Turn"), /two fingertips/);
+  assert.match(demoAction(pack.subject, "Rub it into dry elbows"), /dry elbows/);
   assert.match(demoAction("Coffee maker", "Fill filter"), /Fill filter/);
 });
 test("a speaking presenter needs grip, legible packaging and lip sync, use requires visible action", () => {
