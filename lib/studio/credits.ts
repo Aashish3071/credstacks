@@ -58,8 +58,10 @@ export const keptFrom = (rupees: number) => (rupees / (1 + GST) - rupees * PAYME
 // Plans cap what an account can make: a fixed number of credits each month. Prices include GST.
 // Recharge packs add credits when a plan runs out. They cost a little more per credit than any plan.
 // tests/credits.test.ts fails if any plan or pack could sell credits below what they cost us.
-export type Plan = { id: string; name: string; rupees: number; credits: number };
+// ugc: false marks a plan that makes image ads and product videos only. The studio has to refuse UGC for it once accounts have plans.
+export type Plan = { id: string; name: string; rupees: number; credits: number; ugc?: false };
 export const plans: Plan[] = [
+  { id: "small", name: "Small business", rupees: 699, credits: 32, ugc: false },
   { id: "starter", name: "Starter", rupees: 1299, credits: 60 },
   { id: "pro", name: "Pro", rupees: 4499, credits: 230 },
   { id: "agency", name: "Agency", rupees: 7999, credits: 425 },

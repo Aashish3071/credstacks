@@ -25,7 +25,7 @@ export function PlanPage() {
         <dl className="list">{prices.map((p) => <div key={p.what}><dt>{p.what}</dt><dd>{p.credits} {p.credits === 1 ? "credit" : "credits"}</dd></div>)}</dl>
         <p className="lead">You see the exact number before you make anything. If something fails, its credits come back. Changing words, colours or crop is free.</p>
         <h2>Recharge</h2>
-        <p className="lead">When your plan’s credits run out, a recharge will let you carry on without changing plan. Payments aren’t open yet.</p>
+        <p className="lead">When your plan’s credits run out, a recharge will let you carry on without changing plan. UGC videos need Starter or a bigger plan. Payments aren’t open yet.</p>
         <dl className="list">{recharges.map((r) => <div key={r.id}><dt>{r.name}</dt><dd>{rupees(r.rupees)}</dd></div>)}</dl>
         <a href="/studio/free-test">Test with your own clips for free →</a>
       </section>

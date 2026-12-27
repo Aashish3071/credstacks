@@ -20,6 +20,7 @@ The 25% is a guess at how many pictures and clips fail our checks. We pay for th
 
 | | Price with GST | Credits | Image ads | or 15 s product videos | or 30 s UGC videos | We keep a credit | Left after AI cost |
 |---|---|---|---|---|---|---|---|
+| Small business | ₹699 | 32 | 32 | 2 | not included | $0.195 | 33% to 43% |
 | Starter | ₹1,299 | 60 | 60 | 4 | 2 | $0.193 | 32% to 55% |
 | Pro | ₹4,499 | 230 | 230 | 15 | 7 | $0.174 | 25% to 50% |
 | Agency | ₹7,999 | 425 | 425 | 28 | 14 | $0.168 | 22% to 48% |
@@ -29,7 +30,7 @@ The 25% is a guess at how many pictures and clips fail our checks. We pay for th
 
 "We keep" is the price after 18% GST and a 2.36% payment fee, at ₹92.42 to the dollar. "Left after AI cost" runs from the most expensive kind of ad to the cheapest, if a customer spends every credit. Hosting, storage, email, income tax and support still come out of it.
 
-Recharges cost a little more per credit than any plan. Payments aren't connected, so nothing can be bought yet, and credits aren't added automatically each month.
+Recharges cost a little more per credit than any plan. The Small business plan is for image ads and product videos only. Accounts don't have a plan yet, so the studio can't refuse UGC for it until payments are built. Payments aren't connected, so nothing can be bought yet, and credits aren't added automatically each month.
 
 ## If real costs turn out lower
 

@@ -2,7 +2,8 @@ import { buys, CREDIT_MEANING, plans, prices, recharges, rupees } from "@/lib/st
 import { Page, Questions } from "./Chrome";
 
 const audiences: Record<string, string> = {
-  starter: "For one shop testing its first AI ads.",
+  small: "For one shop that needs image ads and product videos.",
+  starter: "For brands that want people in their ads.",
   pro: "For regular campaigns and new stock.",
   agency: "For agencies and teams making ads for several brands.",
 };
@@ -29,14 +30,14 @@ export function Pricing() {
             <ul>
               <li>{can.images} image ads</li>
               <li>or {can.productVideos} product videos of 15 seconds</li>
-              <li>or {can.ugc} UGC videos of 30 seconds</li>
+              {plan.ugc === false ? <li className="without">No UGC videos</li> : <li>or {can.ugc} UGC videos of 30 seconds</li>}
             </ul>
           </section>;
         })}
       </div>
       <section className="credit-key" aria-labelledby="recharge">
         <h2 id="recharge">Used them all? Recharge</h2>
-        <p>Add credits to carry on without changing plan. Coming with the paid plans.</p>
+        <p>Add credits to carry on without changing plan. UGC videos need Starter or a bigger plan. Coming with the paid plans.</p>
         <dl>{recharges.map((r) => {
           const can = buys(r.credits);
           return <div key={r.id}><dt>{r.name}: {can.images} images{can.ugc ? `, or ${can.ugc} UGC ${can.ugc === 1 ? "video" : "videos"}` : `, or ${can.productVideos} product video of 15 seconds`}</dt><dd>{rupees(r.rupees)}</dd></div>;
@@ -46,6 +47,7 @@ export function Pricing() {
       <Questions items={[
         { q: "What is a credit?", a: `${CREDIT_MEANING} The end card counts as part of the video. Voice, music and captions are included.` },
         { q: "Can I mix images and videos?", a: "Yes. The numbers on each plan show what you could make if you spent every credit on one kind of ad. Split them any way you like." },
+        { q: "Which plans include UGC videos?", a: "Starter, Pro and Agency. The Small business plan makes image ads and product videos." },
         { q: "Do edits use credits?", a: "Changing the wording, colours or crop is free. Filming a shot again uses that shot’s seconds." },
         { q: "What if an ad fails?", a: "If the AI can’t make a shot, or it fails our product check, its credits come back to your account." },
         { q: "Does each size count as an ad?", a: "One design counts once, even when you download it in all three sizes." },
