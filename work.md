@@ -39,6 +39,10 @@ The business goal is repeat revenue from creatives customers can confidently run
 4. **UGC production (Phase 4).** Track each hand and the tube across cuts. Show the presenter setting down the tube before using both hands. Keep one identity and voice, time shots to narration and verify captions against the final audio.
 5. **Production readiness (Phase 6).** Run the complete URL-to-export workflow across multiple products and devices without outside editing. Measure rejection rates, retry costs, latency and cost per accepted ad. Test recovery and have advertisers assess launch readiness in a beta. Keep testing free-only unless a spend limit is explicitly approved. Billing remains deferred.
 
+## Removing unused parts · 27 December 2026
+
+First step of the backend simplification. Removed the FreeModel service (its key is not set in production), the internal design lab page, the waiting-list endpoint, the clean-up endpoint for old customer AI keys and the offline presenter benchmark. Waiting-list emails stay in the database. No change to how ads are made. No AI calls, provider spend $0.
+
 ## Earlier implementation and test records
 
 The entries below preserve the evidence available at each milestone. The status and proposed order above supersede older priorities.
@@ -185,7 +189,3 @@ The preview and both GitHub checks passed. Before merge, 27 offline tests passed
 - Fit the entire presenter take and support SRT timing across cuts in Free testing. Tested with existing ATTITUDE footage at 402 CSS pixels, exported a 30-second portrait WebM with audio. The square source uses a softened background.
 - At preview, zero paid provider calls. Fresh image fidelity, hand motion, native presenter framing and generated audio still need live validation. No billing changes.
 - Release checks passed on preview (31 tests, static editing and resume, six-second photo sequence, imported presenter playback). Live validation is separate from these preview results.
-
-## Removing unused parts · 27 December 2026
-
-First step of the backend simplification. Removed the FreeModel service (its key is not set in production), the internal design lab page, the waiting-list endpoint, the clean-up endpoint for old customer AI keys and the offline presenter benchmark. Waiting-list emails stay in the database. No change to how ads are made. No AI calls, provider spend $0.
