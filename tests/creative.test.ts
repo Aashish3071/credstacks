@@ -18,11 +18,20 @@ test("a scent is not an ingredient and the routine follows the category", () => 
 test("pack review requires matching legible print when a label is present", async () => {
   const p = { type:"image/jpeg", bytes:new ArrayBuffer(0) };
   const check = (candidate:string, label_present?:boolean) => findFault(p,p,async () =>
-    JSON.stringify({same_subject:true,stray_text:false,reference:"ATTITUDE",candidate,label_present}));
+    JSON.stringify({same_subject:true,stray_text:false,extra_hands:false,reference:"ATTITUDE",candidate,label_present}));
   assert.equal(await check("ATTITUDE", true),"passed");
   assert.equal(await check("ATTITUD3", true),"text");
   assert.equal(await check("", true),"text");
   assert.equal(await check("ATTITUDE"),"unchecked");
+});
+
+test("a picture with an extra hand, or no answer about hands, never passes", async () => {
+  const p = { type:"image/jpeg", bytes:new ArrayBuffer(0) };
+  const check = (extra_hands?:boolean) => findFault(p,p,async () =>
+    JSON.stringify({same_subject:true,stray_text:false,extra_hands,label_present:false,reference:"",candidate:""}));
+  assert.equal(await check(false),"passed");
+  assert.equal(await check(true),"hands");
+  assert.equal(await check(),"unchecked");
 });
 
 const shots = [15,6,9].map(seconds => ({seconds, words:"Default"}));

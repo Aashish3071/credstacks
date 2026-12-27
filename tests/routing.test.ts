@@ -82,7 +82,7 @@ test("quality checks cap correction at one and never repeat after an ambiguous f
   t.mock.method(globalThis, "fetch", async (url: string) => {
     if (String(url).startsWith("https://fal.media/")) return new Response(new Uint8Array(jpg));
     if (url.startsWith("https://openrouter.ai/")) {
-      const content = mode === "bad" ? "{}" : JSON.stringify({same_subject:mode==="repair" && media.length===2,stray_text:false});
+      const content = mode === "bad" ? "{}" : JSON.stringify({same_subject:mode==="repair" && media.length===2,stray_text:false,extra_hands:false,label_present:false,reference:"",candidate:""});
       return ok({choices:[{message:{content}}]});
     }
     media.push(url);

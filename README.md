@@ -72,7 +72,7 @@ Set server secrets FAL_KEY and OPENROUTER_API_KEY on Vercel and redeploy. No pub
 - Planning and product comparisons use Gemini 3.1 Flash Lite. Text-only image requests use FLUX.2 Klein 9B. Standard reference edits use Klein at 800 × 1200, with Nano Banana 2.1 for complex subjects, presenters and one correction after a detected mismatch. The single-image route returns a credit on a failed comparison. With OpenRouter configured, packs also reject unverified images.
 - Simple reveals and basic camera moves can use LongCat Distilled 720p. H3 Max handles complex motion, final story frames and standalone pack clips. Kling Avatar takes a presenter reference and the existing ElevenLabs speech. Existing H3 job IDs remain unprefixed. The lc_ and av_ prefixes preserve the poll and download route.
 - Selection uses capability rules and published relative costs, not live quotes. Test product fidelity, motion and actual vendor charges on representative samples before opening allowances. Generated video still needs human review.
-- Offline tests use Node 24 with tsx installed as a local test runner. Run `node --import tsx --test tests/routing.test.ts` from the project root. The tests mock network calls.
+- Offline tests: `npm test`. They mock network calls, so they cost nothing. GitHub runs them and the type check on every pull request.
 
 Production builds run `node scripts/provider-preflight.mjs` before migrations. Both credentials must pass read-only access checks (fal pricing and OpenRouter key metadata). A provider outage can block deployment. Preview and local builds skip this step. Run `node scripts/provider-preflight.mjs --check` to check configured credentials manually. This does not generate content or verify account balances.
 
