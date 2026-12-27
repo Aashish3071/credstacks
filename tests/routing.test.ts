@@ -21,11 +21,11 @@ test("capabilities take precedence over unit price", () => {
   assert.equal(videoRoute("shoe", "unknown"), "h3");
 });
 
-test("prefer fal while retaining old job credentials", t => {
+test("fal is the only media service", t => {
   const old = process.env;
-  process.env = { NODE_ENV: "test", FAL_KEY:"fal", OPENROUTER_API_KEY:"or", FREEMODEL_API_KEY:"old" };
+  process.env = { NODE_ENV: "test", FAL_KEY:"fal", OPENROUTER_API_KEY:"or" };
   t.after(() => { process.env = old; });
-  assert.deepEqual(Object.keys(ourKeys()), ["fal","freemodel"]);
+  assert.deepEqual(Object.keys(ourKeys()), ["fal"]);
 });
 
 test("queue submissions, polling and result requests use the same model family", async t => {

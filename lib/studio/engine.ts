@@ -398,8 +398,7 @@ async function finish(pool: Pool, job: Job, change: (item: Item) => Partial<Item
 // Keep submitted jobs pinned to their original service.
 function servicesFor(job: Pick<Job, "provider">): [ProviderId, string][] {
   const keys = ourKeys();
-  // Old jobs remain readable. Never send a failed fal request to a different media vendor.
-  const id = job.provider ?? (keys.fal ? "fal" : "freemodel");
+  const id = job.provider ?? "fal";
   const key = keys[id];
   return key ? [[id, key]] : [];
 }

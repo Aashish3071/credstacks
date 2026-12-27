@@ -5,7 +5,7 @@ import { videoModels, visionModel, type ImageRoute, type VideoRoute } from "./ro
 // without touching the rest of the app. Runs on the server only. Credstacks pays for every request with its own keys,
 // which are set in Vercel. People never bring their own.
 
-export type ProviderId = "freemodel" | "fal";
+export type ProviderId = "fal";
 export type JobState = { status: "working" | "ready" } | { status: "failed"; error: string };
 
 export type Photo = { type: string; bytes: ArrayBuffer };
@@ -37,16 +37,14 @@ export class Shown extends Error {
   }
 }
 
-const providerIds: ProviderId[] = ["freemodel", "fal"];
+const providerIds: ProviderId[] = ["fal"];
 export const isProvider = (v: unknown): v is ProviderId => providerIds.includes(v as ProviderId);
 export const notAvailable = () => new Shown("AI ads aren’t available right now. Please try again later.", 503);
 
-// Keep legacy keys available to poll previously submitted jobs.
 export type Keys = Partial<Record<ProviderId, string>>;
 export function ourKeys(): Keys {
-  const freemodel = process.env.FREEMODEL_API_KEY?.trim();
   const fal = process.env.FAL_KEY?.trim() || process.env.FAL_API_KEY?.trim();
-  return { ...(fal && { fal }), ...(freemodel && { freemodel }) };
+  return fal ? { fal } : {};
 }
 
 export function answerError(err: unknown) {
@@ -80,78 +78,6 @@ const JOB = /^[A-Za-z0-9_-]{6,120}$/;
 const safeJob = (job: string) => {
   if (!JOB.test(job)) throw new Shown("That video job isn't valid.", 400);
   return job;
-};
-
-const FM = "https://freemodel.in/v1";
-const freemodel: Provider = {
-  async check(key) {
-    const res = await fetch(`${FM}/models`, { headers: { Authorization: `Bearer ${key}` }, signal: quick() });
-    if (!res.ok) await explain(res, "FreeModel");
-  },
-  async think(key, rules, ask, photos) {
-    const res = await fetch(`${FM}/chat/completions`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: "gpt-6.2-astra",
-        response_format: { type: "json_object" },
-        messages: [
-          { role: "system", content: rules },
-          { role: "user", content: [{ type: "text", text: ask }, ...photos.map((p) => ({ type: "image_url", image_url: { url: dataUrl(p) } }))] },
-        ],
-      }),
-      signal: reading(),
-    });
-    if (!res.ok) await explain(res, "FreeModel");
-    return String((await res.json())?.choices?.[0]?.message?.content ?? "");
-  },
-  async image(key, prompt, photo, signal = slow()) {
-    const auth = { Authorization: `Bearer ${key}` };
-    const fields = { model: "sunburst-2.5", prompt, size: "1024x1536" };
-    let res: Response;
-    if (photo) {
-      const form = new FormData();
-      for (const [k, v] of Object.entries(fields)) form.set(k, v);
-      form.set("image", new Blob([photo.bytes], { type: photo.type }), "photo.jpg");
-      res = await fetch(`${FM}/images/edits`, { method: "POST", headers: auth, body: form, signal });
-    } else {
-      res = await fetch(`${FM}/images/generations`, {
-        method: "POST",
-        headers: { ...auth, "Content-Type": "application/json" },
-        body: JSON.stringify({ ...fields, n: 1 }),
-        signal,
-      });
-    }
-    if (!res.ok) await explain(res, "FreeModel");
-    const image = (await res.json())?.data?.[0];
-    if (typeof image?.b64_json === "string") return new Uint8Array(Buffer.from(image.b64_json, "base64"));
-    if (typeof image?.url === "string" && new URL(image.url).protocol === "https:") return fetch(image.url, { signal: quick() });
-    throw new Shown("FreeModel sent back no picture. Please try again.");
-  },
-  // FreeModel takes no last frame, so the studio fades the clip into the end card instead.
-  async startVideo(key, prompt, photo) {
-    const res = await fetch(`${FM}/videos`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ model: "veo-3.1", prompt, size: "720x1280", input_reference: dataUrl(photo) }),
-      signal: slow(),
-    });
-    if (!res.ok) await explain(res, "FreeModel");
-    return safeJob(String((await res.json())?.id));
-  },
-  async videoState(key, job) {
-    const res = await fetch(`${FM}/videos/${safeJob(job)}`, { headers: { Authorization: `Bearer ${key}` }, signal: quick() });
-    if (!res.ok) await explain(res, "FreeModel");
-    const body = await res.json();
-    if (body?.status === "completed") return { status: "ready" };
-    if (body?.status === "failed") return { status: "failed", error: String(body?.error?.message ?? "FreeModel couldn't make this video.").slice(0, 200) };
-    return { status: "working" };
-  },
-  async videoFile(key, job) {
-    const res = await fetch(`${FM}/videos/${safeJob(job)}/content`, { headers: { Authorization: `Bearer ${key}` }, signal: slow() });
-    if (!res.ok) await explain(res, "FreeModel");
-    return res;
-  },
 };
 
 // fal keeps the job's address under the model's first two path parts.
@@ -291,7 +217,7 @@ fal.music = async (key, prompt, seconds) => {
   return bytesOf(await falFile(body?.audio?.url ?? body?.audios?.[0]?.url));
 };
 
-export const providers: Record<ProviderId, Provider> = { freemodel, fal };
+export const providers: Record<ProviderId, Provider> = { fal };
 
 const MAX_PHOTO = 4_000_000;
 export async function readPhoto(form: FormData): Promise<Photo | null> {
