@@ -188,10 +188,10 @@ The preview and both GitHub checks passed. Before merge, 27 offline tests passed
 
 ## Review fixes · 27 December 2026 (pull request open)
 
-- **AI label restored.** Every frame of a video with an AI presenter shows "AI-generated" again, in all sizes, with or without captions and on the end card. PR #22 had removed it. The owner decided on 23 December that AI presenters are always labelled.
+- **No AI label on ads.** The owner decided on 27 December that creatives carry no "AI-generated" label, replacing the 23 December decision. The code already works this way since PR #22, so only the README changed. The reminder to check disclosure settings stays in the studio.
 - **Extra hands.** The checks on UGC presenter pictures and clips now need a count of visible hands. More than two, or no count, fails the shot. Generated images and first frames are also rejected when someone has an extra hand. Prompts ask for one person, two hands, and the product standing on a surface when both are busy. The 26 December ATTITUDE defect is a regression test on the checker's answer, not on the footage.
 - **Plain products.** Hands-on UGC no longer needs printed text. A plain product passes only when the checker reports no print on the original and none in the new media. Unreadable print still fails.
 - **Free testing** doesn't check imported clips, so it now asks the person to confirm they watched them before export. Changing a clip clears the tick.
 - **Tests.** Fixed two outdated tests that failed on main (PR #27 recorded 31 passes, but the folder held 40 tests, 2 failing). `npm test` runs them all, and a GitHub workflow runs it with the type check on every pull request.
-- **Checked.** 45 offline tests, the type check and a production build pass. In Chromium at 402 px, Free testing assembled a 30.02-second WebM from test patterns, with the label on the sampled shots, the fade and the end card.
+- **Checked.** 43 offline tests, the type check and a production build pass. In Chromium at 402 px, Free testing assembled a 30.02-second WebM from test patterns.
 - **Outstanding.** No AI was called and provider spend was $0. How reliably the vision model counts hands or recognises a plain product is unverified. Clips in product videos made outside UGC mode still get no automatic review after filming, only on their first frame.

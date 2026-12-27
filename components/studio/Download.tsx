@@ -32,7 +32,7 @@ export function Download({ item, onClose }: { item: Item; onClose: () => void })
     <dialog ref={dialog} className="sheet" aria-labelledby="dl" onClose={onClose} onClick={(e) => e.target === dialog.current && dialog.current.close()}>
       <div>
         <h2 id="dl">Download</h2>
-        {item.doc.ai && <p>This video has an AI presenter, so it always shows the “AI-generated” label. Turn on the platform’s own AI label when you post it too.</p>}
+        {item.doc.ai && <p>This ad uses an AI presenter. Review platform disclosure settings before posting.</p>}
         <ul>
           {sizes.map((s) => {
             const f = files[s.id];

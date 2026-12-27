@@ -98,7 +98,7 @@ function FinishedAd({ item }: { item: Item }) {
         </div>
         <a className="chatAction" href={url} download={item.name + "-" + size.replace(":", "x") + (captions ? "-captioned" : "-clean") + "." + extension}>Download {extension.toUpperCase()}</a></>
       : <p role="status">{status} · Keep this tab open</p>}
-    <small>AI presenter, labelled “AI-generated” on every frame. Check the product and hands before you post.</small>
+    <small>AI presenter · Review the product and publishing disclosures.</small>
   </section>;
 }
 
