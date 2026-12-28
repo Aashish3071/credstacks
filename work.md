@@ -204,6 +204,12 @@ The preview and both GitHub checks passed. Before merge, 27 offline tests passed
 - **Checked.** 43 offline tests, the type check and a production build pass. In Chromium at 402 px, Free testing assembled a 30.02-second WebM from test patterns.
 - **Outstanding.** No AI was called and provider spend was $0. How reliably the vision model counts hands or recognises a plain product is unverified. Clips in product videos made outside UGC mode still get no automatic review after filming, only on their first frame.
 
+## Support email · 28 December 2026 (live)
+
+Pull request 34 (https://github.com/Aashish3071/credstacks/pull/34), merged as b8895241d34c6c3f8b295554fbe7df9601b0624e. Type check, 51 of 51 tests, production build and pull request checks passed; the production deployment is ready. Outstanding: a test message to the support mailbox, and the owner's image test in the live studio.
+
+support@credstacks.com replaces info@credstacks.com wherever customers see it: the footer of every public page, privacy, business details for search engines, and the reply address of account emails. It's also now on log in, sign up, pricing, the not-found page, and Plan and Account in the studio. The address lives in `lib/site.ts`. The domain's mail goes to Zoho. Whether the support mailbox receives mail hasn't been tested. The owner's own studio account now has no credit limit, through `STUDIO_TEAM_EMAILS` in production.
+
 ## One AI gateway, realistic UGC and credits · 28 December 2026
 
 ### [PR #31](https://github.com/Aashish3071/credstacks/pull/31)
@@ -224,7 +230,7 @@ Merged into main as `aff1fa83a4ae772b188c04a2a1a836a303a3d5fe` on the owner's re
 
 - **New pages.** About, Contact and Terms replace old redirects to the homepage. A Hindi and Hinglish ads page shows three examples drawn with the studio's own designs. All are in the footer and sitemap. The Terms are a plain-language draft for the owner to review, without liability or governing-law clauses.
 - **One address.** credstacks.com permanently redirects to www.credstacks.com. The studio, API and files still open on the bare domain, so ads saved in a browser there are not lost.
-- **Search text.** The homepage title and description name UGC and the languages. The hero has a small line saying what Credstacks is. Shared links get a preview image, and the business details include a logo and description.
+- **Search text.** The homepage title and description name UGC and the languages. Shared links get a preview image, and the business details include a logo and description.
 - **Pricing.** This branch's earlier pricing wording was dropped in favour of the credit plans from pull request 31.
-- **Checked.** 52 tests after merging pull request 31 (one new, for sitemap pages that are redirected), the type check and a production build pass. Redirects were tested on the local production build. Pages were viewed in Chromium at 390 and 1280 px.
+- **Checked.** 52 tests after merging pull requests 31 to 35 and the new headline (one new, for sitemap pages that are redirected), the type check and a production build pass. Redirects were tested on the local production build. Pages were viewed in Chromium at 390 and 1280 px.
 - **Outstanding.** Search Console and Bing setup, live redirect check after release, and owner review of the Terms and Hindi wording.

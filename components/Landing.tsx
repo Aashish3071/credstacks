@@ -98,9 +98,8 @@ export function Landing() {
     <main className="home in">
       <section className="opening-ad" data-sample={samples[shown].id}>
         <div className="pitch">
-          <span className="eyeline">AI ad maker for Instagram and Facebook</span>
-          <h1>One product.<br />More ways<br /><span>to sell it.</span></h1>
-          <p>Turn a product photo or link into static ads, product videos and presenter-led UGC for Instagram and Facebook.</p>
+          <h1 style={{ textWrap: "balance" }}>Create image ads, product videos and <span>UGC with AI.</span></h1>
+          <p>Start with a product photo or link. Choose a style and preview your ad for Instagram and Facebook.</p>
           <a className="btn main" href="/studio">Create your first ad <Arrow /></a>
           <small>Free photo editor. AI generation uses credits.</small>
         </div>

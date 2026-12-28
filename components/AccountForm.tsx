@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { site } from "@/lib/site";
 import { enter, type Person } from "@/lib/studio/account";
 import { rememberSignedIn } from "./NavAccount";
 
@@ -37,6 +38,7 @@ export function AccountForm({ isNew = false, mail, onEnter = () => location.assi
       </form>
       {!isNew && mail && <p><a className="more" href="/forgot">Forgot your password?</a></p>}
       <p>{isNew ? "Already have an account?" : "New to Credstacks?"} <a className="more" href={isNew ? "/login" : "/signup"}>{isNew ? "Log in" : "Create an account"}</a></p>
+      <p>Need help? Email <a className="more" href={`mailto:${site.email}`}>{site.email}</a>.</p>
       {isNew && <p className="fine">Read <a className="more" href="/privacy">what we keep and why</a>.</p>}
     </div>
   );

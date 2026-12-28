@@ -1,7 +1,7 @@
 // Product name, page title and prices. Every page reads them from this file.
 export const site = {
   name: "Credstacks",
-  email: "info@credstacks.com",
+  email: "support@credstacks.com",
   url: "https://www.credstacks.com",
   title: "AI Ad Maker for Product Photos and UGC Videos",
   description:
