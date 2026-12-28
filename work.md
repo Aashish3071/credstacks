@@ -43,6 +43,8 @@ The business goal is repeat revenue from creatives customers can confidently run
 
 Added container `GTM-TLFXLHW8` to every page except `/reset`, whose address holds the password reset token, and said so on the privacy page. What the container itself sends is set in Google Tag Manager.
 
+Commit `1c5b81c`, no PR. 51 offline tests, the type check and a production build pass. A local browser run requested the container on `/`, `/privacy`, `/login` and `/studio`, and not on `/reset`. Vercel deployment `dpl_21Pa5B85ZddxZDdX9j5PJEYPYcAF` succeeded. Unverified: that tags fire in Google Tag Manager preview on the live site.
+
 ## PR #29 release (includes PR #28) · 27 December 2026
 
 - **Pull requests:** [#29](https://github.com/Aashish3071/credstacks/pull/29) and [#28](https://github.com/Aashish3071/credstacks/pull/28), merged together as `ee90e4a`. The three 27 December entries describe the changes.
