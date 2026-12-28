@@ -39,6 +39,10 @@ The business goal is repeat revenue from creatives customers can confidently run
 4. **UGC production (Phase 4).** Track each hand and the tube across cuts. Show the presenter setting down the tube before using both hands. Keep one identity and voice, time shots to narration and verify captions against the final audio.
 5. **Production readiness (Phase 6).** Run the complete URL-to-export workflow across multiple products and devices without outside editing. Measure rejection rates, retry costs, latency and cost per accepted ad. Test recovery and have advertisers assess launch readiness in a beta. Keep testing free-only unless a spend limit is explicitly approved. Billing remains deferred.
 
+## Google Tag Manager · 29 December 2026 (pushed straight to main)
+
+Added container `GTM-TLFXLHW8` to every page except `/reset`, whose address holds the password reset token, and said so on the privacy page. What the container itself sends is set in Google Tag Manager.
+
 ## PR #29 release (includes PR #28) · 27 December 2026
 
 - **Pull requests:** [#29](https://github.com/Aashish3071/credstacks/pull/29) and [#28](https://github.com/Aashish3071/credstacks/pull/28), merged together as `ee90e4a`. The three 27 December entries describe the changes.
