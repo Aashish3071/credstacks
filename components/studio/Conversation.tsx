@@ -9,7 +9,7 @@ import { Storyboard } from "./Storyboard";
 import { Mark } from "../Chrome";
 import { BlobImg } from "./BrandPage";
 import { usePhotos } from "./Create";
-import { useStudio } from "./Studio";
+import { go, useStudio } from "./Studio";
 import { concepts } from "@/lib/studio/api";
 import { exportVideo, shrink } from "@/lib/studio/media";
 import { direction, estimate, type Project } from "@/lib/studio/project";
@@ -358,7 +358,7 @@ export function Conversation({ account, route }: { account: boolean; route: stri
             ×
           </button>
         </header>
-        <button className="newChat" disabled={disabled} onClick={() => start()}>
+        <button className="newChat" disabled={disabled} onClick={() => { draft.current = null; go(pack.adType === "ugc" ? "ugc" : "video"); }}>
           ＋ New video brief
         </button>
         <h2>Recent projects</h2>

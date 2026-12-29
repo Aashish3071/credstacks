@@ -16,7 +16,7 @@ const filters = [
 const day = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short" });
 
 export function Library() {
-  const { items } = useStudio();
+  const { items, draft } = useStudio();
   const [filter, setFilter] = useState<(typeof filters)[number]["id"]>("all");
   const [sort, order] = useState("updated");
   const [find, setFind] = useState("");
@@ -25,7 +25,7 @@ export function Library() {
   const shown = items.filter((i) => (filter === "all" || i.kind === filter) && i.name.toLowerCase().includes(find.trim().toLowerCase())).sort((a,b) => sort === "name" ? a.name.localeCompare(b.name) : sort === "created" ? b.created - a.created : b.updated - a.updated);
   return (
     <>
-      <div className="wsTitle"><h1>My ads</h1><a className="btn main" href="#studio">＋ Create ad</a></div>
+      <div className="wsTitle"><h1>My ads</h1><a className="btn main" href="#studio" onClick={()=>{draft.current=null;}}>＋ Create ad</a></div>
       <p className="lead">Edit, duplicate and download your designs. <a href="#boards">Open video storyboards →</a></p>
       <div className="head">
         <div className="pills" role="group" aria-label="Show">

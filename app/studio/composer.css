@@ -20,7 +20,7 @@
 .csCredits {margin-left:auto;gap:.3em}
 .csAccount {width:44px;border-radius:50%;background:#ffd7c1;margin-left:2.4vw;font-weight:650}
 .csMake {max-width:84%;margin:auto}
-.studio.unified .csMake h1 {font:800 clamp(36px,3.65vw,62px)/1.16 var(--heading);text-align:center;letter-spacing:-.056em;margin:0 0 clamp(22px,1.65vw,28px)}
+.studio.unified .csMake h1 {font:800 clamp(36px,3.7vw,62px)/1.16 var(--heading);text-align:center;letter-spacing:-.056em;margin:0 0 clamp(22px,1.65vw,28px)}
 .csFields {border:0;padding:0;margin:0;min-width:0}
 .csBox {border:1px solid #c6c5c3;background:white;border-radius:clamp(16px,1.35vw,23px);box-shadow:0 6px 16px #3819060c,0 2px 4px #38190609;padding:0 clamp(10px,1vw,16px)}
 .csBox:focus-within,[data-over] .csBox {border-color:#a3462c;box-shadow:0 0 0 2px #ad452018}
@@ -41,7 +41,7 @@
 .csTools :disabled,.csFields:disabled button {opacity:.6;cursor:wait}
 .csTop a:hover,.csTools button:not(.csGo):hover,.csTools label:hover,.csSuggest:hover,.csRow a:hover,.csExample:hover {color:#ad3013}
 .csTop :focus-visible,.csHome :focus-visible,.csTools label:focus-within {outline:3px solid #96321b;outline-offset:2px}
-.csRow {margin:clamp(26px,2.35vw,40px) .55% clamp(14px,1.25vw,22px);justify-content:space-between}
+.csRow {margin:clamp(24px,1.95vw,36px) .55% clamp(14px,1.25vw,22px);justify-content:space-between}
 .studio .csRow h2 {font:800 clamp(26px,2.4vw,40px)/1.13 var(--heading);letter-spacing:-.05em}
 .csRow a {gap:.28em;min-height:44px;font-size:clamp(16px,1.55vw,25px);font-weight:600;letter-spacing:-.03em}
 .csRow .csSymbol {width:1em}
@@ -82,7 +82,7 @@
   .csTop nav a[aria-current]:after {bottom:6px}
   .csTop .csCredits {min-width:44px}
   .studio.unified .csMake h1 {font-size:clamp(30px,6vw,40px);margin-bottom:20px}
-  .csTools {display:grid;grid-template-columns:1fr auto;padding:8px 0;gap:2px 8px;font-size:15px}
+  .csTools {display:grid;grid-template-columns:1.22fr 1fr;padding:8px 0;gap:2px 8px;font-size:15px}
   .csTools :is(button,label,span) {justify-content:center}
   .csTools>span {text-align:center}
   .csTools .csGo {grid-column:1/-1;width:100%;margin:6px 0 0;font-size:17px}
@@ -104,5 +104,5 @@
   .csTools :is(button,label) {gap:4px}
 }
 .csMake [role=alert] .link {margin-left:10px}
-.csTools label select {min-height:44px}
+.studio .csTools label select {min-height:44px}
 .csMake .csFields .csBox #csPrompt:focus-visible {outline:2px solid #96321b;outline-offset:-3px;border-radius:12px}

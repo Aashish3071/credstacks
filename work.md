@@ -7,6 +7,7 @@
 - Replaced the format landing page and Brand navigation with one prompt, image and product link composer. Studio and My ads share a header with plan balance and account access. Saved work and existing assets remain intact.
 - Added inline link review, drop and clipboard uploads, static output ratios, optional copy controls, and direct video storyboard planning. Review concepts and render estimates before filming. Recent ads include resumable storyboards. Empty accounts get example prompts from the approved design.
 - Seven focused tests passed, including URL detection and aspect ratio handling. Mocked API checks covered planning, missing photos, charging and refund handling. No paid generation. Live creative quality, billing and exports remain unverified.
+- Vercel preview checked on desktop and at 320, 390 and 560 CSS pixels. Exercised format changes, square output selection, sample prompts, copy settings, My ads, video input validation and link recovery. The preview lacked connected account services for the ATTITUDE listing. Removing the failed URL retained the brief. An authenticated test is still needed for successful import, rendering, saving and downloading.
 
 ## 29 December 2026 · Static creative redesign (branch, pending review)
 
