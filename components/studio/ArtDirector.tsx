@@ -3,7 +3,7 @@
 import { useRef } from "react";
 import { IMAGE_CREDITS } from "@/lib/studio/credits";
 import { fonts, newDoc, readableOn } from "@/lib/studio/doc";
-import type { Direction, Intent } from "@/lib/studio/direction";
+import { staticSubject, type Direction, type Intent } from "@/lib/studio/direction";
 import { getBlob } from "@/lib/studio/store";
 import { shrink } from "@/lib/studio/media";
 import type { Draft } from "./Create";
@@ -17,15 +17,15 @@ export type CreativeState = {
   custom: Direction;
   showBrand: boolean;
 };
-export function ArtDirector({ d, photo, set, busy, setBusy, fail }: {
+export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail }: {
   d: Draft; photo: string | null; set: (change: Partial<Draft>) => void;
-  busy: boolean; setBusy: (v:boolean) => void; fail: (message:string) => void;
+  busy: boolean; pendingLink: boolean; setBusy: (v:boolean) => void; fail: (message:string) => void;
 }) {
   const { left, add, brand } = useStudio();
   const lock = useRef(false);
   const state: CreativeState = d.creative ?? {
     intent: { facts:d.detail, audience:"", objective:"", style:"", language:"English" },
-    custom: { title:"My own direction", scene:"", headline:d.own ?? d.subject, cta:"Shop now",
+    custom: { title:"My own direction", scene:"", headline:d.subject, cta:"Shop now",
       font:brand.font, color:brand.main, position:"bottom", align:"left", scale:1 },
     selected:-1, options:[], showBrand:true
   };
@@ -37,10 +37,10 @@ export function ArtDirector({ d, photo, set, busy, setBusy, fail }: {
     : update({options:options.map((x,i) => i === selected ? {...x,...patch} : x)});
   const enough = left?.on && left.credit >= IMAGE_CREDITS;
   const price = IMAGE_CREDITS + (IMAGE_CREDITS === 1 ? " credit" : " credits");
-  const subject = d.subject.trim();
+  const subject = staticSubject(d.subject, photo, intent.style, intent.facts);
   async function run(plan: boolean) {
-    if (busy || lock.current || !enough) return;
-    if (!subject) return fail("Enter the product or service name.");
+    if (busy || pendingLink || lock.current || !enough) return;
+    if (!subject) return fail("Import a link, add a photo or write a prompt.");
     lock.current = true;
     setBusy(true);
     fail("");
@@ -78,9 +78,9 @@ export function ArtDirector({ d, photo, set, busy, setBusy, fail }: {
       <label>Campaign objective<input maxLength={200} value={intent.objective} placeholder="Drive first orders" onChange={e=>changeIntent({objective:e.target.value})}/></label>
       <label>Copy language<input maxLength={50} value={intent.language} onChange={e=>changeIntent({language:e.target.value})}/></label>
     </div>
-    <label>Creative brief<textarea rows={3} maxLength={1500} value={intent.style} placeholder="Describe any style, setting, lighting, mood or composition. Leave blank for art direction." onChange={e=>changeIntent({style:e.target.value})}/></label>
+    <label>Creative prompt<textarea rows={3} maxLength={1500} value={intent.style} placeholder="Describe your ad, e.g. a tan leather bag on a marble bench in late afternoon sunlight." onChange={e=>changeIntent({style:e.target.value})}/></label>
     <div className={styles.actions}>
-      <button type="button" className="btn" disabled={!enough} onClick={()=>run(true)}>{options.length ? "Rethink concepts" : "Suggest 3 concepts"}</button>
+      <button type="button" className="btn" disabled={pendingLink || !enough} onClick={()=>run(true)}>{options.length ? "Rethink concepts" : "Suggest 3 concepts"}</button>
       <small>0 Studio credits · Limited planning rounds. You can also go straight to generation.</small>
     </div>
     {options.length > 0 && <div className={styles.cards} role="group" aria-label="Choose a concept">
@@ -105,8 +105,8 @@ export function ArtDirector({ d, photo, set, busy, setBusy, fail }: {
       <label><input type="checkbox" checked={state.showBrand} onChange={e=>update({showBrand:e.target.checked})}/> Include brand name or logo</label>
     </details>
     <div className={styles.actions}>
-      <small role="status">{busy ? "Working…" : !left ? "Sign in to generate." : !left.on ? "AI is currently unavailable." : !enough ? "Insufficient credits. Use the free editor." : "One editable feed ad · "+(left.credit>=100000 ? "Unlimited Studio credits" : left.credit+" credits available")}</small>
-      <button type="button" className="btn main" disabled={!enough} onClick={()=>run(false)}>Generate AI ad · {price}</button>
+      <small role="status">{busy ? "Working…" : !left ? "Sign in to generate." : !left.on ? "AI is currently unavailable." : !enough ? "You need more credits to generate this ad." : "One editable feed ad · "+(left.credit>=100000 ? "Unlimited Studio credits" : left.credit+" credits available")}</small>
+      <button type="button" className="btn main" disabled={pendingLink || !enough} onClick={()=>run(false)}>Generate AI ad · {price}</button>
     </div>
   </fieldset>;
 }

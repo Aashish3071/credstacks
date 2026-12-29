@@ -1,7 +1,7 @@
 import { findFault } from "../lib/studio/planner";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readIdeas, readIntent } from "../lib/studio/direction";
+import { readIdeas, readIntent, staticSubject } from "../lib/studio/direction";
 import { readBrief, writePrompt } from "../lib/studio/recipes";
 import { newDoc, plan, type Pen } from "../lib/studio/doc";
 
@@ -48,4 +48,12 @@ test("product review rejects a changed label, a changed product and incomplete c
   assert.equal(await review({candidate:"ATTITVDE"}),"text");
   assert.equal(await review({same_subject:false}),"subject");
   assert.equal(await review({label_present:undefined}),"unchecked");
+});
+
+test("static creation accepts listing, photo or prompt independently and rejects an empty brief",()=>{
+  assert.equal(staticSubject("  Body Cream  ",null,"",""),"Body Cream");
+  assert.equal(staticSubject("","photo-id","",""),"Product in the reference photo");
+  assert.equal(staticSubject("",null,"A pear on a marble shelf",""),"A pear on a marble shelf");
+  assert.equal(staticSubject("",null,"","Imported listing description"),"Imported listing description");
+  assert.equal(staticSubject(" ",null," "," "),"");
 });

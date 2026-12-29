@@ -5,7 +5,7 @@ export const site = {
   url: "https://www.credstacks.com",
   title: "AI Ad Maker for Instagram and Facebook",
   description:
-    "Create image and video ads from one photo. Edit your headline, preview Story, feed and square layouts, and download ads made with your own photos for free.",
+    "Generate AI image ads from a link, photo or prompt. Make product videos and creator-led UGC ads, then edit and export for social media.",
 };
 
 // Planned prices. Keep in step with the plan before launch.

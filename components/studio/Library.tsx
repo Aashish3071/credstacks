@@ -38,7 +38,7 @@ export function Library() {
           <option value="updated">Last edited</option><option value="created">Newest first</option><option value="name">Name A–Z</option>
         </select>
       </div>
-      {!items.length ? <div className="wsEmpty"><b>No saved ads yet</b><p>Create your first design with a product photo.</p><a href="#static">Start a static ad →</a></div> : shown.length ? (
+      {!items.length ? <div className="wsEmpty"><b>No saved ads yet</b><p>Generate your first ad from a link, image or prompt.</p><a href="#static">Start a static ad →</a></div> : shown.length ? (
         <ul className="grid">
           {shown.map((i) => <Card key={i.id} item={i} onDownload={() => setSaving(i)} />)}
         </ul>

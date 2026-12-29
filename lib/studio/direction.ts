@@ -1,3 +1,7 @@
+// Keep an actual prompt intact in intent.style. This short identifier also names the saved ad.
+export function staticSubject(name: string, photo: string | null, prompt: string, facts: string) {
+  return name.trim() || (photo ? "Product in the reference photo" : (prompt.trim() || facts.trim()).slice(0,80));
+}
 export type Intent = { audience: string; objective: string; style: string; facts: string; language: string };
 export type Direction = {
   title: string; scene: string; headline: string; cta: string;

@@ -371,7 +371,6 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
             {tab("studio", "Home", "M3 10 12 3l9 7v11h-6v-7H9v7H3z")}
             {tab("library", "My ads", "M4 4h7v9H4zM13.5 4H20v5h-6.5zM13.5 11.5H20V20h-6.5zM4 15.5h7V20H4z")}
             {tab("brand", "Brand kit", "M12 3a9 9 0 1 0 0 18c2 0 1-3 3-3h3a3 3 0 0 0 3-3c0-7-4-12-9-12zM8 10h.01M12 7.5h.01M16 10h.01")}
-            <a title="Free testing" aria-label="Test ads for free" href="/studio/free-test"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v7l-5 8a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-8V3M8 15h8" /></svg><span className="fullTest">Free testing</span><span className="shortTest">Test</span></a>
             {tab("plan", "Plan", "M3 6h18v12H3zM3 10h18M7 14.5h4")}
           </nav>
           <a title="Account" aria-label="Account" className="me" href="#account" aria-current={page === "account" ? "page" : undefined}>
@@ -398,7 +397,8 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
             : page === "brand" ? <BrandPage key={route} identity={route === "identity"} />
             : page === "plan" ? <PlanPage />
             : page === "account" ? <AccountPage email={person?.email} onLeave={leave} onErase={erase} />
-            : route === "static" || route === "motion" ? <Create key={route} motion={route === "motion"} />
+            : route === "static" ? <Create />
+            : route === "motion" ? <Conversation key="motion" account={!!person} route="video" />
             : route === "video" || route === "ugc" || route === "boards" || route.startsWith("board-")
               ? <Conversation key={route} account={!!person} route={route} />
               : <StudioHome account={!!person} />}

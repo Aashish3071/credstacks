@@ -8,7 +8,7 @@ import { BlobImg } from "./BrandPage";
 import { AdCanvas } from "./AdCanvas";
 
 const formats = [
-  ["static", "Static ad", "Direct a scene or use a free template", "/art0.webp", "AI creative"],
+  ["static", "Static ad", "Start with a link, image or prompt", "/art0.webp", "AI creative"],
   ["video", "Product video", "Plan a sequence of shots", "/pair1.webp", "AI clips"],
   ["ugc", "UGC ad", "Script a presenter demo", "/art2.webp", "30 seconds"],
 ];
@@ -45,7 +45,7 @@ export function Workspace({ account }: {account: boolean}) {
         <div><b>{title}</b><small>{help}</small></div>
       </a>)}
     </div>
-    <div className="wsLinks"><a href="#motion">Animate a photo for free →</a><a href="#boards">All storyboards →</a></div>
+    <div className="wsLinks"><a href="#boards">All storyboards →</a></div>
     <div className="wsTitle"><h2>Recent projects</h2><a href="#library">View my ads →</a></div>
     {error && <p role="alert">Couldn’t load storyboards. Open All storyboards to try again.</p>}
     {recent.length ? <div className="wsRecent">{recent.map((r,i) => <a key={i} href={r.href}>
