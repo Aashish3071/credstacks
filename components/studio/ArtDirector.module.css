@@ -13,3 +13,4 @@
 .cards small { display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden }
 .panel :focus-visible { outline:3px solid #97351f; outline-offset:3px }
 @media(max-width:600px){.actions button { width:100% } .cards {grid-template-columns:1fr} }
+.panel.panel input[type="checkbox"] { width:20px; height:20px; min-height:0; padding:0; margin:12px 6px 12px 0; vertical-align:middle; accent-color:#ad351b }

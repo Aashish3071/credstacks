@@ -1,3 +1,4 @@
+import { findFault } from "../lib/studio/planner";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readIdeas, readIntent } from "../lib/studio/direction";
@@ -37,4 +38,14 @@ test("editable type follows placement in every export size",()=>{
     assert.equal(top.font,"serif");
     assert.ok(a.boxes.some(x=>x.id==="cta"));
   }
+});
+
+test("product review rejects a changed label, a changed product and incomplete checks",async()=>{
+  const photo = {type:"image/jpeg",bytes:new ArrayBuffer(1)};
+  const verdict = {same_subject:true,stray_text:false,extra_hands:false,label_present:true,reference:"ATTITUDE",candidate:"ATTITUDE"};
+  const review = (overrides:object) => findFault(photo,photo,async()=>JSON.stringify({...verdict,...overrides}));
+  assert.equal(await review({}),"passed");
+  assert.equal(await review({candidate:"ATTITVDE"}),"text");
+  assert.equal(await review({same_subject:false}),"subject");
+  assert.equal(await review({label_present:undefined}),"unchecked");
 });
