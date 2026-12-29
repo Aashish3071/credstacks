@@ -9,10 +9,10 @@ import { bringLocalWork, deleteItem, forgetCache, getBlob, getBrand, keepsWork, 
 import { AccountForm } from "@/components/AccountForm";
 import { Mark } from "@/components/Chrome";
 import { rememberSignedIn } from "@/components/NavAccount";
-import { BrandPage } from "./BrandPage";
+import { SymbolIcon } from "./Symbol";
 import { Workspace as StudioHome } from "./Workspace";
 import { Conversation } from "./Conversation";
-import { Create, type Draft } from "./Create";
+import type { Draft } from "./Create";
 import { Editor } from "./Editor";
 import { AccountPage, PlanPage } from "./PlanPage";
 import { Library } from "./Library";
@@ -356,27 +356,20 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
   );
 
   const editing = route.startsWith("edit-") ? items.find((i) => i.id === route.slice(5)) : undefined;
-  const page = editing?.status === "ready" ? "edit" : route === "identity" ? "brand" : route === "keys" ? "plan" : ["library", "brand", "plan", "account"].includes(route) ? route : route.startsWith("edit-") ? "library" : "studio";
-  const tab = (to: string, label: string, icon: string) => (
-    <a title={label} href={`#${to}`} aria-current={page === to ? "page" : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg><span>{label}</span></a>
-  );
-
+  const page = editing?.status === "ready" ? "edit" : route === "keys" ? "plan" : ["library","plan","account"].includes(route) ? route : route.startsWith("edit-") ? "library" : "studio";
   return (
     <StudioCtx.Provider value={ctx}>
-      <div className="studio" data-page={page === "brand" ? "kit" : page}>
+      <div className="studio unified" data-page={page}>
         <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); main.current?.focus(); }}>Skip to the page</a>
-        <header className="bar">
-          <a className="logo" href="#studio"><Mark />Credstacks</a>
+        {page !== "edit" && <header className="csTop">
+          <a className="csLogo" aria-label="Credstacks Studio" href="#studio"><svg viewBox="0 0 48 30" aria-hidden="true" fill="currentColor"><path d="M21 1h27l-6 8H15zM13 11h27l-6 8H7zM6 21h26l-6 8H0z"/></svg><span>Credstacks</span></a>
           <nav aria-label="Studio">
-            {tab("studio", "Home", "M3 10 12 3l9 7v11h-6v-7H9v7H3z")}
-            {tab("library", "My ads", "M4 4h7v9H4zM13.5 4H20v5h-6.5zM13.5 11.5H20V20h-6.5zM4 15.5h7V20H4z")}
-            {tab("brand", "Brand kit", "M12 3a9 9 0 1 0 0 18c2 0 1-3 3-3h3a3 3 0 0 0 3-3c0-7-4-12-9-12zM8 10h.01M12 7.5h.01M16 10h.01")}
-            {tab("plan", "Plan", "M3 6h18v12H3zM3 10h18M7 14.5h4")}
+            <a href="#studio" aria-current={page==="studio"?"page":undefined}>Studio</a>
+            <a href="#library" aria-current={page==="library"?"page":undefined}>My ads</a>
           </nav>
-          <a title="Account" aria-label="Account" className="me" href="#account" aria-current={page === "account" ? "page" : undefined}>
-            <i aria-hidden="true">{(person?.email ?? brand.name ?? "").charAt(0).toUpperCase() || "C"}</i><span>Account</span>
-          </a>
-        </header>
+          <a href="#plan" className="csCredits" title="View plan"><SymbolIcon name="coins"/>{left ? <>{left.credit>=100000 ? "Unlimited" : left.credit}<span> {left.credit===1?"credit":"credits"}</span></> : "Plan"}</a>
+          <a className="csAccount" aria-label="Account" href="#account">{person?.email?.charAt(0).toUpperCase() || "C"}</a>
+        </header>}
         <main id="main" ref={main} tabIndex={-1}>
           {!keeps && <p className="notice">This browser won’t let the studio save your work. Download anything you want to keep before you close this page.</p>}
           {person && left?.confirm && (
@@ -394,14 +387,11 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
           {!ready ? <p className="opening">Opening your studio…</p>
             : page === "edit" ? <Editor key={editing!.id} item={editing!} />
             : page === "library" ? <Library />
-            : page === "brand" ? <BrandPage key={route} identity={route === "identity"} />
             : page === "plan" ? <PlanPage />
             : page === "account" ? <AccountPage email={person?.email} onLeave={leave} onErase={erase} />
-            : route === "static" ? <Create />
-            : route === "motion" ? <Conversation key="motion" account={!!person} route="video" />
-            : route === "video" || route === "ugc" || route === "boards" || route.startsWith("board-")
+            : route === "boards" || route.startsWith("board-")
               ? <Conversation key={route} account={!!person} route={route} />
-              : <StudioHome account={!!person} />}
+              : <StudioHome key={route} route={route} account={!!person} />}
         </main>
         <div className="toast" role="status">
           {toast && (

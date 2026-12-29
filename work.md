@@ -1,6 +1,12 @@
 # Credstacks — development log
 
-**Updated 27 December 2026 · Production through [PR #27](https://github.com/Aashish3071/credstacks/pull/27)**
+**Updated 29 December 2026 · Production through [PR #27](https://github.com/Aashish3071/credstacks/pull/27)**
+
+## 29 December 2026 · Unified Studio ([PR #36](https://github.com/Aashish3071/credstacks/pull/36), pending review)
+
+- Replaced the format landing page and Brand navigation with one prompt, image and product link composer. Studio and My ads share a header with plan balance and account access. Saved work and existing assets remain intact.
+- Added inline link review, drop and clipboard uploads, static output ratios, optional copy controls, and direct video storyboard planning. Review concepts and render estimates before filming. Recent ads include resumable storyboards. Empty accounts get example prompts from the approved design.
+- Seven focused tests passed, including URL detection and aspect ratio handling. Mocked API checks covered planning, missing photos, charging and refund handling. No paid generation. Live creative quality, billing and exports remain unverified.
 
 ## 29 December 2026 · Static creative redesign (branch, pending review)
 

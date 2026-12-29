@@ -50,7 +50,7 @@ export function Library() {
   );
 }
 
-function Card({ item, onDownload }: { item: Item; onDownload: () => void }) {
+export function Card({ item, onDownload }: { item: Item; onDownload: () => void }) {
   const { patch, add, remove, retry } = useStudio();
   const [menu, setMenu] = useState(false);
   const [naming, setNaming] = useState(false);
@@ -126,6 +126,8 @@ function Card({ item, onDownload }: { item: Item; onDownload: () => void }) {
             <div role="menu">
               {!(item.pack && status === "working") && choice("Rename", () => setNaming(true))}
               {status === "ready" && choice("Duplicate", copy)}
+              {status === "ready" && choice("Download", onDownload)}
+              {item.project && choice("Storyboard", () => go("board-" + item.project))}
               {choice("Delete", () => remove(item))}
             </div>
           )}

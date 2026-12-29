@@ -8,7 +8,10 @@ export type Direction = {
   font: "serif" | "sans" | "condensed"; color: string;
   position: "top" | "bottom"; align: "left" | "center" | "right"; scale: number;
 };
-export type Art = { intent: Intent; direction: Direction };
+export function productLink(text:string) {
+  return text.match(/https?:\/\/[^\s<>"']+/i)?.[0].replace(/[.,!?;)]+$/, "");
+}
+export type Art = { size?: "4:5"|"9:16"|"1:1"; intent: Intent; direction: Direction };
 const field = (x: unknown, limit: number) => typeof x === "string" ? x.trim().slice(0, limit) : "";
 export function readIntent(value: unknown): Intent {
   const v = (value || {}) as Partial<Intent>;
@@ -29,7 +32,7 @@ export function readDirection(value: unknown): Direction | null {
 export function readArt(raw: unknown): Art | null {
   const a = raw as Partial<Art> | null;
   const direction = readDirection(a?.direction);
-  return direction ? { direction, intent: readIntent(a?.intent) } : null;
+  return direction ? { direction, intent: readIntent(a?.intent), size:a?.size==="1:1" || a?.size==="9:16" ? a.size : "4:5" } : null;
 }
 export const artRules = `You are an advertising art director. Study the product, audience, objective and any photo.
 Develop three campaign concepts with different selling angles, compositions, lighting, settings and hooks.
@@ -51,7 +54,7 @@ export function artPrompt(subject: string, art: Art, photo: boolean) {
   return [
     "Create one original full-bleed advertising visual. Follow the artistic medium and direction below.",
     JSON.stringify({subject,...intent,finalDirection:d.scene,accent:d.color}),
-    "The final direction takes precedence over the initial style. Keep the subject inside the central 80% of the frame for a 4:5 feed crop.",
+    "The final direction takes precedence over the initial style. Keep the subject inside the central 80% of the frame for a "+(art.size ?? "4:5")+" crop.",
     d.headline || d.cta ? "Leave quiet space at the "+d.position+" ("+d.align+" aligned) for editable copy. Keep product and label clear of that area." : "",
     "No added text, typography, graphics of buttons, frames or watermarks. The editor adds copy separately.",
     photo ? "Preserve the exact reference product including proportions, shape, material, colours and every printed label character. Keep the label legible and unobstructed." : ""

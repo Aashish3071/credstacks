@@ -1,0 +1,105 @@
+.studio.unified:not([data-page=edit]) {
+  --nav-space:50px;
+  --heading:"Schibsted Grotesk Variable",var(--sans);
+  display:block;
+  color:#101011;
+  background:#fdfaf9;
+}
+.studio.unified:not([data-page=edit]) main {padding:clamp(30px,2.8vw,46px) 3% 52px;max-width:1680px}
+.csTop,.csTop nav,.csTop a,.csTools,.csTools button,.csTools label,.csRow,.csRow a,.csSuggest,.csGo>span,.csFiles,.csFiles button,.csImport,.csExample b {display:flex;align-items:center}
+.csSymbol {width:1.3em;height:1.3em;flex:none;overflow:visible}
+.csTop {height:clamp(64px,4.4vw,74px);background:#fffdfd;border-bottom:1px solid #dedddb;padding:0 3%;font-size:clamp(16px,1.45vw,23px);letter-spacing:-.025em;font-weight:550}
+.csTop a,.csHome a {color:inherit;text-decoration:none}
+.csTop a {min-height:44px;justify-content:center}
+.csLogo {gap:7px;font:800 clamp(24px,2.1vw,34px)/1 var(--heading);letter-spacing:-.065em}
+.csLogo svg {width:1.45em;color:#f33512}
+.csTop nav {margin-left:3.6vw;gap:2.7vw;height:100%}
+.csTop nav a {height:100%;position:relative}
+.csTop nav a[aria-current] {font-weight:750}
+.csTop nav a[aria-current]:after {content:"";position:absolute;bottom:9px;background:#f43614;height:3px;inset-inline:-2px}
+.csCredits {margin-left:auto;gap:.3em}
+.csAccount {width:44px;border-radius:50%;background:#ffd7c1;margin-left:2.4vw;font-weight:650}
+.csMake {max-width:84%;margin:auto}
+.studio.unified .csMake h1 {font:800 clamp(36px,3.65vw,62px)/1.16 var(--heading);text-align:center;letter-spacing:-.056em;margin:0 0 clamp(22px,1.65vw,28px)}
+.csFields {border:0;padding:0;margin:0;min-width:0}
+.csBox {border:1px solid #c6c5c3;background:white;border-radius:clamp(16px,1.35vw,23px);box-shadow:0 6px 16px #3819060c,0 2px 4px #38190609;padding:0 clamp(10px,1vw,16px)}
+.csBox:focus-within,[data-over] .csBox {border-color:#a3462c;box-shadow:0 0 0 2px #ad452018}
+.studio .csBox #csPrompt {display:block;width:100%;background:transparent;color:inherit;border:none;outline:none;resize:none;border-radius:0;min-height:0;height:clamp(110px,8.1vw,136px);padding:clamp(16px,1.4vw,24px) 1.4%;font:450 clamp(20px,1.9vw,32px)/1.35 var(--sans);letter-spacing:-.022em}
+.csBox #csPrompt::placeholder {color:#575555;opacity:1}
+.csTools {border-top:1px solid #e0dfdd;min-height:clamp(68px,5.15vw,86px);padding:10px 0 10px 1.2%;gap:clamp(12px,2.1vw,36px);font-size:clamp(16px,1.4vw,23px);font-weight:500;letter-spacing:-.03em}
+.csTools button,.csTools label,.csSuggest,.csExample,.csFiles button {font:inherit;letter-spacing:inherit;cursor:pointer;gap:.48em;color:inherit;background:none;border:none;padding:0;min-height:44px}
+.csTools i {width:1px;height:1.6em;background:#d0cfcd}
+.csTools label {position:relative}
+.csTools label .csSymbol:last-of-type {width:.94em}
+.studio .csTools label select {position:absolute;inset:0;margin:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
+.csTools input[hidden] {display:none}
+.csTools .csGo {justify-content:center;margin-left:auto;min-height:clamp(46px,3.45vw,58px);background:#e6320b;color:white;border-radius:10px;padding:0 1em;min-width:10.6em;font-weight:650;gap:1em}
+.csGo>span {border-left:1px solid #ffffffa8;padding-left:.9em;gap:.35em;line-height:1}
+.csGo .csSymbol {width:1em;height:1em}
+.csTools .csGo:hover {background:#bf2d10}
+.csSuggest {margin:clamp(12px,1.5vw,25px) auto 0;font-size:clamp(17px,1.45vw,24px);font-weight:500;letter-spacing:-.025em}
+.csTools :disabled,.csFields:disabled button {opacity:.6;cursor:wait}
+.csTop a:hover,.csTools button:not(.csGo):hover,.csTools label:hover,.csSuggest:hover,.csRow a:hover,.csExample:hover {color:#ad3013}
+.csTop :focus-visible,.csHome :focus-visible,.csTools label:focus-within {outline:3px solid #96321b;outline-offset:2px}
+.csRow {margin:clamp(26px,2.35vw,40px) .55% clamp(14px,1.25vw,22px);justify-content:space-between}
+.studio .csRow h2 {font:800 clamp(26px,2.4vw,40px)/1.13 var(--heading);letter-spacing:-.05em}
+.csRow a {gap:.28em;min-height:44px;font-size:clamp(16px,1.55vw,25px);font-weight:600;letter-spacing:-.03em}
+.csRow .csSymbol {width:1em}
+.csTiles {display:grid;grid-template-columns:1.07fr 1fr 1fr 1.07fr;gap:1.25vw}
+.csTiles .tile,.csExample img {aspect-ratio:auto;width:100%;height:min(21.2vw,356px);object-fit:cover;border-radius:15px;background:#eee}
+.csTiles .tile>a[data-size] {padding:0}
+.csTiles .tile [data-size] canvas {width:100%;height:100%;object-fit:cover}
+.csTiles .wait {overflow:auto}
+.csTiles .under {margin:4px 3px 0;align-items:center}
+.csTiles .under span,.csTiles .wsActions {display:none}
+.csExample {width:100%;display:block;text-align:left}
+.csExample b,.csTiles .under b {font-size:clamp(16px,1.5vw,24px);line-height:1.3;letter-spacing:-.035em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:650}
+.csExample b {min-height:44px;justify-content:space-between;margin:4px 3px 0}
+.csExample b svg {width:.9em}
+.csFiles,.csImport {margin-bottom:12px;gap:10px;flex-wrap:wrap}
+.csFiles button {border-radius:10px;background:white;border:1px solid #ccc;padding:5px 12px;max-width:100%}
+.csFiles span {white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.csFiles img {width:52px;height:52px;object-fit:contain}
+.csImport input {flex:1;min-width:min(100%,200px);min-height:44px;padding:10px;font-size:16px;border-radius:8px;border:1px solid #aaa}
+.csMake [role=alert] {text-align:center;margin-top:12px}
+@media(max-width:1150px){
+  .csMake {max-width:96%}
+  .csTools {gap:1.5vw}
+}
+@media(max-width:920px){
+  .csMake {max-width:100%}
+  .csTools {flex-wrap:wrap;gap:4px 16px}
+  .csTools i {display:none}
+  .csTools .csGo {min-width:0}
+  .csTiles {grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+  .csTiles .tile,.csExample img {height:auto;aspect-ratio:1.06}
+}
+@media(max-width:760px){
+  .csTop {font-size:15px}
+  .csLogo span,.csCredits span {display:none}
+  .csLogo {min-width:44px}
+  .csTop nav {gap:4vw}
+  .csTop nav a[aria-current]:after {bottom:6px}
+  .csTop .csCredits {min-width:44px}
+  .studio.unified .csMake h1 {font-size:clamp(30px,6vw,40px);margin-bottom:20px}
+  .csTools {display:grid;grid-template-columns:1fr auto;padding:8px 0;gap:2px 8px;font-size:15px}
+  .csTools :is(button,label,span) {justify-content:center}
+  .csTools>span {text-align:center}
+  .csTools .csGo {grid-column:1/-1;width:100%;margin:6px 0 0;font-size:17px}
+  .csTools .csSymbol {width:18px}
+  .csTiles {gap:10px}
+  .csTiles .tile,.csExample img {border-radius:10px}
+  .csTiles .under {margin:0;gap:0}
+  .csTiles .under .dots {width:44px;height:44px}
+  .csTiles li:nth-child(odd) [role=menu] {left:0;right:auto;transform:translateX(-55%)}
+  .csTiles .wait {font-size:13px;padding:6px;display:block}
+  .csTiles .wait>* {display:block;margin:auto}
+  .csExample b,.csTiles .under b {font-size:15px}
+  .csRow {margin:18px 0 10px}
+  .studio .csRow h2 {font-size:24px}
+}
+@media(max-width:370px){
+  .csTop,.csTools {font-size:14px}
+  .csTop nav {gap:9px;margin-left:6px}
+  .csTools :is(button,label) {gap:4px}
+}

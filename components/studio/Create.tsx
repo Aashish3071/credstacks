@@ -6,7 +6,7 @@ import { shrink } from "@/lib/studio/media";
 import { saveBlob } from "@/lib/studio/store";
 import { ArtDirector, type CreativeState } from "./ArtDirector";
 import { BlobImg } from "./BrandPage";
-import { Chip } from "./Chip";
+import type { Size } from "@/lib/studio/doc";
 import { useStudio } from "./Studio";
 
 export function usePhotos() {
@@ -22,15 +22,28 @@ export type Draft = {
   photo?: string | null;
   goal: GoalId | null;
   lang: Lang;
+  format?: "image"|"video"|"ugc";
+  size?: Size;
+  prompt?: string;
+  source?: string;
   creative?: CreativeState;
 };
 export const blank: Draft = {subject:"",detail:"",photo:null,goal:null,lang:"en"};
 
-export function Create() {
+export function Create({route,sample}:{route:string; sample?:Pick<Draft,"format"|"prompt">}) {
   const { brand, setBrand, say, draft } = useStudio();
-  const photos = usePhotos();
-  const [d, setDraft] = useState<Draft>(() => draft.current ?? blank);
+
+  const [d, setDraft] = useState<Draft>(() => ({...(draft.current ?? blank),
+    format:route==="ugc" ? "ugc" : route==="video" || route==="motion" ? "video" : route==="static" ? "image" : draft.current?.format ?? "image"
+  }));
   const [link, setLink] = useState("");
+  const [linkOpen, open] = useState(false);
+  useEffect(() => {
+    if (!sample) return;
+    setDraft(was=>({...was,...sample,creative:undefined}));
+    setProblem("");
+    document.getElementById("csPrompt")?.focus();
+  },[sample]);
   const [problem, setProblem] = useState("");
   const [busy, setBusy] = useState(false);
   const [over, setOver] = useState(false);
@@ -41,9 +54,9 @@ export function Create() {
     setProblem("");
     setDraft(was => {
       const next = {...was,...change};
-      if (was.creative && (next.photo !== was.photo || next.subject !== was.subject || next.detail !== was.detail)) {
+      if (was.creative && (next.photo !== was.photo || next.subject !== was.subject || next.detail !== was.detail || next.prompt !== was.prompt || next.format !== was.format || next.size !== was.size)) {
         const c = was.creative;
-        next.creative = {...c, options:[], selected:-1, intent:{...c.intent,facts:next.detail},
+        next.creative = {...c, options:[], selected:-1, intent:{...c.intent,facts:next.detail,style:next.prompt ?? ""},
           custom:{...c.custom, scene:"", headline:c.custom.headline === was.subject ? next.subject : c.custom.headline}};
       }
       return next;
@@ -68,58 +81,37 @@ export function Create() {
     void takePhoto([...e.dataTransfer.files].find(f=>f.type.startsWith("image/")));
   }
 
-  async function importProduct() {
+  async function importProduct(url:string) {
     if (busy) return;
     setProblem("");
     setBusy(true);
     try {
-      const response = await fetch("/api/studio/brand/website", {method:"POST", headers:{"Content-Type":"application/json"},body:JSON.stringify({url:link.trim(),product:true})});
+      const response = await fetch("/api/studio/brand/website", {method:"POST", headers:{"Content-Type":"application/json"},body:JSON.stringify({url,product:true})});
       if (!response.ok) throw new Error("Couldn’t read this listing. Add a photo or describe your product.");
       const data = await response.json();
-      const id = data.photoData?.startsWith("data:image/jpeg;base64,") ? await storePhoto(await (await fetch(data.photoData)).blob()) : null;
-      set({subject:String(data.name || "").slice(0,80),detail:String(data.description || "").slice(0,300),photo:id});
+      const id = !photo && data.photoData?.startsWith("data:image/jpeg;base64,") ? await storePhoto(await (await fetch(data.photoData)).blob()) : null;
+      set({source:url,prompt:d.prompt?.replace(url,"").trim(),subject:String(data.name || "").slice(0,80),detail:String(data.description || "").slice(0,300),photo:photo ?? id});
+      open(false);
       setLink("");
-      say(id ? "Review the imported product and details." : "Imported text only. Add a reference photo to match your packaging.");
+      say(photo || id ? "Review the imported product and details." : "Imported text only. Add a reference photo to match your packaging.");
     } catch (e) { setProblem(e instanceof Error ? e.message : "Import failed."); }
     finally { setBusy(false); }
   }
 
-  return <div className="make">
-    <h1>Static ad</h1>
-    <p className="lead">Import a product link, upload an image or write a prompt. Combine them for more control.</p>
-    <form className="wsImport" onSubmit={e=>{ e.preventDefault(); void importProduct(); }}>
-      <input type="url" aria-label="Product URL" placeholder="Paste a product URL" disabled={busy} required value={link} onChange={e=>setLink(e.target.value)}/>
-      <button className="btn" disabled={busy || !link.trim()}>Import product</button>
-    </form>
-    <div className="composer" data-over={over || undefined} onDragOver={e=>{e.preventDefault();setOver(true);}} onDragLeave={()=>setOver(false)} onDrop={drop}>
-      <fieldset disabled={busy} style={{border:0,padding:0,margin:0,minWidth:0}}>
-            <div className="say">
-              {photo || photos.length ? (
-                <Chip label="Photo" value={photo ? "Change" : "Add photo"} face={photo ? <BlobImg id={photo} alt="" /> : undefined}>
-                  {(close) => (
-                    <>
-                      <ul className="strip">
-                        <li><label className="add">Add photo<input type="file" accept="image/*" onChange={(e) => { takePhoto(e.target.files?.[0]).then(close); e.target.value = ""; }} /></label></li>
-                        {photos.map((id, i) => (
-                          <li key={id}><button type="button" aria-pressed={photo === id} aria-label={`Photo ${i + 1}`} onClick={() => { set({ photo: id }); close(); }}><BlobImg id={id} alt="" /></button></li>
-                        ))}
-                      </ul>
-                      <button type="button" className="link" onClick={() => { close(); set({ photo: null }); }}>Remove photo</button>
-                    </>
-                  )}
-                </Chip>
-
-              ) : (
-                <label className="well add"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16" /></svg>Add photo<input type="file" accept="image/*" onChange={(e) => { takePhoto(e.target.files?.[0]); e.target.value = ""; }} /></label>
-              )}
-              <div className="lines">
-                <input className="subject" aria-label="Product or service" aria-describedby={problem ? "problem" : undefined} value={d.subject} maxLength={80} placeholder="Product or service (optional)" onChange={(e) => set({ subject: e.target.value })} />
-                <label><span>Product facts or offer</span><input value={d.detail} maxLength={300} placeholder="Optional" onChange={(e) => set({ detail: e.target.value })} /></label>
-              </div>
-            </div>
-      </fieldset>
-      {link.trim() && <p role="status">Import the link above or clear it to use the brief below.</p>}
-      <ArtDirector d={d} photo={photo} set={set} busy={busy} pendingLink={!!link.trim()} setBusy={setBusy} fail={setProblem}/>
+  return <div className="csMake">
+    <h1>What are you advertising?</h1>
+    <div data-over={over || undefined} onDragOver={e=>{e.preventDefault();setOver(true);}} onDragLeave={()=>setOver(false)} onDrop={drop}>
+      {linkOpen && <form className="csImport" onSubmit={e=>{e.preventDefault();void importProduct(link.trim());}}>
+        <input type="url" autoFocus required aria-label="Product URL" placeholder="https://…" value={link} disabled={busy} onChange={e=>setLink(e.target.value)}/>
+        <button className="btn main" disabled={busy}>Import product</button>
+        <button type="button" className="btn" disabled={busy} onClick={()=>{setLink("");open(false);}}>Cancel</button>
+      </form>}
+      {(photo || d.source) && <div className="csFiles">
+        {photo && <button disabled={busy} aria-label="Remove reference image" onClick={()=>set({photo:null})}><BlobImg id={photo} alt=""/> ×</button>}
+        {d.source && <button disabled={busy} aria-label="Remove imported details" onClick={()=>set({source:undefined,subject:"",detail:""})}><span>{d.source}</span> ×</button>}
+      </div>}
+      <ArtDirector d={d} photo={photo} set={set} busy={busy} pendingLink={linkOpen} setBusy={setBusy} fail={setProblem}
+        takePhoto={takePhoto} addLink={()=>open(true)} importProduct={importProduct}/>
     </div>
     {problem && <p role="alert" id="problem">{problem}</p>}
   </div>;

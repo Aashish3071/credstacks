@@ -27,7 +27,6 @@ export async function projects(project?: Project) {
   return project ? [] : ((await res.json()) as Project[]);
 }
 const reason = (e: unknown) => (e instanceof Error ? e.message : "Please try again.");
-const credits = (n: number) => (n >= 100000 ? "Unlimited" : String(Math.max(0, n)));
 const cost = (n: number) => n + " credit" + (n === 1 ? "" : "s");
 
 function FinishedAd({ item }: { item: Item }) {
@@ -282,7 +281,7 @@ export function Conversation({ account, route }: { account: boolean; route: stri
       return report("Give the product a name so the captions use the right words.");
     }
     if (!account || !left?.on)
-      return report("AI planning needs a connected Studio account. You can still use the design editor.");
+      return report("AI planning needs a connected Studio account.");
     if (left.confirm) return report("Confirm your email to start planning.");
     const messages = [
       ...(listing ? [] : current?.messages ?? []),
@@ -403,7 +402,7 @@ export function Conversation({ account, route }: { account: boolean; route: stri
         <header className="chatTop">
           <button aria-haspopup="dialog" aria-expanded={menu} onClick={() => toggle(true)}><span aria-hidden="true">☰ </span>Projects</button>
           <b>{current?.pack.subject ?? "Video brief"}</b>
-          <a href="#plan">{left?.on ? credits(balance) + " credits" : "My plan"}</a>
+
         </header>
         <div className="chatStream" ref={top}>
           <div className="chatThread" data-empty={!current}>
@@ -754,4 +753,3 @@ export function Conversation({ account, route }: { account: boolean; route: stri
     </div>
   );
 }
-

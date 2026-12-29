@@ -1,7 +1,7 @@
 import { findFault } from "../lib/studio/planner";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readIdeas, readIntent, staticSubject } from "../lib/studio/direction";
+import { productLink, readIdeas, readIntent, staticSubject } from "../lib/studio/direction";
 import { readBrief, writePrompt } from "../lib/studio/recipes";
 import { newDoc, plan, type Pen } from "../lib/studio/doc";
 
@@ -56,4 +56,16 @@ test("static creation accepts listing, photo or prompt independently and rejects
   assert.equal(staticSubject("",null,"A pear on a marble shelf",""),"A pear on a marble shelf");
   assert.equal(staticSubject("",null,"","Imported listing description"),"Imported listing description");
   assert.equal(staticSubject(" ",null," "," "),"");
+});
+
+test("links in a brief are imported before generation",()=>{
+  assert.equal(productLink("Show https://store.example/a?size=4&color=red. Use a blue scene"),"https://store.example/a?size=4&color=red");
+  assert.equal(productLink("Use a warm afternoon scene"),undefined);
+});
+test("selected aspect ratio travels to the art prompt and rejects unexpected values",()=>{
+  for(const size of ["1:1","4:5","9:16","invalid"]){
+    const brief=readBrief({...input,art:{size,intent,direction:ideas[0]}});
+    assert.ok(brief?.art);
+    assert.ok(writePrompt(brief).includes((size==="invalid"?"4:5":size)+" crop"));
+  }
 });
