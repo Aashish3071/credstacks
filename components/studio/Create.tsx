@@ -6,6 +6,7 @@ import { shrink } from "@/lib/studio/media";
 import { saveBlob } from "@/lib/studio/store";
 import { ArtDirector, type CreativeState } from "./ArtDirector";
 import { BlobImg } from "./BrandPage";
+import { productLink } from "@/lib/studio/direction";
 import type { Size } from "@/lib/studio/doc";
 import { useStudio } from "./Studio";
 
@@ -41,9 +42,11 @@ export function Create({route,sample}:{route:string; sample?:Pick<Draft,"format"
   useEffect(() => {
     if (!sample) return;
     setDraft(was=>({...was,...sample,creative:undefined}));
+    setFailedUrl("");
     setProblem("");
     document.getElementById("csPrompt")?.focus();
   },[sample]);
+  const [failedUrl, setFailedUrl] = useState("");
   const [problem, setProblem] = useState("");
   const [busy, setBusy] = useState(false);
   const [over, setOver] = useState(false);
@@ -51,6 +54,7 @@ export function Create({route,sample}:{route:string; sample?:Pick<Draft,"format"
   useEffect(() => { draft.current = d; }, [d,draft]);
 
   function set(change: Partial<Draft>) {
+    setFailedUrl("");
     setProblem("");
     setDraft(was => {
       const next = {...was,...change};
@@ -83,18 +87,21 @@ export function Create({route,sample}:{route:string; sample?:Pick<Draft,"format"
 
   async function importProduct(url:string) {
     if (busy) return;
+    setFailedUrl("");
     setProblem("");
     setBusy(true);
     try {
       const response = await fetch("/api/studio/brand/website", {method:"POST", headers:{"Content-Type":"application/json"},body:JSON.stringify({url,product:true})});
-      if (!response.ok) throw new Error("Couldn’t read this listing. Add a photo or describe your product.");
+      if (response.status===401) throw new Error("Sign in again to import a product link.");
+      if (response.status===400) throw new Error("Couldn’t read this listing. Try a public HTTPS link, or use a photo and description.");
+      if (!response.ok) throw new Error("Product import is unavailable right now. Try again later.");
       const data = await response.json();
       const id = !photo && data.photoData?.startsWith("data:image/jpeg;base64,") ? await storePhoto(await (await fetch(data.photoData)).blob()) : null;
       set({source:url,prompt:d.prompt?.replace(url,"").trim(),subject:String(data.name || "").slice(0,80),detail:String(data.description || "").slice(0,300),photo:photo ?? id});
       open(false);
       setLink("");
       say(photo || id ? "Review the imported product and details." : "Imported text only. Add a reference photo to match your packaging.");
-    } catch (e) { setProblem(e instanceof Error ? e.message : "Import failed."); }
+    } catch (e) { setFailedUrl(url); setProblem(e instanceof Error ? e.message : "Import failed."); }
     finally { setBusy(false); }
   }
 
@@ -113,6 +120,8 @@ export function Create({route,sample}:{route:string; sample?:Pick<Draft,"format"
       <ArtDirector d={d} photo={photo} set={set} busy={busy} pendingLink={linkOpen} setBusy={setBusy} fail={setProblem}
         takePhoto={takePhoto} addLink={()=>open(true)} importProduct={importProduct}/>
     </div>
-    {problem && <p role="alert" id="problem">{problem}</p>}
+    {problem && <p role="alert" id="problem">{problem}
+      {failedUrl && failedUrl===productLink(d.prompt ?? "") && <button className="link" onClick={()=>set({prompt:d.prompt?.replace(failedUrl,"").trim()})}>Remove link and keep brief</button>}
+    </p>}
   </div>;
 }
