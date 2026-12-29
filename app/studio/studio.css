@@ -807,7 +807,6 @@ body:has(.projectsDialog[open]) {overflow:hidden}
  .wsTypes .wsArt {width:32%;align-self:stretch;aspect-ratio:auto;min-height:94px;flex:none}
  .wsArt img {position:absolute;inset:0}
  .wsArt span {position:relative;display:none}
- .wsTypes a:first-child small:after {content:" · Free"}
  .workspace .wsTitle {margin-top:22px;padding-top:18px}
  .studio .wsTitle h2 {font-size:18px}
  .studio .bkNav>div {display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}

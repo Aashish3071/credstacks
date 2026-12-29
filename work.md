@@ -7,7 +7,7 @@
 - Reproduced the default template path on production with ATTITUDE. Returning to Static reset the scene while keeping the product name.
 - Added AI creative and a separate free template editor. Direct prompts and three optional AI concepts use audience, objective, product facts, language and visual direction. Concepts are text previews. One selected render costs one Studio credit. Concept planning uses a separate rate limit and incurs provider cost.
 - Editable copy, typography, alignment, scale, shade and branding travel with the design. The source photo is passed to generation and existing label review. Missing references stop the request. Model review cannot guarantee identical packaging.
-- Zero-spend checks cover concept parsing, image prompts and overlay placement across export ratios. Pending live verification of model outputs, account metering, mobile UI and export quality. No billing changes.
+- Four zero-spend tests passed for concept parsing, prompt construction, simulated product review and overlay placement across export ratios. Preview checks confirmed AI mode, the free editor and retention of the ATTITUDE brief, typeface and placement on returning from Home. Pending live verification of model outputs, account metering, mobile UI and export quality. No billing changes.
 
 ## Current position
 
