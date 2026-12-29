@@ -2,6 +2,13 @@
 
 **Updated 27 December 2026 · Production through [PR #27](https://github.com/Aashish3071/credstacks/pull/27)**
 
+## 29 December 2026 · Static creative redesign (branch, pending review)
+
+- Reproduced the default template path on production with ATTITUDE. Returning to Static reset the scene while keeping the product name.
+- Added AI creative and a separate free template editor. Direct prompts and three optional AI concepts use audience, objective, product facts, language and visual direction. Concepts are text previews. One selected render costs one Studio credit. Concept planning uses a separate rate limit and incurs provider cost.
+- Editable copy, typography, alignment, scale, shade and branding travel with the design. The source photo is passed to generation and existing label review. Missing references stop the request. Model review cannot guarantee identical packaging.
+- Zero-spend checks cover concept parsing, image prompts and overlay placement across export ratios. Pending live verification of model outputs, account metering, mobile UI and export quality. No billing changes.
+
 ## Current position
 
 Studio can create, edit, save and export ads. **Creative quality is the main launch blocker.** The latest campaign played successfully, but the UGC ad showed a third hand. We have yet to demonstrate that a customer can get consistently usable ads from a product URL without manual production work.

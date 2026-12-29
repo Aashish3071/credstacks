@@ -1,0 +1,15 @@
+.panel { display:grid; gap:18px; border:0; padding:20px 0 0; margin:0; min-width:0; text-align:left; font-size:15px; }
+.panel label,.panel summary { font-weight:600; cursor:pointer; min-width:0 }
+.row,.cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr)); gap:12px }
+.panel :is(input:not([type=checkbox]),select,textarea) { display:block; margin-top:6px; border-radius:10px; border:1px solid #cdcdce; background:white; color:#191919; width:100%; box-sizing:border-box; min-height:44px; padding:10px; font-family:inherit; line-height:1.4; font-size:16px; font-weight:400; resize:vertical }
+.actions { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap }
+.panel small { color:#575757; line-height:1.5; font-weight:400; font-size:14px }
+.panel details { border-block:1px solid #ddd; padding:14px 0 }
+.panel details .row { margin-block:16px }
+.cards button { display:grid; align-content:start; text-align:left; border:1px solid #ddd; border-radius:14px; padding:16px; gap:10px; overflow-wrap:anywhere; background:white; color:#191919 }
+.cards button[aria-pressed=true] { border-color:#ab3217; box-shadow:0 0 0 1px #ab3217; background:#fff8f4 }
+.cards span { width:25px; height:6px; border-radius:3px }
+.cards strong { font-size:19px; line-height:1.2 }
+.cards small { display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden }
+.panel :focus-visible { outline:3px solid #97351f; outline-offset:3px }
+@media(max-width:600px){.actions button { width:100% } .cards {grid-template-columns:1fr} }

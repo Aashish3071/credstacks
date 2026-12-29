@@ -744,20 +744,22 @@ export const canMake = (): Can => ({ voice: aiOn(), presenter: aiOn() });
 // Three plans to choose from, before anything is spent. They're free, but each round costs us, so an account needs the
 // credits to film one, and gets ten rounds in 30 days plus one for every three credits it has spent.
 const ROUND = "storyboard";
-async function countRound(who: Who, ugc: boolean) {
+export const countImageRound = (who: Who) => countRound(who, false, true);
+async function countRound(who: Who, ugc: boolean, staticAd = false) {
+  const reason = staticAd ? "static-concepts" : ROUND;
   await together(backend().pool, async (db) => {
     await queueUp(db, who.user);
-    const need = ugc ? UGC_CREDITS : PRODUCT_VIDEO_CREDITS;
+    const need = staticAd ? IMAGE_CREDITS : ugc ? UGC_CREDITS : PRODUCT_VIDEO_CREDITS;
     await afford(db, who.user, need);
     const { rows } = await db.query(
       `select count(*) filter (where reason = $2)::int as month,
          count(*) filter (where reason = $2 and created_at > now() - interval '1 minute')::int as minute,
          coalesce(-sum(amount) filter (where reason in ('made', 'made again', 'given back')), 0)::int as spent
-       from studio_usage where user_id = $1 and kind = 'credit' and created_at > now() - interval '30 days'`, [who.user, ROUND]);
+       from studio_usage where user_id = $1 and kind = 'credit' and created_at > now() - interval '30 days'`, [who.user, reason]);
     const { month, minute, spent } = rows[0];
     if (minute >= 6) throw new Shown("That’s a lot of ideas in one minute. Wait a moment, then try again.", 429);
-    if (month >= roundsFor(spent)) throw new Shown("You’ve used your free storyboards for now. Film one of the ideas you have to get more.", 429);
-    await count(db, { user_id: who.user, id: newId() }, 0, ROUND);
+    if (month >= roundsFor(spent)) throw new Shown(staticAd ? "Concept allowance reached. You can still use your own direction." : "You’ve used your free storyboards for now. Film one of the ideas you have to get more.", 429);
+    await count(db, { user_id: who.user, id: newId() }, 0, reason);
   });
 }
 export async function concepts(who: Who, pack: Pack, direction?: string): Promise<Concept[]> {

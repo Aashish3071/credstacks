@@ -1,5 +1,5 @@
 // What people choose from when they make an ad, and the instructions Credstacks writes from those choices.
-// People never see or write a prompt, so everything the AI is told comes from this file.
+import { artPrompt, readArt, type Art } from "./direction";
 import type { Concept } from "./story";
 
 export type Lang = "en" | "hinglish" | "hi";
@@ -89,6 +89,7 @@ export const motions: { id: MotionId; label: string; about: string; look: string
 ];
 
 export type Brief = {
+  art?: Art;
   kind: Kind;
   goal: GoalId;
   scene: SceneId;
@@ -126,7 +127,10 @@ export function readBrief(raw: unknown): Brief | null {
   const has = (list: { id: string }[], v: unknown) => list.some((i) => i.id === v);
   if ((b.kind !== "image" && b.kind !== "video") || !has(goals, b.goal) || !has(scenes, b.scene) || !has(motions, b.motion)) return null;
   if (typeof b.subject !== "string" || !b.subject.trim()) return null;
+  const art = b.kind === "image" ? readArt(b.art) : null;
+  if (b.art !== undefined && !art) return null;
   return {
+    ...(art && {art}),
     kind: b.kind,
     goal: b.goal as GoalId,
     scene: b.scene as SceneId,
@@ -143,6 +147,7 @@ const noText = "Do not add any text, letters, numbers, prices, logos, watermarks
 
 // `look` replaces the setting or movement from the lists above. The engine passes the one it planned for this photo.
 export function writePrompt(b: Brief, look?: string): string {
+  if (b.art && b.kind === "image") return artPrompt(b.subject,b.art,b.hasPhoto);
   const what = `"${b.subject}"${b.business ? ` from a business of this type: ${b.business}` : ""}`;
   if (b.kind === "video") {
     const motion = motions.find((m) => m.id === b.motion)!;
@@ -154,4 +159,3 @@ export function writePrompt(b: Brief, look?: string): string {
     : "Show it as a real, believable example with no brand name on it.";
   return `Realistic advertising photograph of ${what}. ${keep} Setting: ${look ?? scene.look}. Let the accents of the setting quietly suit the colour ${b.color}. Vertical photo, the subject whole and centred in the upper two thirds, with calm empty space in the lower third. Looks like a photo from a professional camera, not an illustration or 3D render. ${noText}`;
 }
-

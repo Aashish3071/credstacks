@@ -106,6 +106,7 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
         await patch(id, { status: "working", error: undefined, maker: thisBrowser() });
         const photo = ask.photo ? await getBlob(ask.photo) : null;
         if (item.kind === "image") {
+          if (ask.photo && !photo) throw new Error("The reference photo is missing. Add it again before generating.");
           const made = await api.makeImage(ask.brief, photo ? await shrink(photo, 1600) : null);
           if (!current()) return;
           const blob = await saveBlob(await shrink(made));
@@ -414,4 +415,3 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
     </StudioCtx.Provider>
   );
 }
-

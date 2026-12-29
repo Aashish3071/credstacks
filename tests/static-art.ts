@@ -1,0 +1,40 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readIdeas, readIntent } from "../lib/studio/direction";
+import { readBrief, writePrompt } from "../lib/studio/recipes";
+import { newDoc, plan, type Pen } from "../lib/studio/doc";
+
+const intent = readIntent({objective:"First orders", audience:"Runners", style:"Cut paper", facts:"Pear and amber"});
+const ideas = ["Bathroom shelf","Macro texture","Gym bag"].map((scene,i)=>({title:scene,scene,headline:"Hook "+i,scale:9}));
+const input = {kind:"image",subject:"ATTITUDE",goal:"intro",scene:"studio",motion:"reveal",hasPhoto:true};
+
+test("three concepts require different scenes and hooks",()=>{
+  assert.equal(readIdeas(JSON.stringify({ideas})).length,3);
+  assert.deepEqual(readIdeas(JSON.stringify({ideas:[ideas[0],ideas[1],ideas[0]]})),[]);
+  assert.deepEqual(readIdeas(JSON.stringify({ideas:ideas.slice(1)})),[]);
+});
+test("the selected prompt and brief reach the image model, copy stays editable",()=>{
+  const brief = readBrief({...input,art:{intent,direction:ideas[2]}});
+  assert.ok(brief?.art);
+  const prompt = writePrompt(brief);
+  for (const part of ["Runners","First orders","Pear and amber","Cut paper","Gym bag","label"]) assert.ok(prompt.includes(part));
+  assert.ok(!prompt.includes("Hook 2"));
+  assert.equal(brief.art.direction.scale,1.3);
+  assert.equal(readBrief({...input,art:{}}),null);
+  assert.ok(readBrief(input));
+});
+test("editable type follows placement in every export size",()=>{
+  const doc = newDoc({layout:"overlay",font:"serif",main:"#111111",on:"#ffffff",media:null,logo:null,name:"",headline:"Pear",detail:"",cta:"Shop"});
+  const pen = {measureText:(s:string)=>({width:s.length*35})} as unknown as Pen;
+  for (const size of ["4:5","9:16","1:1"] as const) {
+    doc.art = {position:"top",align:"right",scale:.85};
+    const a = plan(pen,doc,size,null);
+    doc.art = {position:"bottom",align:"left",scale:1};
+    const b = plan(pen,doc,size,null);
+    const top = a.boxes.find(x=>x.id==="headline")!;
+    const bottom = b.boxes.find(x=>x.id==="headline")!;
+    assert.ok(top.y < bottom.y && top.x > bottom.x);
+    assert.equal(top.font,"serif");
+    assert.ok(a.boxes.some(x=>x.id==="cta"));
+  }
+});

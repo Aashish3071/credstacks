@@ -8,7 +8,7 @@ import { BlobImg } from "./BrandPage";
 import { AdCanvas } from "./AdCanvas";
 
 const formats = [
-  ["static", "Static ad", "Design from a photo", "/art0.webp", "Free with your photo"],
+  ["static", "Static ad", "Direct a scene or use a free template", "/art0.webp", "AI creative"],
   ["video", "Product video", "Plan a sequence of shots", "/pair1.webp", "AI clips"],
   ["ugc", "UGC ad", "Script a presenter demo", "/art2.webp", "30 seconds"],
 ];

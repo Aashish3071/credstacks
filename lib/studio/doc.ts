@@ -39,6 +39,7 @@ export type Crop = { x: number; y: number; zoom: number };
 export type Focus = { x: number; y: number; w: number; h: number };
 
 export type Doc = {
+  art?: Pick<import("./direction").Direction, "position" | "align" | "scale">;
   layout: Layout;
   font: Font;
   main: string;
@@ -425,7 +426,8 @@ export function plan(pen: Pen, doc: Doc, size: Size, logoShape: number | null, p
     case "minimal": {
       // The subject decides whether the words go at the bottom or the top.
       const s = subjectIn(photo);
-      const up = !!s && s.y + s.h / 2 > h * 0.6 && s.y > h * 0.3;
+      const art = L === "overlay" ? doc.art : undefined;
+      const up = art ? art.position === "top" : !!s && s.y + s.h / 2 > h * 0.6 && s.y > h * 0.3;
       // The subject sits above the words, or below them.
       aim = { x: 0.5, y: up ? 0.66 : square ? 0.3 : 0.36 };
       const minimal = L === "minimal";
@@ -441,11 +443,25 @@ export function plan(pen: Pen, doc: Doc, size: Size, logoShape: number | null, p
       let head, foot;
       if (up) {
         // Words at the top read headline first, then the price and button.
-        head = headGroup({ ...words, bottom: h * 0.4 }, "left", "top", on, { withMark: false, scale: minimal ? 0.72 : 1 });
+        head = headGroup({ ...words, bottom: h * 0.4 }, "left", "top", on, { withMark: false, scale: art?.scale ?? (minimal ? 0.72 : 1) });
         foot = footGroup({ ...words, top: head.end + gap - 2.6 }, "left", on, btnMain, "top");
       } else {
         foot = footGroup(words, "left", on, btnMain, "bottom");
-        head = headGroup({ ...words, top: h * 0.4, bottom: foot.top - gap }, "left", "bottom", on, { withMark: false, scale: minimal ? 0.72 : 1 });
+        head = headGroup({ ...words, top: h * 0.4, bottom: foot.top - gap }, "left", "bottom", on, { withMark: false, scale: art?.scale ?? (minimal ? 0.72 : 1) });
+      }
+      if (art) {
+        const group = [...head.boxes, ...foot.boxes];
+        for (const b of head.boxes) {
+          b.align = art.align;
+          b.x = art.align === "center" ? (100-b.w)/2 : art.align === "right" ? 100-PAD-b.w : PAD;
+        }
+        if (foot.boxes.length) {
+          const start = Math.min(...foot.boxes.map(b => b.x));
+          const end = Math.max(...foot.boxes.map(b => b.x+b.w));
+          const shift = art.align === "center" ? (100-start-end)/2 : art.align === "right" ? 100-PAD-end : 0;
+          for (const b of foot.boxes) b.x += shift;
+        }
+        if (!group.length) break;
       }
       boxes.push(...head.boxes, ...foot.boxes);
       const wordsTop = up ? T : Math.min(foot.top, ...head.boxes.map((b) => b.y));

@@ -11,6 +11,7 @@ import { pictureOf, shrink } from "@/lib/studio/media";
 import { saveBlob } from "@/lib/studio/store";
 import { VIDEO_SECONDS, type Concept } from "@/lib/studio/story";
 import * as api from "@/lib/studio/api";
+import { ArtDirector, type CreativeState } from "./ArtDirector";
 import { AdCanvas } from "./AdCanvas";
 import { BlobImg } from "./BrandPage";
 import { Chip, Options, type Option } from "./Chip";
@@ -26,6 +27,8 @@ export function usePhotos() {
 // story: a product video of several AI shots, planned first as three concepts to choose from.
 type Format = "image" | "video" | "pack" | "story";
 export type Draft = {
+  creative?: CreativeState;
+  manual?: boolean;
   subject: string;
   detail: string;
   // The idea picked from the gallery. Without one, the ad introduces the product.
@@ -56,7 +59,16 @@ export function Create({ motion }: { motion: boolean }) {
   const words = useRef<HTMLInputElement>(null);
   const set = (change: Partial<Draft>) => {
     setProblem("");
-    setDraft((was) => ({ ...was, ...change }));
+    setDraft(was => {
+      const next = { ...was, ...change };
+      if ((motion || was.manual) && next.photo === undefined && !was.subject && next.subject) next.photo = photos[0] ?? null;
+      if (was.creative && (next.photo !== was.photo || next.subject !== was.subject || next.detail !== was.detail)) {
+        const c = was.creative;
+        next.creative = {...c, options:[], selected:-1, intent:{...c.intent,facts:next.detail},
+          custom:{...c.custom, scene:"", headline:c.custom.headline === was.subject ? next.subject : c.custom.headline}};
+      }
+      return next;
+    });
   };
   useEffect(() => {
     draft.current = d;
@@ -67,13 +79,14 @@ export function Create({ motion }: { motion: boolean }) {
   const covers = (clip: boolean) => !!left?.on && left.credit >= PACK_IMAGES * IMAGE_CREDITS + (clip ? SINGLE_CLIP_CREDITS : 0);
   // Nothing that costs money is chosen for them.
   const format = (d.format === "pack" || d.format === "story") && !left ? "image" : (d.format ?? (covers(false) ? "pack" : "image"));
+  const directed = !motion && !d.manual;
   const pack = format === "pack";
   const story = format === "story";
   const video = format === "video";
   const covered = covers(d.clip);
   const look = video ? d.motion : d.scene;
   const ai = story || (!pack && look !== "own");
-  const photo = d.photo === undefined ? (d.subject ? null : photos[0] ?? null) : d.photo;
+  const photo = d.photo === undefined ? (d.subject || directed ? null : photos[0] ?? null) : d.photo;
   const total = video || pack || story ? 1 : Number(d.count);
   const paid = pack || ai;
   // The concepts for a product video, once asked for. They are for this photo and these words only.
@@ -116,7 +129,7 @@ export function Create({ motion }: { motion: boolean }) {
     }
     return { ...doc, protectPack: !!photo && !paid, sequence: video && !paid && !!photo };
   }
-  const previews = [0,1,2].map(variation);
+  const previews = directed ? [] : [0,1,2].map(variation);
 
   async function upload(f: File | undefined) {
     if (!f) return null;
@@ -131,16 +144,22 @@ export function Create({ motion }: { motion: boolean }) {
     }
   }
   const takePhoto = async (f: File | undefined) => {
-    const id = await upload(f);
-    if (id) set({ photo: id });
+    if (!f || busy) return;
+    setBusy(true);
+    try {
+      const id = await upload(f);
+      if (id) set({ photo: id });
+    } finally { setBusy(false); }
   };
   const drop = (e: DragEvent) => {
     e.preventDefault();
+    if (busy) return;
     setOver(false);
     takePhoto([...e.dataTransfer.files].find((f) => f.type.startsWith("image/")));
   };
 
   async function make() {
+    if (directed || busy) return;
     if (!d.subject.trim()) {
       words.current?.focus();
       return setProblem("Type the name of what you’re promoting.");
@@ -171,7 +190,7 @@ export function Create({ motion }: { motion: boolean }) {
         }
       }
       // The next ad keeps their photo, language and format, and starts with new words.
-      setDraft((was) => (draft.current = { ...was, subject: "", detail: "", goal: null, line: 0, own: null }));
+      setDraft((was) => (draft.current = { ...was, subject: "", detail: "", goal: null, line: 0, own: null, creative: undefined }));
       go(ai || pack || total > 1 ? "library" : `edit-${last}`);
     } catch (err) {
       setProblem(err instanceof Error ? err.message : "That didn't work. Please try again.");
@@ -199,7 +218,7 @@ export function Create({ motion }: { motion: boolean }) {
     try {
       await addPack({ goal: goal.id, lang: d.lang, subject: d.subject, detail: d.detail, photo: photo!, clip: false, story: c });
       setIdeas(null);
-      setDraft((was) => (draft.current = { ...was, subject: "", detail: "", goal: null, line: 0, own: null }));
+      setDraft((was) => (draft.current = { ...was, subject: "", detail: "", goal: null, line: 0, own: null, creative: undefined }));
       go("library");
     } catch (err) {
       setProblem(err instanceof Error ? err.message : "That didn't work. Please try again.");
@@ -238,7 +257,7 @@ export function Create({ motion }: { motion: boolean }) {
       const data = await response.json();
       const id = data.photoData?.startsWith("data:image/jpeg;base64,") ? await saveBlob(await (await fetch(data.photoData)).blob()) : null;
       if (id) setBrand({...brand, photos:[id,...brand.photos]});
-      set({subject:data.name, detail:"", own:null, photo:id});
+      set({subject:String(data.name || "").slice(0,80), detail:"", own:null, photo:id});
       if (!id) setProblem("No usable photo found. Add the correct product image.");
       else say("Check the product and variant before saving.");
     } catch (e) { setProblem(e instanceof Error ? e.message : "Import failed."); }
@@ -247,16 +266,21 @@ export function Create({ motion }: { motion: boolean }) {
   return (
     <div className="make">
       <h1 id="ask">{video ? "Photo animation" : pack ? "AI image set" : story ? "Product video" : "Static ad"}</h1>
-      <p className="lead">Import a product or add a photo. You can edit text, colours and sizes before export.</p>
+      {!motion && <div className="wsAngles" role="group" aria-label="Creation mode">
+        <button disabled={busy} aria-pressed={directed} onClick={()=>set({manual:false,photo})}>AI creative</button>
+        <button disabled={busy} aria-pressed={!directed} onClick={()=>set({manual:true,photo})}>Free template editor</button>
+      </div>}
+      {directed ? <p className="lead">Start with a product link, a reference photo or just a brief. Edit the words and layout after generation.</p> : <p className="lead">Import a product or add a photo. You can edit text, colours and sizes before export.</p>}
       <form className="wsImport" onSubmit={e => {e.preventDefault(); void importProduct();}}>
         <input aria-label="Product URL" type="url" value={link} onChange={e=>setLink(e.target.value)} placeholder="Paste a product URL" required/>
         <button className="btn" disabled={busy}>Import product</button>
       </form>
-          <form className="composer" data-over={over || undefined} onSubmit={(e) => { e.preventDefault(); make(); }}
+          <form className="composer" style={directed ? {display:"block"} : undefined} data-over={over || undefined} onSubmit={(e) => { e.preventDefault(); if (!directed) make(); }}
             onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={drop}>
+            <fieldset disabled={busy} style={{border:0,padding:0,margin:0,minWidth:0}}>
             <div className="say">
-              {photo ? (
-                <Chip label="Photo" value="Change" face={<BlobImg id={photo} alt="" />}>
+              {photo || photos.length ? (
+                <Chip label="Photo" value={photo ? "Change" : "Add photo"} face={photo ? <BlobImg id={photo} alt="" /> : undefined}>
                   {(close) => (
                     <>
                       <ul className="strip">
@@ -269,17 +293,18 @@ export function Create({ motion }: { motion: boolean }) {
                     </>
                   )}
                 </Chip>
-              ) : photos.length ? (
-                <button type="button" className="well add" onClick={() => set({ photo: photos[0] })}>Use a photo</button>
+
               ) : (
                 <label className="well add"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16" /></svg>Add photo<input type="file" accept="image/*" onChange={(e) => { takePhoto(e.target.files?.[0]); e.target.value = ""; }} /></label>
               )}
               <div className="lines">
-                <input ref={words} className="subject" aria-label="Product or service" aria-describedby={problem ? "problem" : undefined} value={d.subject} maxLength={60} placeholder="Product or service name" onChange={(e) => set({ subject: e.target.value })} />
-                <label><span>{goal.detail}</span><input value={d.detail} maxLength={40} placeholder="Optional" onChange={(e) => set({ detail: e.target.value })} /></label>
+                <input ref={words} className="subject" aria-label="Product or service" aria-describedby={problem ? "problem" : undefined} value={d.subject} maxLength={80} placeholder="Product or service name" onChange={(e) => set({ subject: e.target.value })} />
+                <label><span>{directed ? "Product facts or offer" : goal.detail}</span><input value={d.detail} maxLength={directed ? 300 : 40} placeholder="Optional" onChange={(e) => set({ detail: e.target.value })} /></label>
               </div>
             </div>
-            <div className="chips">
+            </fieldset>
+            {directed ? <ArtDirector d={d} photo={photo} set={set} busy={busy} setBusy={setBusy} fail={setProblem}/> : <div className="chips">
+              {motion && <>
               <Chip label="Format" value={formats.find((f) => f.id === format)!.label}>
                 {(close) => <Options legend="Format" list={formats} value={format} set={(v) => set({ format: v })} close={close} />}
               </Chip>
@@ -292,6 +317,7 @@ export function Create({ motion }: { motion: boolean }) {
                   {(close) => <Options legend="Look" list={looks} value={look} set={(v) => set(video ? { motion: v as MotionId } : { scene: v as SceneId })} close={close} />}
                 </Chip>
               )}
+              </>}
               <Chip label="Language" value={langs.find((l) => l.id === d.lang)!.label}>
                 {(close) => <Options legend="Language" list={langs} value={d.lang} set={(lang) => set({ lang, own: null })} close={close} />}
               </Chip>
@@ -312,19 +338,19 @@ export function Create({ motion }: { motion: boolean }) {
                   )}
                 </Chip>
               )}
-              <button className="btn main" disabled={busy || (paid && !afford)}>{busy ? (story ? "Planning…" : "Starting…") : story ? (concepts ? "New ideas" : "Show me 3 ideas") : pack ? "Make my set" : total > 1 ? `Make ${total} images` : video ? "Make video" : "Open in editor"}</button>
-            </div>
+              <button className="btn main" disabled={busy || (paid && !afford)}>{busy ? (story ? "Planning…" : "Starting…") : story ? (concepts ? "New ideas" : "Show me 3 ideas") : pack ? "Make my set" : total > 1 ? `Make ${total} ${paid ? "images" : "templates"}` : video ? "Make video" : "Open in editor"}</button>
+            </div>}
           </form>
           <div className="aside">
             {problem && <p role="alert" id="problem">{problem}</p>}
-            <p>
+            {!directed && <p>
               {paid && !left ? "AI pictures and clips need an account. Log in to use them."
                 : paid && !left!.on ? "AI pictures and clips aren’t available right now. Ads from your own photo still work."
                 : story ? `${CREDIT_MEANING} Product videos run ${VIDEO_SECONDS.least} to ${VIDEO_SECONDS.most} seconds. You have ${count(left!.credit, "credit")} left.`
                 : paid ? `Uses ${count(need, "credit")}. ${afford ? "You have" : "You don’t have enough. You have"} ${count(left!.credit, "credit")} left.`
                 : "Free with your own photo."}
               {!brand.name && <> <a href="#identity">Add brand colours and logo</a></>}
-            </p>
+            </p>}
           </div>
 
           {story && concepts && (
@@ -358,7 +384,7 @@ export function Create({ motion }: { motion: boolean }) {
           )}
 
           {pack && <p className="lead">{directions.map(d => d.title).join(" · ")}. For an ingredient composition, enter a confirmed ingredient in the detail field, e.g. “Ingredients: Oat”.</p>}
-          {!pack && !story && <section className="gallery">
+          {!directed && !pack && !story && <section className="gallery">
             <div className="ideas-title">
               <h2>Choose a direction</h2>
               <button type="button" className="link" onClick={() => open(d.subject || "New design", photo, d.subject || "Your headline")}>Start blank</button>
