@@ -1,14 +1,21 @@
 // Reserve the last three seconds for the original product and CTA.
 export const ugcSlots = [7, 7, 7, 6] as const;
 
-export function fitSpeech(lengths: number[]) {
-  if (lengths.length !== ugcSlots.length || lengths.some(n => !Number.isFinite(n) || n <= 0))
+export function fitSpeech(lengths: number[], planned?: number[]) {
+  if (lengths.length < 3 || lengths.length > 5 || lengths.some(n => !Number.isFinite(n) || n <= 0))
     throw Error("Missing voice timing.");
   // Keep a small margin for MP3 padding. Allocate spare frames evenly across cuts.
   const frames = lengths.map(n => Math.ceil((n + 0.1) * 30));
   const spare = 27 * 30 - frames.reduce((sum, n) => sum + n, 0);
   if (spare < 0) throw Error("The script exceeds 27 seconds. Shorten the spoken lines.");
-  return frames.map((n, i) => (n + Math.floor(spare / 4) + Number(i < spare % 4)) / 30);
+  // Fill the biggest deficit first to preserve the approved cuts whenever speech fits.
+  for(let i=0;i<spare;i++){
+    const gaps=frames.map((n,j)=>(planned?.[j] ?? 27/frames.length)*30-n);
+    const slot=gaps.indexOf(Math.max(...gaps));
+    frames[slot]++;
+  }
+  if(frames.some(n=>n>450)) throw Error("A line exceeds the clip duration.");
+  return frames.map(n=>n/30);
 }
 
 // The approved plan for a shot, written for a video or picture model. Everything the person approved goes through here,
@@ -25,9 +32,9 @@ export const realLook = "Real footage filmed on a phone: slight hand movement, n
 export const phoneLook = "It looks like an ordinary person's own phone video, not an advert or a photo shoot: soft detail, slight blur on anything moving, a little grain in the shadows, flat unedited colour, one light or window a bit too bright, framing slightly crooked and off-centre. Ordinary uneven skin, hair a little messy, a lived-in room. No studio light, posing, retouching, beauty filter, blurred-background portrait effect, logos or added text.";
 
 export type View = "application" | "speaker" | "in-hand" | "product";
-export const viewLabels = { application: "Product in use", speaker: "Presenter", "in-hand": "In-hand photo", product: "Original photo" };
+export const viewLabels = { application: "Product in use", speaker: "Presenter", "in-hand": "In hand", product: "Original photo" };
 
-// A creator ad is always these four shots: the presenter opens, shows the product, it is used close up, the presenter closes.
+// Legacy plans without explicit shot views use the presenter opens, shows the product, it is used close up, the presenter closes.
 export const demoViews = ["speaker", "in-hand", "application", "speaker"] as const;
 export const demoLabels = ["Open with the hook", "Show it in hand", "See it used", "Answer the hook"];
 export const talks = (view?: View) => view !== "application" && view !== "product";
@@ -113,14 +120,14 @@ const takes: Partial<Record<number, string>> = {
 };
 // A talking clip. The sheet carries the face, so the words never describe it: describing it again makes it drift.
 export const talkPrompt = (shot: Parameters<typeof filmLook>[0], n: number, line: string) =>
-  `One continuous vertical phone video, no cuts. The person in image 1 (a reference sheet, never show the sheet itself) is in the room of image 2, holding the product from images 2 and 3. ${takes[n] ?? takes[1]} ` +
+  `One continuous vertical phone video, no cuts. The person in image 1 (a reference sheet, never show the sheet itself) is in the room of image 2, holding the product from images 2 and 3. ${shot.camera ? "Follow the approved camera and action exactly." : takes[n] ?? takes[1]} ` +
   `They say exactly this, once, in the voice, language and pace of the audio reference, lips in time with it: "${line.replace(/"/g, "")}" Then they stop talking. ` +
   `Said the way people talk to a friend: small pauses, natural blinks, brief glances away. Only the quiet sound of the room under the voice, no music. ${filmLook(shot, phoneLook)} ` +
   `The product stays whole, right way up and identical to image 3, its print unchanged. ${twoHands} No captions, subtitles, logos or added text.`;
 
 // The close-up of the product being used. The voice is laid over it afterwards.
 export const useMotion = (shot: Parameters<typeof filmLook>[0]) =>
-  filmLook(shot, phoneLook) + " Filmed from just above the hands. One continuous take in which the action clearly happens and finishes. The label and package stay unchanged. " +
+  filmLook(shot, phoneLook) + " One continuous take in which the action clearly happens and finishes. The label and package stay unchanged. " +
   twoHands + " No face, speech, captions or added text.";
 
 export function demoAction(subject: string, direction: string) {

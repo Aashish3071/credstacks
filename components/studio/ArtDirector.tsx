@@ -44,6 +44,7 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
   const video = format !== "image";
   const size = d.size ?? "4:5";
   const cost = format==="ugc" ? UGC_CREDITS : video ? PRODUCT_VIDEO_CREDITS : IMAGE_CREDITS;
+  const ugc=format==="ugc";
   const url = productLink(intent.style);
   const upload = useRef<HTMLInputElement>(null);
   const subject = staticSubject(d.subject, photo, intent.style, intent.facts);
@@ -66,10 +67,11 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
         const pack:Pack = {adType:format, subject:d.subject.trim().slice(0,60), detail:d.detail.slice(0,40),
           photo, goal:d.goal ?? "intro", lang:d.lang, clip:false};
         const messages = [[intent.style.trim() || "Show three advertising concepts for "+pack.subject, d.detail].filter(Boolean).join("\n")];
-        const ideas = await concepts(pack,messages[0]);
+        const ideas = await concepts(pack,messages[0],d.reuseStyle,format==="ugc");
         if (ideas.length !== 3) throw Error("Couldn’t plan three storyboards. Try another brief.");
         const id = newId();
-        await projects({id,pack,messages,concepts:ideas,selected:0,updated:Date.now()});
+        await projects({id,pack,messages,concepts:ideas,selected:0,updated:Date.now(),
+          mode:d.mode,stage:"concept",prompt:intent.style,facts:d.detail,reuseStyle:d.reuseStyle});
         go("board-"+id);
         return;
       }
@@ -99,6 +101,10 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
     finally { lock.current = false; setBusy(false); }
   }
   return <fieldset className="csFields" disabled={busy} aria-busy={busy}>
+    {ugc && <div className="ugcModes" role="group" aria-label="Creative direction">
+      <button aria-pressed={d.mode!=="custom"} onClick={()=>set({mode:"auto"})}>Auto</button>
+      <button aria-pressed={d.mode==="custom"} onClick={()=>set({mode:"custom"})}>Custom</button>
+    </div>}
     <div className="csBox">
       <textarea id="csPrompt" aria-label="Creative prompt or product link" maxLength={1500} placeholder="Describe your ad or paste a product link…"
         value={intent.style} onChange={e=>set({prompt:e.target.value})}
@@ -113,18 +119,22 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
             <option value="image">Static ad</option><option value="video">Product video</option><option value="ugc">UGC ad</option>
           </select>
         </label>
-        {video ? <span>9:16</span> : <label>{size}<SymbolIcon name="down"/>
+        {video ? <span>{ugc?"30 sec · ":""}9:16</span> : <label>{size}<SymbolIcon name="down"/>
           <select aria-label="Aspect ratio" value={size} onChange={e=>set({size:e.target.value as Draft["size"]})}>
             {sizes.map(x=><option key={x.id} value={x.id}>{x.id} · {x.label}</option>)}
           </select>
         </label>}
         <button className="csGo" disabled={pendingLink} onClick={()=>run(false)}>
-          {busy?"Working…":url?"Import product":video?"Plan 3 ideas":<>Generate <span><SymbolIcon name="coins"/>{cost}<span className="unseen"> credit</span></span></>}
+          {busy?"Working…":url?"Import product":video?"Preview 3 concepts":<>Generate <span><SymbolIcon name="coins"/>{cost}<span className="unseen"> credit</span></span></>}
         </button>
       </div>
     </div>
     {!video && !url && <button className="csSuggest" disabled={pendingLink} onClick={()=>run(true)}><SymbolIcon name="bulb"/>{options.length?"Suggest 3 more ideas":"Suggest 3 ideas"}</button>}
     {(video || d.source || photo || intent.style || options.length>0 || d.subject) && <div className={styles.panel}>
+      {ugc && <div className="ugcPrefs">
+        <small>{d.mode==="custom"?"Choose your creator and direct each shot after planning.":"We’ll recommend a creator and shots. You can change anything before filming."}</small>
+        <label><input type="checkbox" checked={!!d.reuseStyle} onChange={e=>set({reuseStyle:e.target.checked})}/> Reuse the style of a previous ad for this product</label>
+      </div>}
       {video && <small>Planning uses 0 credits. Keep {cost} credits available for a {format==="ugc"?30:15}-second ad. Review the storyboard and cost before rendering.</small>}
       {(video || d.source || d.subject || photo) && <div className={styles.row}>
         <label>Product name<input value={d.subject} placeholder={video?"Required for video":"Optional"} maxLength={video?60:80} onChange={e=>set({subject:e.target.value})}/></label>

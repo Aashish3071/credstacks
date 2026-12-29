@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { sizes, type Size } from "@/lib/studio/doc";
 import { spoken } from "@/lib/studio/story";
 import { CREDIT_MEANING, shotCredits } from "@/lib/studio/credits";
-import { demoLabels, viewLabels } from "@/lib/studio/ugc";
+import { UgcDirector } from "./UgcDirector";
+import { viewLabels } from "@/lib/studio/ugc";
 import { Storyboard } from "./Storyboard";
 import { Mark } from "../Chrome";
 import { BlobImg } from "./BrandPage";
@@ -37,7 +38,7 @@ function FinishedAd({ item }: { item: Item }) {
   const [attempt, retry] = useState(0);
   const player = useRef<HTMLVideoElement>(null);
   const [size, resize] = useState<Size>("9:16");
-  const [captions, caption] = useState(true);
+  const [captions, caption] = useState(item.doc.shots?.some(s=>s.words) ?? true);
   const [cta, setCta] = useState("");
   const [headline, setHeadline] = useState("");
   const [original, useOriginal] = useState(false);
@@ -46,7 +47,7 @@ function FinishedAd({ item }: { item: Item }) {
       t.role === "headline" && headline ? { ...t, text: headline } : t),
     shots: item.doc.shots?.map(s => ({
     ...s, ...(original && s.view === "in-hand" && { originalFallback: true }),
-    ...(!captions && { words: "", cues: [] }),
+    ...(captions ? {words:s.words || s.line || ""} : { words: "", cues: [] }),
   })) });
   useEffect(() => {
     ready("");
@@ -94,7 +95,7 @@ function FinishedAd({ item }: { item: Item }) {
             if (!player.current) return;
             player.current.currentTime = item.doc.shots!.slice(0, i).reduce((sum, part) => sum + part.seconds, 0);
             void player.current.play().catch(() => {});
-          }}>{i + 1} · {item.doc.handsOn ? demoLabels[i] : s.originalFallback || (original && s.view === "in-hand") ? "Original photo" : s.moving ? "Product demo" : s.view ? viewLabels[s.view] : "Shot"}</button>)}
+          }}>{i + 1} · {item.doc.handsOn && s.view ? viewLabels[s.view] : s.originalFallback || (original && s.view === "in-hand") ? "Original photo" : s.moving ? "Product demo" : s.view ? viewLabels[s.view] : "Shot"}</button>)}
         </div>
         <a className="chatAction" href={url} download={item.name + "-" + size.replace(":", "x") + (captions ? "-captioned" : "-clean") + "." + extension}>Download {extension.toUpperCase()}</a></>
       : <p role="status">{status} · Keep this tab open</p>}
@@ -121,7 +122,8 @@ export function Conversation({ account, route }: { account: boolean; route: stri
   const [menu, toggle] = useState(route === "boards");
   const drawer = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    const panel = drawer.current!;
+    const panel = drawer.current;
+    if (!panel) return;
     if (!menu) { panel.close(); return; }
     panel.showModal();
     const desktop = matchMedia("(min-width:861px)");
@@ -391,6 +393,19 @@ export function Conversation({ account, route }: { account: boolean; route: stri
         ))}
     </>
   );
+  if(current?.pack.adType==="ugc" && selected && !rendered) return <UgcDirector key={current.id} initial={current}
+    balance={balance} enabled={!!left?.on} saved={creators}
+    editBrief={p=>{
+      draft.current={...p.pack,format:"ugc",prompt:p.prompt ?? p.messages.at(-1),detail:p.facts ?? p.pack.detail,mode:p.mode,reuseStyle:p.reuseStyle};
+      go("ugc");
+    }}
+    persist={sync}
+    generate={async p=>{
+      const [made]=await addPack({...p.pack,story:p.concepts[p.selected]},p.id);
+      if(!made) throw Error("This render was removed. Start a new project.");
+      try { await sync({...p,item:made.id,updated:Date.now()}); }
+      catch { report("Video submitted. Check My ads for progress."); }
+    }}/>;
   return (
     <div className="chatShell">
 
@@ -473,7 +488,7 @@ export function Conversation({ account, route }: { account: boolean; route: stri
                     <div key={i}>
                       <b>{failed.includes(i) ? "!" : item?.doc.shots?.[i]?.blob ? "✓" : i + 1}</b>
                       <div className="shotInfo">
-                        {demo ? demoLabels[i] : item?.doc.shots?.[i]?.moving ? "Product demo" : shot.view ? viewLabels[shot.view] : shot.action}
+                        {demo && shot.view ? viewLabels[shot.view] : item?.doc.shots?.[i]?.moving ? "Product demo" : shot.view ? viewLabels[shot.view] : shot.action}
                         <small>{shot.line || shot.words}</small>
                         {(shot.camera || shot.light) && <small>{[shot.camera && "Camera: " + shot.camera, shot.light && "Light: " + shot.light].filter(Boolean).join(" ")}</small>}
                         {demo && i === 2 && <small>{shot.action}</small>}
@@ -544,7 +559,7 @@ export function Conversation({ account, route }: { account: boolean; route: stri
                         {!item
                           ? "Ad removed"
                           : item.status === "ready"
-                            ? item.doc.productOverlay ? "All four shots ready" : "Your video is ready"
+                            ? item.doc.productOverlay ? "All shots ready" : "Your video is ready"
                             : item.status === "working"
                               ? "Making your video"
                               : "Render interrupted"}

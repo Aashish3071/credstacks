@@ -1,0 +1,64 @@
+.ugcModes {display:flex;background:#f1eeec;gap:2px;padding:3px;border-radius:30px;width:fit-content}
+.csFields>.ugcModes {margin:0 auto 16px}
+.ugcModes button,.ugc button {color:inherit;font:inherit;letter-spacing:inherit;cursor:pointer;min-height:44px;border:none;background:transparent;padding:0;font-weight:600}
+.studio .ugcModes button {border-radius:25px;padding:0 16px;font-size:15px;min-height:44px}
+.ugcModes button[aria-pressed=true] {background:white;box-shadow:0 1px 4px #35291e20;color:#a82f12}
+.ugcPrefs {display:grid;gap:6px}
+.studio .ugcPrefs label {display:flex;gap:8px;align-items:center;min-height:44px}
+.studio .ugcPrefs label input[type=checkbox],.studio .ugc label input[type=checkbox] {width:22px;min-width:22px;height:22px;min-height:0;margin:0;accent-color:#c53412}
+.studio.unified:has(.ugc) main {padding:18px max(16px,3vw) 50px}
+.ugc {width:100%;max-width:650px;margin:auto;letter-spacing:-.02em;font-size:17px;color:#151312;line-height:1.36;overflow-wrap:anywhere}
+.ugc fieldset {padding:0;margin:0;border:0;min-width:0}
+.studio.unified .ugc h1 {font:800 clamp(30px,5vw,44px)/1.12 var(--heading);letter-spacing:-.055em;margin:18px 0 7px;outline:none}
+.ugc p {color:#565351;margin-bottom:16px}
+.ugc .uBody {display:grid;gap:13px}
+.ugc .uLine,.ugc .uLine span,.ugc .uPair {display:flex;align-items:center;gap:10px}
+.ugc .uLine {width:100%;justify-content:space-between;min-height:46px}
+.ugc .uLine span {font-weight:500}
+.ugc .uLine span svg {flex:none}
+.ugc .uPair>* {flex:1}
+.ugc .uPair {align-items:end}
+.ugc button:disabled {opacity:.6;cursor:default}
+.ugc button:focus-visible,.ugcModes button:focus-visible {outline:3px solid #ac361c;outline-offset:2px}
+.ugc .uPrimary,.ugc .uSecondary {border-radius:10px;font-size:18px;min-height:50px;width:100%;font-weight:700}
+.ugc .uPrimary {background:#d73410;color:white;margin-top:6px}
+.ugc .uPrimary:hover:enabled {background:#b72f12}
+.ugc .uSecondary {border:1px solid #cbc6c2;background:white;font-size:16px}
+.ugc .uChoices,.ugc .uStrip {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.ugc .uChoices button,.ugc .uStrip button,.ugc .uConcept {position:relative;border-radius:14px;overflow:hidden;border:1px solid #dad6d2;background:white;text-align:left}
+.ugc .uChoices button {padding-bottom:9px;text-align:center;font-size:16px}
+.ugc img,.ugc .blank {width:100%;height:100%;object-fit:cover;display:block;background:#ece9e6}
+.ugc .uChoices img {aspect-ratio:3/4;height:auto;margin-bottom:8px}
+.ugc[data-stage=board] .uChoices img {aspect-ratio:1.3}
+.ugc .uBody button[aria-pressed=true] {box-shadow:0 0 0 2px #d73410;border-color:#d73410}
+.ugc :is(.uChoices button,.uConcept)[aria-pressed=true]:after {content:"✓";position:absolute;top:6px;right:6px;width:26px;height:26px;line-height:26px;color:white;background:#d73410;border-radius:50%;text-align:center}
+.ugc .uPhoto {position:relative;aspect-ratio:1.8;overflow:hidden;border-radius:14px;background:#eee}
+.ugc .uPhoto img {position:absolute;object-position:50% 38%}
+.ugc .uPhoto small {position:absolute;left:10px;bottom:10px;background:#171514cf;color:white;border-radius:8px;padding:5px 10px}
+.ugc .uConcept,.ugc .uShot {display:grid;grid-template-columns:36% 1fr;gap:14px;align-items:center;text-align:left;padding:8px;font-weight:400}
+.ugc .uConcept>img,.ugc .uConcept>.blank {border-radius:10px;aspect-ratio:1;max-height:180px}
+.ugc .uConcept strong {display:block;letter-spacing:-.035em;font-size:20px;line-height:1.2;padding:6px 25px 6px 0}
+.ugc .uConcept small,.ugc .uShot small {display:block;margin-top:6px;line-height:1.3}
+.ugc .uShot {grid-template-columns:30% 1fr 20px;border-bottom:1px solid #dedad7;padding:0 0 14px}
+.ugc .uShot>span:first-child {aspect-ratio:1.35;border-radius:10px;overflow:hidden}
+.ugc .uShot b {display:block;margin-bottom:4px}
+.ugc .uShot label {grid-column:2/-1}
+.ugc .uStrip {grid-template-columns:none;grid-auto-columns:1fr;grid-auto-flow:column;gap:6px}
+.ugc .uStrip button {aspect-ratio:1;border-radius:8px}
+.ugc label {font-weight:650;display:block}
+.studio .ugc :is(input:not([type=checkbox]),select,textarea) {display:block;margin-top:6px;font:400 16px/1.4 var(--sans);padding:10px;min-height:46px;background:white;color:inherit;border:1px solid #bbb6b2;width:100%;border-radius:9px;resize:vertical}
+.ugc textarea {field-sizing:content}
+.ugc .uBody>.uLine {border-bottom:1px solid #dedbd9;padding-bottom:6px}
+.ugc .uBody>small {text-align:center}
+.ugc [role=status],.ugc [role=alert] {position:sticky;bottom:12px;padding:14px;border-radius:12px;background:white;box-shadow:0 3px 20px #0002;font-size:16px}
+@media(max-width:520px){
+  .ugc {font-size:16px}
+  .ugc .uChoices {gap:8px}
+  .ugc .uChoices button {font-size:14px}
+  .ugc .uConcept,.ugc .uShot {gap:9px}
+  .ugc .uConcept strong {font-size:17px}
+  .ugc .uConcept small,.ugc .uShot small {font-size:13px}
+  .ugc .uLine {gap:5px}
+  .studio .ugcModes button {padding-inline:12px}
+  .ugc .uShot {grid-template-columns:29% 1fr 19px}
+}

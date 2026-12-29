@@ -10,6 +10,11 @@ export type Project = {
   selected: number;
   updated: number;
   item?: string;
+  mode?: "auto"|"custom";
+  stage?: "concept"|"creator"|"board"|"review";
+  prompt?: string;
+  facts?: string;
+  reuseStyle?: boolean;
 };
 
 export function estimate(concept: Concept, balance: number) {

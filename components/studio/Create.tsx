@@ -23,6 +23,8 @@ export type Draft = {
   photo?: string | null;
   goal: GoalId | null;
   lang: Lang;
+  mode?: "auto"|"custom";
+  reuseStyle?: boolean;
   format?: "image"|"video"|"ugc";
   size?: Size;
   prompt?: string;
