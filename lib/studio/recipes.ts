@@ -112,7 +112,7 @@ export function readPack(b: Record<string, unknown>): Pack | null {
     goal: b.goal as GoalId,
     lang: b.lang as Lang,
     subject: clean(b.subject, 60),
-    detail: clean(typeof b.detail === "string" ? b.detail : "", 40),
+    detail: clean(typeof b.detail === "string" ? b.detail : "", b.adType==="ugc" || b.adType==="video" ? 300 : 40),
     photo: b.photo,
     clip: b.clip === true,
     ...(b.adType === "video" || b.adType === "ugc" ? { adType: b.adType } : {}),

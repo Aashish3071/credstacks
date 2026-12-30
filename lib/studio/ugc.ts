@@ -77,7 +77,7 @@ export function voicePresent(samples: Float32Array, rate: number) {
     active++;
     last = i;
   }
-  return active > rate * 0.02 && first < rate && last - first > rate * 0.35;
+  return samples.length - last <= rate * 1.5 && active > rate * 0.02 && first < rate && last - first > rate * 0.35;
 }
 
 export function dailyLimit(value?: string) {
@@ -141,19 +141,27 @@ export const clipReview = (view: View, line: string, action: string) =>
   "Set looksReal false for waxy or plastic skin, a frozen or repeating face, a glossy advert look, melting objects or cuts. " +
   (talks(view)
     ? `Also lipSync, continuousSpeech and saysLine. saysLine is true only when the person says all of this and nothing else, small pronunciation differences allowed: ${JSON.stringify(line)}. Also allTextMatches: any product print you can read matches photo 1. `
-    : `Also naturalHands and useCompleted. useCompleted needs this action to visibly finish: ${JSON.stringify(action)}. Also allTextMatches. Transcribe the product's print from photo 1 into reference, and from the start, middle and end of the clip into labels, an array of three strings. `) +
+    : `Also naturalHands and useCompleted. useCompleted needs this action to visibly finish: ${JSON.stringify(action)}. `) +
+  "For every view return allTextMatches, naturalHands, reference and labels. Transcribe the visible brand and product name from photo 1 into reference and the same lines at the start, middle and end into labels (three strings). Never infer unreadable text. Mark allTextMatches false for any altered print, naturalHands false for extra or malformed hands. " +
   "Reject malformed fingers, changed print and a changed face. Mark anything uncertain false. " + reviewBasics;
 
-// No partial or uncertain answer can pass a clip.
-export function clipApproved(answer: string, view: View) {
+// A single affirmative model flag cannot override contradictory observations.
+export function clipIssue(answer: string, view: View): string | null {
   try {
     const v = JSON.parse(answer);
-    for (const need of ["naturalMovement", "samePerson", "noAddedText", "sameProduct", "realInteraction", "naturalGrip", "looksReal", "allTextMatches"])
-      if (v[need] !== true) return false;
-    if (!handsAddUp(v)) return false;
-    // The print is small beside a face, so a talking shot isn't asked to spell it out.
-    if (talks(view)) return v.lipSync === true && v.continuousSpeech === true && v.saysLine === true;
-    return v.naturalHands === true && v.useCompleted === true &&
-      Array.isArray(v.labels) && v.labels.length === 3 && printMatches(v, v.reference, v.labels);
-  } catch { return false; }
+    if (!handsAddUp(v) || v.naturalHands!==true || v.naturalGrip!==true)
+      return "Hand count, anatomy or grip could not be verified";
+    if (v.samePerson!==true) return "The creator changed";
+    if (v.sameProduct!==true || v.noAddedText!==true || typeof v.labelPresent!=="boolean" ||
+        !Array.isArray(v.labels) || v.labels.length!==3 || !printMatches(v,v.reference,v.labels))
+      return "Packaging or label text did not match the original";
+    if (v.realInteraction!==true || v.naturalMovement!==true || v.looksReal!==true)
+      return "The product interaction looks unnatural";
+    if (talks(view)) {
+      if (v.lipSync!==true || v.continuousSpeech!==true || v.saysLine!==true)
+        return "Speech or lip sync did not match the script";
+    } else if (v.useCompleted!==true) return "The product demonstration was incomplete";
+    return null;
+  } catch { return "The shot review was unavailable"; }
 }
+export const clipApproved=(answer:string,view:View)=>clipIssue(answer,view)===null;

@@ -2,6 +2,16 @@
 
 **Updated 30 December 2026 · Production through [PR #36](https://github.com/Aashish3071/credstacks/pull/36)**
 
+## 30 December 2026 · P0 launch work ([PR #37](https://github.com/Aashish3071/credstacks/pull/37))
+
+- Tested one production prompt-only ATTITUDE static. My ads saved it, reload restored it and the browser downloaded the 4:5 file. Main label legible. Small packaging claims unverified and Studio added an unwanted button. Added prompt-only packaging guidance and suppression of overlays when requested.
+- Added Amazon URL cleanup and primary listing fields, multiple image candidates, manual recovery for unreadable listings and 300-character product facts. Third-party sites can still block imports.
+- Check the label at three points during presenter and demo shots, hands, identity and interaction. Verify timed words against the approved script. Reject premature audio endings and verify exported duration and audio track. Preserve the approved shot if a replacement fails and show saved-shot progress.
+- 38 offline tests and mocked composer/API checks passed. Tests used a stub for the unavailable native sharp dependency in the metadata suite. No paid speech, video, transcription or vision calls. All live AI routing remains on Vercel AI Gateway.
+- The official ATTITUDE product URL imported a photo, generic Body Cream title and description on production. The exact scent was not confirmed. PR #37 reads explicitly matched variant data and prompts for review. On the disconnected preview, failed-link recovery retained the prompt and Custom selection. The no-overlay case passed a simulated composer run.
+- Simulated Gateway and storage responses through the shot engine. The 30-second UGC plan reached ready at 15 simulated credits. An 18-second product result used a 15-second plan plus speech allowance at 9 simulated credits. A three-hand reshoot and a truncated transcript each restored the original with a credit reversal. Existing media reads retry once, without resubmitting generation. These checks did not render real provider video or test an actual database.
+- Before launch, check a real reference-backed product and UGC render, provider costs, mobile playback and shot recovery. No paid video tests authorized.
+
 ## 30 December 2026 · [PR #36 merged](https://github.com/Aashish3071/credstacks/commit/814bc3442bb3b90279bbcfa3ca9c994036032ff2)
 
 Vercel reported a successful production build. Studio now uses one AI composer. The old Brand and free editor navigation described in the historical entries below has been retired. The first live Amazon import failed before merge. Label verification on talking shots, short audio, and recovery need follow-up. A production render and mobile playback have not been verified.

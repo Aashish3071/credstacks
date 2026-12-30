@@ -57,6 +57,6 @@ export function artPrompt(subject: string, art: Art, photo: boolean) {
     "The final direction takes precedence over the initial style. Keep the subject inside the central 80% of the frame for a "+(art.size ?? "4:5")+" crop.",
     d.headline || d.cta ? "Leave quiet space at the "+d.position+" ("+d.align+" aligned) for editable copy. Keep product and label clear of that area." : "",
     "No added text, typography, graphics of buttons, frames or watermarks. The editor adds copy separately.",
-    photo ? "Preserve the exact reference product including proportions, shape, material, colours and every printed label character. Keep the label legible and unobstructed." : ""
+    photo ? "Preserve the exact reference product including proportions, shape, material, colours and every printed label character. Keep the label legible and unobstructed." : "Only print supplied product names on packaging. Leave other areas blank. Never invent certifications, numerical claims, weights or ingredients."
   ].join(" ");
 }

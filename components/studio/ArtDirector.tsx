@@ -64,7 +64,7 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
       const reference = photo ? await getBlob(photo) : null;
       if (photo && !reference) throw new Error("Add the reference photo again.");
       if (format !== "image" && photo) {
-        const pack:Pack = {adType:format, subject:d.subject.trim().slice(0,60), detail:d.detail.slice(0,40),
+        const pack:Pack = {adType:format, subject:d.subject.trim().slice(0,60), detail:d.detail.slice(0,300),
           photo, goal:d.goal ?? "intro", lang:d.lang, clip:false};
         const messages = [[intent.style.trim() || "Show three advertising concepts for "+pack.subject, d.detail].filter(Boolean).join("\n")];
         const ideas = await concepts(pack,messages[0],d.reuseStyle,format==="ugc");
@@ -86,7 +86,8 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
         update({options:result.ideas, selected:0});
         return;
       }
-      const direction = {...chosen, scene:chosen.scene.trim() || intent.style.trim() ||
+      const cleanVisual = /\b(?:no|without) (?:extra |added |any |graphic |text )?(?:overlays?|text|copy|cta|buttons?)\b/i.test(intent.style);
+      const direction = {...chosen,...(cleanVisual?{headline:"",cta:""}:{}), scene:chosen.scene.trim() || intent.style.trim() ||
         "Design an original campaign visual tailored to the brief and the product."};
       const {color, font, headline, cta, position, align, scale} = direction;
       const doc = newDoc({layout:"overlay",font,main:color,on:readableOn(color),
@@ -135,7 +136,7 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
         <small>{d.mode==="custom"?"Choose your creator and direct each shot after planning.":"We’ll recommend a creator and shots. You can change anything before filming."}</small>
         <label><input type="checkbox" checked={!!d.reuseStyle} onChange={e=>set({reuseStyle:e.target.checked})}/> Reuse the style of a previous ad for this product</label>
       </div>}
-      {video && <small>Planning uses 0 credits. Keep {cost} credits available for a {format==="ugc"?30:15}-second ad. Review the storyboard and cost before rendering.</small>}
+      {video && <small>Planning uses 0 credits. {ugc?"A 30-second ad costs "+cost+" credits.":"Product videos start at "+cost+" credits for 15 seconds."} Review the storyboard and cost before rendering.</small>}
       {(video || d.source || d.subject || photo) && <div className={styles.row}>
         <label>Product name<input value={d.subject} placeholder={video?"Required for video":"Optional"} maxLength={video?60:80} onChange={e=>set({subject:e.target.value})}/></label>
         <label>Product facts or offer<input value={d.detail} placeholder="Optional" maxLength={300} onChange={e=>set({detail:e.target.value})}/></label>
@@ -152,6 +153,7 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
       <button type="button" aria-pressed={selected===-1} onClick={()=>update({selected:-1})}>Use my own direction</button>
     </div>}
     {options.length > 0 && <label>{chosen.title}<textarea rows={3} maxLength={1800} value={chosen.scene} placeholder="Optional visual instructions, e.g. studio macro on a wet glass shelf with a pear in soft focus" onChange={e=>edit({scene:e.target.value})}/></label>}
+    {!photo && <small>For accurate packaging, add a product photo. Check any generated label before publishing.</small>}
     <details><summary>Copy and creative settings</summary>
     <div className={styles.row}>
       <label>Audience<input maxLength={200} value={intent.audience} placeholder="Who should see this?" onChange={e=>changeIntent({audience:e.target.value})}/></label>
