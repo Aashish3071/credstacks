@@ -1,12 +1,14 @@
 # Credstacks — development log
 
-**Updated 30 December 2026 · Production through [PR #36](https://github.com/Aashish3071/credstacks/pull/36)**
+**Updated 30 December 2026 · Merged to main through [PR #38](https://github.com/Aashish3071/credstacks/pull/38)**
 
-## 30 December 2026 · Static ad art direction (review branch)
+Merged #37 (5eee3d9) into main, retargeted #38 to main and merged it (016eac6). Both Vercel previews passed.
+
+## 30 December 2026 · Static ad art direction (PR #38)
 
 - Traced the SUGAR foundation example to direct Generate bypassing concept planning. Imported names became headlines above a fixed button and bottom fade.
 - Auto now spends one concept round on Vercel AI Gateway before image generation. The planner designs for the placement, product and crop, with a hook, optional supporting line and editable type. Manual settings, selected ideas and text-free prompts skip automatic planning. Existing saved designs keep their fades.
-- 12 offline tests passed. Mocked SUGAR composer and API checks covered one concept, rejected empty results, manual overrides, no text and no CTA. No paid generations. Before release, inspect a real imported product render for label fidelity, typography contrast, crop and creative quality.
+- 12 offline tests passed. Mocked SUGAR composer and API checks covered one concept, rejected empty results, manual overrides, no text and no CTA. No paid generations. For live QA, inspect a real imported product render for label fidelity, typography contrast, crop and creative quality.
 
 ## 30 December 2026 · P0 launch work ([PR #37](https://github.com/Aashish3071/credstacks/pull/37))
 
