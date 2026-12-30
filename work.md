@@ -2,6 +2,12 @@
 
 **Updated 30 December 2026 · Production through [PR #36](https://github.com/Aashish3071/credstacks/pull/36)**
 
+## 30 December 2026 · Static ad art direction (review branch)
+
+- Traced the SUGAR foundation example to direct Generate bypassing concept planning. Imported names became headlines above a fixed button and bottom fade.
+- Auto now spends one concept round on Vercel AI Gateway before image generation. The planner designs for the placement, product and crop, with a hook, optional supporting line and editable type. Manual settings, selected ideas and text-free prompts skip automatic planning. Existing saved designs keep their fades.
+- 12 offline tests passed. Mocked SUGAR composer and API checks covered one concept, rejected empty results, manual overrides, no text and no CTA. No paid generations. Before release, inspect a real imported product render for label fidelity, typography contrast, crop and creative quality.
+
 ## 30 December 2026 · P0 launch work ([PR #37](https://github.com/Aashish3071/credstacks/pull/37))
 
 - Tested one production prompt-only ATTITUDE static. My ads saved it, reload restored it and the browser downloaded the 4:5 file. Main label legible. Small packaging claims unverified and Studio added an unwanted button. Added prompt-only packaging guidance and suppression of overlays when requested.
