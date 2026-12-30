@@ -4,7 +4,10 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { currentPerson, deleteAccount, sendConfirmation, signOut, type Person } from "@/lib/studio/account";
 import * as api from "@/lib/studio/api";
 import type { Pack } from "@/lib/studio/recipes";
-import { forgetPictures, posterOf, shrink } from "@/lib/studio/media";
+import { reviewDesign } from "@/lib/studio/review";
+import { place } from "@/lib/studio/variation";
+import { loadFonts } from "@/lib/studio/draw";
+import { openPicture, forgetPictures, posterOf, shrink } from "@/lib/studio/media";
 import { bringLocalWork, deleteItem, forgetCache, getBlob, getBrand, keepsWork, listItems, localWork, newId, openAccount, saveBlob, saveBrand, saveItem, thisBrowser, tidy, type Brand, type Item } from "@/lib/studio/store";
 import { AccountForm } from "@/components/AccountForm";
 import { Mark } from "@/components/Chrome";
@@ -109,8 +112,22 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
           if (ask.photo && !photo) throw new Error("The reference photo is missing. Add it again before generating.");
           const made = await api.makeImage(ask.brief, photo ? await shrink(photo, 1600) : null);
           if (!current()) return;
-          const blob = await saveBlob(await shrink(made));
-          await patch(id, { status: "ready", doc: { ...current()!.doc, media: { blob, kind: "image" } } });
+          const file = await shrink(made);
+          const blob = await saveBlob(file);
+          if (!current()) return;
+          let doc = item.doc;
+          if (doc.art?.autoReview) {
+            try {
+              const [media] = await Promise.all([openPicture(file),loadFonts()]);
+              const recent = [...live.current.values()].filter(i=>i.id!==id && i.doc.art && i.status!=="failed" &&
+                i.ask?.brief.subject===ask.brief.subject).sort((a,b)=>b.created-a.created).slice(0,5);
+              doc = reviewDesign(doc,item.size,{media,logo:null},ask.brief.art?.intent.style,recent.map(i=>place(i.doc.art!)));
+            } catch {
+              // A review failure must never turn a paid, completed image into a retry.
+              console.warn("Image saved without automatic design review.");
+            }
+          }
+          await patch(id, { status: "ready", doc: { ...doc, media: { blob, kind: "image" } } });
         } else {
           let job = item.job;
           if (!job) {

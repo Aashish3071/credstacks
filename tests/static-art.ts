@@ -1,3 +1,7 @@
+import { selectCampaign, place, preferences } from "../lib/studio/variation";
+import { assess } from "../lib/studio/review";
+import { contrast, layouts } from "../lib/studio/doc";
+
 import { findFault } from "../lib/studio/planner";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -98,4 +102,57 @@ test("omitting the button alone keeps campaign copy",()=>{
   assert.deepEqual(copyPolicy("no CTA"),{clean:false,noButton:true});
   assert.equal(copyPolicy("No text overlays").clean,true);
   assert.equal(copyPolicy("no added text").clean,true);
+});
+
+test("the same short brief yields three different directions, placements, fonts and hooks",()=>{
+  const input=readIdeas(JSON.stringify({ideas:[
+    {title:"Swipe",scene:"Cream macro",headline:"Full coverage. Zero tools."},
+    {title:"Portrait",scene:"A woman blending",headline:"Your daily ritual"},
+    {title:"Bag",scene:"Red purse overhead",headline:"Pack light"}
+  ]}));
+  const used:typeof input=[];
+  for(let i=0;i<3;i++) used.unshift(selectCampaign(input,used,"Instagram ad")[0]);
+  for(const key of ["headline","scene","font"] as const) assert.equal(new Set(used.map(x=>x[key])).size,3);
+  assert.equal(new Set(used.map(place)).size,3);
+  assert.equal(selectCampaign(input,used,"Instagram ad").length,0);
+  assert.equal(preferences("hook in white on red").ink,"#ffffff");
+  assert.equal(preferences("black foundation stick").ink,undefined);
+});
+test("Words and Look keep the button readable even when main and words are white",()=>{
+  const doc=newDoc({name:"",headline:"Leave the brushes behind.",detail:"Tell them",cta:"Shop Now",font:"sans",
+    layout:"overlay",main:"#ffffff",on:"#ffffff",logo:null,media:null});
+  doc.art={position:"top",align:"left",scale:1,integrated:true};
+  for(const t of doc.texts) if(t.id==="price"||t.id==="was") t.text=t.id==="price"?"2500":"1999";
+  const pen = {measureText:(s:string)=>({width:s.length*30})} as unknown as Pen;
+  for(const {id} of layouts) for(const size of ["4:5","9:16","1:1"] as const) {
+    const p=plan(pen,{...doc,layout:id},size,null);
+    const b=p.boxes.find(b=>b.id==="cta");
+    if(id==="overlay") assert.ok(b);
+    if(b?.pill) {
+      assert.equal(b.lines.join(" "),"Shop Now");
+      assert.ok(contrast(b.color,b.pill)>=4.5);
+    }
+  }
+});
+test("review measures actual light and dark pixels behind copy",()=>{
+  const pen = {measureText:(s:string)=>({width:s.length*30})} as unknown as Pen;
+  const doc=newDoc({name:"",headline:"Swipe",detail:"",cta:"",font:"sans",layout:"overlay",main:"#121212",on:"#ffffff",logo:null,media:null});
+  const p=plan(pen,doc,"4:5",null);
+  const pixels=new Uint8ClampedArray(100*125*4);
+  assert.deepEqual(assess(pixels,100,p.boxes,doc.on).protect,[]);
+  pixels.fill(250);
+  assert.deepEqual(assess(pixels,100,p.boxes,doc.on).protect,["headline"]);
+});
+
+test("recent opening phrases lose to new hooks, explicit custom type and placement stay fixed",()=>{
+  const base=readIdeas(JSON.stringify({ideas}))[0];
+  const recent={...base,headline:"Full coverage. Zero tools.",scene:"Studio"};
+  const choice=selectCampaign([
+    {...base,headline:"Full coverage. Zero weight.",scene:"Skin"},
+    {...base,headline:"Your bag just got lighter.",scene:"Red handbag"}
+  ],[recent],"Instagram");
+  assert.equal(choice[0].scene,"Red handbag");
+  const fixed=selectCampaign([recent],[recent],'Headline: "Full coverage. Zero tools." bottom left sans')[0];
+  assert.equal(place(fixed),place(recent));
+  assert.equal(fixed.font,recent.font);
 });

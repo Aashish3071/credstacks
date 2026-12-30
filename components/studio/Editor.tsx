@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type PointerEvent as Press } from "react";
 import { asEndCard, captionAt, centred, hasSound, cropOf, endsWithCard, fontCss, fonts, heightOf, layouts, readableOn, roleNames, sizes, still, type Box, type Crop, type Doc, type Nudge, type Plan, type Size, type Text } from "@/lib/studio/doc";
+import { reviewDesign } from "@/lib/studio/review";
 import { draw, END_SECONDS, loadFonts, MOTION_SECONDS, type Assets } from "@/lib/studio/draw";
 import { drawEnding, mixSound, shrink, stillAssets, timeline } from "@/lib/studio/media";
 import { getBlob, newId, saveBlob, type Item } from "@/lib/studio/store";
@@ -552,6 +553,15 @@ export function Editor({ item }: { item: Item }) {
                 <small>The video closes on your colours with the photo, headline, price and button. Change the words and they change there too.</small>
               </div>
             )}
+            {doc.art?.integrated && doc.layout==="overlay" && item.kind==="image" && <>
+              <button type="button" className="btn" disabled={!assets?.media} onClick={()=>{
+                if (!assets) return;
+                const reviewed=reviewDesign(doc,size,assets);
+                change(()=>reviewed);
+                say("Reviewed placement and contrast for "+size+". Undo to restore your previous look.");
+              }}>Review placement and contrast</button>
+              {!!doc.art.protect?.length && <button type="button" className="link" onClick={()=>change(d=>({...d,art:d.art && {...d.art,protect:[]}}))}>Remove text backing</button>}
+            </>}
             <div className="field"><span>Headline style</span>
               <div className="pills">{fonts.map((f) => <button key={f.id} type="button" aria-pressed={doc.font === f.id} style={{ fontFamily: f.family }} onClick={() => change((d) => ({ ...d, font: f.id }))}>{f.label}</button>)}</div>
             </div>
