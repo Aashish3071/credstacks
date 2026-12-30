@@ -21,6 +21,8 @@ export default function Page() {
         <p>We save the brand details, logo, photos and ads you add or make, so you can open them on any device. Deleting an ad in the studio removes it from your library.</p>
         <h2>AI pictures and clips</h2>
         <p>For AI features, we send your product photo and brief to the services that plan and generate your ad. They run through Vercel AI Gateway, which passes each request to the maker of the AI model we use. We may compare generated images with the original to check product details. Ads made from your own photos without AI are not sent to an AI service.</p>
+        <h2>Measurement</h2>
+        <p>We use Google Tag Manager to load tools that measure how the website and studio are used. Google and those tools may receive the pages you visit, your IP address and browser details, and may set cookies.</p>
         <h2>Early access list</h2>
         <p>If you joined the early access list, we saved your email address and the time you joined. We use it only to email you about Credstacks.</p>
         <h2>Who handles it</h2>

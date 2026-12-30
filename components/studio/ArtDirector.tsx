@@ -1,0 +1,177 @@
+"use client";
+
+import { useRef } from "react";
+import { projects } from "./Conversation";
+import { SymbolIcon } from "./Symbol";
+import { concepts } from "@/lib/studio/api";
+import { goals, langs, type Pack } from "@/lib/studio/recipes";
+import { IMAGE_CREDITS, UGC_CREDITS, PRODUCT_VIDEO_CREDITS } from "@/lib/studio/credits";
+import { sizes, fonts, newDoc, readableOn } from "@/lib/studio/doc";
+import { productLink, staticSubject, type Direction, type Intent } from "@/lib/studio/direction";
+import { newId, getBlob } from "@/lib/studio/store";
+import { shrink } from "@/lib/studio/media";
+import type { Draft } from "./Create";
+import { go, useStudio } from "./Studio";
+import styles from "./ArtDirector.module.css";
+
+export type CreativeState = {
+  intent: Intent;
+  options: Direction[];
+  selected: number;
+  custom: Direction;
+
+};
+export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, takePhoto, addLink, importProduct }: {
+  takePhoto:(file?:File)=>Promise<void>; addLink:()=>void; importProduct:(url:string)=>Promise<void>;
+  d: Draft; photo: string | null; set: (change: Partial<Draft>) => void;
+  busy: boolean; pendingLink: boolean; setBusy: (v:boolean) => void; fail: (message:string) => void;
+}) {
+  const { left, add, brand } = useStudio();
+  const lock = useRef(false);
+  const state: CreativeState = d.creative ?? {
+    intent: { facts:d.detail, audience:"", objective:"", style:d.prompt ?? "", language:"English" },
+    custom: { title:"My own direction", scene:"", headline:d.subject, cta:"Shop now",
+      font:brand.font, color:brand.main, position:"bottom", align:"left", scale:1 },
+    selected:-1, options:[]
+  };
+  const { intent, options, selected, custom } = state;
+  const chosen = options[selected] ?? custom;
+  const update = (change: Partial<CreativeState>) => set({ creative: {...state,...change} });
+  const changeIntent = (change: Partial<Intent>) => update({intent:{...intent,...change}, options:[], selected:-1, custom:{...custom,scene:""}});
+  const edit = (patch: Partial<Direction>) => selected < 0 ? update({custom:{...custom,...patch}})
+    : update({options:options.map((x,i) => i === selected ? {...x,...patch} : x)});
+  const format = d.format ?? "image";
+  const video = format !== "image";
+  const size = d.size ?? "4:5";
+  const cost = format==="ugc" ? UGC_CREDITS : video ? PRODUCT_VIDEO_CREDITS : IMAGE_CREDITS;
+  const ugc=format==="ugc";
+  const url = productLink(intent.style);
+  const upload = useRef<HTMLInputElement>(null);
+  const subject = staticSubject(d.subject, photo, intent.style, intent.facts);
+  async function run(plan: boolean) {
+    if (busy || lock.current) return;
+    if (pendingLink) return fail("Import the product link or cancel it first.");
+    if (url) return importProduct(url);
+    if (video && (!photo || !d.subject.trim())) return fail("Add a product photo and name, or import a product link.");
+    if (!left?.on) return fail("AI generation needs a connected Studio account.");
+    if (left.confirm) return fail("Confirm your email before generating.");
+    if (left.credit < cost) return fail("You need "+cost+" credit"+(cost===1?"":"s")+" available. Check your plan.");
+    if (!subject) return fail("Import a link, add a photo or write a prompt.");
+    lock.current = true;
+    setBusy(true);
+    fail("");
+    try {
+      const reference = photo ? await getBlob(photo) : null;
+      if (photo && !reference) throw new Error("Add the reference photo again.");
+      if (format !== "image" && photo) {
+        const pack:Pack = {adType:format, subject:d.subject.trim().slice(0,60), detail:d.detail.slice(0,40),
+          photo, goal:d.goal ?? "intro", lang:d.lang, clip:false};
+        const messages = [[intent.style.trim() || "Show three advertising concepts for "+pack.subject, d.detail].filter(Boolean).join("\n")];
+        const ideas = await concepts(pack,messages[0],d.reuseStyle,format==="ugc");
+        if (ideas.length !== 3) throw Error("Couldn’t plan three storyboards. Try another brief.");
+        const id = newId();
+        await projects({id,pack,messages,concepts:ideas,selected:0,updated:Date.now(),
+          mode:d.mode,stage:"concept",prompt:intent.style,facts:d.detail,reuseStyle:d.reuseStyle});
+        go("board-"+id);
+        return;
+      }
+      if (plan) {
+        const body = new FormData();
+        body.set("subject",subject);
+        body.set("intent",JSON.stringify(intent));
+        if (reference) body.set("photo",await shrink(reference,1024),"photo.jpg");
+        const res = await fetch("/api/studio/directions",{method:"POST",body});
+        const result = await res.json();
+        if (!res.ok) throw new Error(result.error || "Couldn’t plan your concepts.");
+        update({options:result.ideas, selected:0});
+        return;
+      }
+      const direction = {...chosen, scene:chosen.scene.trim() || intent.style.trim() ||
+        "Design an original campaign visual tailored to the brief and the product."};
+      const {color, font, headline, cta, position, align, scale} = direction;
+      const doc = newDoc({layout:"overlay",font,main:color,on:readableOn(color),
+        logo:null, name:"",
+        media:null, headline, detail:"", cta});
+      doc.art = {position,align,scale};
+      await add({name:subject+" · "+direction.title,kind:"image",size,status:"working",doc,
+        ask:{photo,brief:{kind:"image",subject,goal:d.goal ?? "intro",scene:"studio",motion:"reveal",
+          color,business:"",hasPhoto:!!photo,art:{intent,direction,size}}}});
+      go("library");
+    } catch (e) { fail(e instanceof Error ? e.message : "Please try again."); }
+    finally { lock.current = false; setBusy(false); }
+  }
+  return <fieldset className="csFields" disabled={busy} aria-busy={busy}>
+    {ugc && <div className="ugcModes" role="group" aria-label="Creative direction">
+      <button aria-pressed={d.mode!=="custom"} onClick={()=>set({mode:"auto"})}>Auto</button>
+      <button aria-pressed={d.mode==="custom"} onClick={()=>set({mode:"custom"})}>Custom</button>
+    </div>}
+    <div className="csBox">
+      <textarea id="csPrompt" aria-label="Creative prompt or product link" maxLength={1500} placeholder="Describe your ad or paste a product link…"
+        value={intent.style} onChange={e=>set({prompt:e.target.value})}
+        onPaste={e=>{const image=e.clipboardData.files[0];if(image?.type.startsWith("image/")){e.preventDefault();void takePhoto(image);}}}/>
+      <div className="csTools">
+        <input ref={upload} hidden type="file" accept="image/*" aria-label="Reference image" onChange={e=>{void takePhoto(e.target.files?.[0]);e.target.value="";}}/>
+        <button onClick={()=>upload.current?.click()}><SymbolIcon name="add"/>{photo?"Replace":"Add image"}</button>
+        <button onClick={addLink} aria-expanded={pendingLink}><SymbolIcon name="link"/>Add link</button>
+        <i/>
+        <label><SymbolIcon name={video?"video":"image"}/>{{image:"Static ad",video:"Product video",ugc:"UGC ad"}[format]}<SymbolIcon name="down"/>
+          <select aria-label="Ad format" value={format} onChange={e=>set({format:e.target.value as Draft["format"]})}>
+            <option value="image">Static ad</option><option value="video">Product video</option><option value="ugc">UGC ad</option>
+          </select>
+        </label>
+        {video ? <span>{ugc?"30 sec · ":""}9:16</span> : <label>{size}<SymbolIcon name="down"/>
+          <select aria-label="Aspect ratio" value={size} onChange={e=>set({size:e.target.value as Draft["size"]})}>
+            {sizes.map(x=><option key={x.id} value={x.id}>{x.id} · {x.label}</option>)}
+          </select>
+        </label>}
+        <button className="csGo" disabled={pendingLink} onClick={()=>run(false)}>
+          {busy?"Working…":url?"Import product":video?"Preview 3 concepts":<>Generate <span><SymbolIcon name="coins"/>{cost}<span className="unseen"> credit</span></span></>}
+        </button>
+      </div>
+    </div>
+    {!video && !url && <button className="csSuggest" disabled={pendingLink} onClick={()=>run(true)}><SymbolIcon name="bulb"/>{options.length?"Suggest 3 more ideas":"Suggest 3 ideas"}</button>}
+    {(video || d.source || photo || intent.style || options.length>0 || d.subject) && <div className={styles.panel}>
+      {ugc && <div className="ugcPrefs">
+        <small>{d.mode==="custom"?"Choose your creator and direct each shot after planning.":"We’ll recommend a creator and shots. You can change anything before filming."}</small>
+        <label><input type="checkbox" checked={!!d.reuseStyle} onChange={e=>set({reuseStyle:e.target.checked})}/> Reuse the style of a previous ad for this product</label>
+      </div>}
+      {video && <small>Planning uses 0 credits. Keep {cost} credits available for a {format==="ugc"?30:15}-second ad. Review the storyboard and cost before rendering.</small>}
+      {(video || d.source || d.subject || photo) && <div className={styles.row}>
+        <label>Product name<input value={d.subject} placeholder={video?"Required for video":"Optional"} maxLength={video?60:80} onChange={e=>set({subject:e.target.value})}/></label>
+        <label>Product facts or offer<input value={d.detail} placeholder="Optional" maxLength={300} onChange={e=>set({detail:e.target.value})}/></label>
+        {video && <>
+          <label>Goal<select value={d.goal ?? "intro"} onChange={e=>set({goal:e.target.value as Draft["goal"]})}>{goals.map(g=><option key={g.id} value={g.id}>{g.label}</option>)}</select></label>
+          <label>Language<select value={d.lang} onChange={e=>set({lang:e.target.value as Draft["lang"]})}>{langs.map(l=><option key={l.id} value={l.id}>{l.label}</option>)}</select></label>
+        </>}
+      </div>}
+      {!video && <>
+    {options.length > 0 && <div className={styles.cards} role="group" aria-label="Choose a concept">
+      {options.map((x,i)=><button type="button" key={i} aria-pressed={selected===i} onClick={()=>update({selected:i})}>
+        <span style={{background:x.color}}/>{x.title}<strong>{x.headline}</strong><small>{x.scene}</small>
+      </button>)}
+      <button type="button" aria-pressed={selected===-1} onClick={()=>update({selected:-1})}>Use my own direction</button>
+    </div>}
+    {options.length > 0 && <label>{chosen.title}<textarea rows={3} maxLength={1800} value={chosen.scene} placeholder="Optional visual instructions, e.g. studio macro on a wet glass shelf with a pear in soft focus" onChange={e=>edit({scene:e.target.value})}/></label>}
+    <details><summary>Copy and creative settings</summary>
+    <div className={styles.row}>
+      <label>Audience<input maxLength={200} value={intent.audience} placeholder="Who should see this?" onChange={e=>changeIntent({audience:e.target.value})}/></label>
+      <label>Campaign objective<input maxLength={200} value={intent.objective} placeholder="Drive first orders" onChange={e=>changeIntent({objective:e.target.value})}/></label>
+      <label>Copy language<input maxLength={50} value={intent.language} onChange={e=>changeIntent({language:e.target.value})}/></label>
+    </div>
+    <div className={styles.row}>
+      <label>Headline<input maxLength={100} value={chosen.headline} placeholder="Leave empty to omit" onChange={e=>edit({headline:e.target.value})}/></label>
+      <label>Button text<input maxLength={35} value={chosen.cta} placeholder="Leave empty to omit" onChange={e=>edit({cta:e.target.value})}/></label>
+    </div>
+
+      <div className={styles.row}>
+        <label>Typeface<select value={chosen.font} onChange={e=>edit({font:e.target.value as Direction["font"]})}>{fonts.map(f=><option key={f.id} value={f.id}>{f.label}</option>)}</select></label>
+        <label>Copy position<select value={chosen.position} onChange={e=>edit({position:e.target.value as Direction["position"]})}><option value="top">Top</option><option value="bottom">Bottom</option></select></label>
+        <label>Alignment<select value={chosen.align} onChange={e=>edit({align:e.target.value as Direction["align"]})}><option>left</option><option>center</option><option>right</option></select></label>
+        <label>Shade<input type="color" value={chosen.color} onChange={e=>edit({color:e.target.value})}/></label>
+        <label>Headline size<input type="range" min=".65" max="1.3" step=".01" value={chosen.scale} onChange={e=>edit({scale:Number(e.target.value)})}/></label>
+      </div>
+    </details>
+      </>}
+    </div>}
+  </fieldset>;
+}

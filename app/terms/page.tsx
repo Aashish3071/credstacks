@@ -26,7 +26,7 @@ export default function Page() {
         <h2>What you can&apos;t do</h2>
         <p>Don&apos;t use Credstacks to mislead people, copy someone&apos;s likeness or brand without permission, or make illegal, hateful or sexual content. Don&apos;t try to break the service or get around its limits. We may close accounts that do.</p>
         <h2>Credits and prices</h2>
-        <p>Making ads with your own photos is free. AI scenes and clips use the credits shown in your account. Paid plans are not on sale yet. The prices on the <a className="more" href="/pricing">pricing page</a> are planned and may change before launch.</p>
+        <p>Generating an ad uses credits, even when you supply the photo. The studio shows the cost first. Changing the words, colours or crop is free. Paid plans are not on sale yet. The prices on the <a className="more" href="/pricing">pricing page</a> are planned and may change before launch.</p>
         <h2>Changes</h2>
         <p>Credstacks is new, and features may change or be unavailable at times. If we change these terms, we will update this page.</p>
         <h2>Questions</h2>

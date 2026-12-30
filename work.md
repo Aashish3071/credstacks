@@ -1,12 +1,37 @@
 # Credstacks — development log
 
-**Updated 27 December 2026 · Production through [PR #27](https://github.com/Aashish3071/credstacks/pull/27)**
+**Updated 30 December 2026 · Production through [PR #36](https://github.com/Aashish3071/credstacks/pull/36)**
+
+## 30 December 2026 · [PR #36 merged](https://github.com/Aashish3071/credstacks/commit/814bc3442bb3b90279bbcfa3ca9c994036032ff2)
+
+Vercel reported a successful production build. Studio now uses one AI composer. The old Brand and free editor navigation described in the historical entries below has been retired. The first live Amazon import failed before merge. Label verification on talking shots, short audio, and recovery need follow-up. A production render and mobile playback have not been verified.
+
+## 30 December 2026 · UGC creative direction and review (PR #36)
+
+- Added Auto and Custom paths from the brief through three concepts, creator, storyboard, scene editing and cost review. Users can switch paths or override individual decisions. Reuse an existing creator, pick Maya, Zoe or Daniel, or describe a fictional adult. Device speech previews are approximate.
+- Rank UGC concepts against up to ten recent selected storyboards for the same account and product name or image. Reuse style is optional. Direction now supports three to five spoken scenes, adjustable scene order and per-scene camera, action, setting, lighting and pacing. Preserve 27 seconds plus a three-second end card. Caption, music and CTA edits reach rendering.
+- Visual concept sheets and optional shot previews use the image provider and private account storage. Planning limits apply. There is provider cost even though planning deducts zero Studio credits. Review stills are illustrative. Recheck identity, labels, hands, voice and exports on a live render before the January 5 launch.
+- Ten focused tests and mocked composer/API checks passed without paid calls. Checked the Vercel preview with a temporary ATTITUDE fixture. At 320px, selected Zoe, changed the demo script and angle and reached the 15-credit review. Auto reached review at 390px. The fixture used mock persistence and disabled generation. Removed the test pages after checking. No production merge or billing changes.
+
+## 29 December 2026 · Unified Studio ([PR #36](https://github.com/Aashish3071/credstacks/pull/36), merged)
+
+- Replaced the format landing page and Brand navigation with one prompt, image and product link composer. Studio and My ads share a header with plan balance and account access. Saved work and existing assets remain intact.
+- Added inline link review, drop and clipboard uploads, static output ratios, optional copy controls, and direct video storyboard planning. Review concepts and render estimates before filming. Recent ads include resumable storyboards. Empty accounts get example prompts from the approved design.
+- Seven focused tests passed, including URL detection and aspect ratio handling. Mocked API checks covered planning, missing photos, charging and refund handling. No paid generation. Live creative quality, billing and exports remain unverified.
+- Vercel preview checked on desktop and at 320, 390 and 560 CSS pixels. Exercised format changes, square output selection, sample prompts, copy settings, My ads, video input validation and link recovery. The preview lacked connected account services for the ATTITUDE listing. Removing the failed URL retained the brief. An authenticated test is still needed for successful import, rendering, saving and downloading.
+
+## 29 December 2026 · Static creative redesign (merged in PR #36)
+
+- Reproduced the default template path on production with ATTITUDE. Returning to Static reset the scene while keeping the product name.
+- Removed the free template editor, blank designs and photo animation shortcut. The old test URL redirects to AI creation. Existing saved projects remain editable. Static ads accept a product link, a photo or a prompt independently. Direct prompts and three optional AI concepts use audience, objective, product facts, language and visual direction. Concepts are text previews. One selected render costs one Studio credit. Concept planning uses a separate rate limit and incurs provider cost.
+- Editable copy, typography, alignment, scale, shade and branding travel with the design. The source photo is passed to generation and existing label review. Missing references stop the request. Model review cannot guarantee identical packaging.
+- Five zero-spend tests passed for input modes, concept parsing, prompt construction, simulated product review and overlay placement across export ratios. Initial preview checks confirmed AI mode and retention of the ATTITUDE brief, typeface and placement on returning from Home. Pending live verification of model outputs, account metering, mobile UI and export quality. No billing changes.
 
 ## Current position
 
 Studio can create, edit, save and export ads. **Creative quality is the main launch blocker.** The latest campaign played successfully, but the UGC ad showed a third hand. We have yet to demonstrate that a customer can get consistently usable ads from a product URL without manual production work.
 
-### What has shipped
+### Historical baseline through PR #27
 
 - The website explains the ad formats and shows examples in the 3D phone. Studio has its own home, mobile navigation, a creative editor, My ads, Brand kit and resumable projects.
 - Users can import a product URL or photo, review extracted information, choose a creative direction and edit copy and layouts for feed, Stories and square placements.
@@ -38,6 +63,19 @@ The business goal is repeat revenue from creatives customers can confidently run
 3. **Product commercials (Phase 3).** Keep photo animation as a separate option. Demonstrate a 15-second commercial with a reveal, a real use sequence, coordinated sound and a legible end card.
 4. **UGC production (Phase 4).** Track each hand and the tube across cuts. Show the presenter setting down the tube before using both hands. Keep one identity and voice, time shots to narration and verify captions against the final audio.
 5. **Production readiness (Phase 6).** Run the complete URL-to-export workflow across multiple products and devices without outside editing. Measure rejection rates, retry costs, latency and cost per accepted ad. Test recovery and have advertisers assess launch readiness in a beta. Keep testing free-only unless a spend limit is explicitly approved. Billing remains deferred.
+
+## Google Tag Manager · 29 December 2026 (pushed straight to main)
+
+Added container `GTM-TLFXLHW8` to every page except `/reset`, whose address holds the password reset token, and said so on the privacy page. What the container itself sends is set in Google Tag Manager.
+
+Commit `1c5b81c`, no PR. 51 offline tests, the type check and a production build pass. A local browser run requested the container on `/`, `/privacy`, `/login` and `/studio`, and not on `/reset`. Vercel deployment `dpl_21Pa5B85ZddxZDdX9j5PJEYPYcAF` succeeded. Unverified: that tags fire in Google Tag Manager preview on the live site.
+
+## PR #29 release (includes PR #28) · 27 December 2026
+
+- **Pull requests:** [#29](https://github.com/Aashish3071/credstacks/pull/29) and [#28](https://github.com/Aashish3071/credstacks/pull/28), merged together as `ee90e4a`. The three 27 December entries describe the changes.
+- **Tested:** 44 offline tests, the type check and a production build pass. The test workflow passed on main.
+- **Deployed:** Vercel deployment `dpl_DANAb2dgUdMZ7N7bNvKnHSYUBanq` is Ready and holds credstacks.com and www.credstacks.com. `/login` and `/studio` return 200 on it. Nobody signed in during this check.
+- **Outstanding:** no AI was called, so the look of real videos, the hand count and plain-product checks are unverified with live providers.
 
 ## Removing unused parts · 27 December 2026
 
@@ -194,7 +232,7 @@ The preview and both GitHub checks passed. Before merge, 27 offline tests passed
 - At preview, zero paid provider calls. Fresh image fidelity, hand motion, native presenter framing and generated audio still need live validation. No billing changes.
 - Release checks passed on preview (31 tests, static editing and resume, six-second photo sequence, imported presenter playback). Live validation is separate from these preview results.
 
-## Review fixes · 27 December 2026 (pull request open)
+## Review fixes · 27 December 2026 (PR #28, released with PR #29)
 
 - **No AI label on ads.** The owner decided on 27 December that creatives carry no "AI-generated" label, replacing the 23 December decision. The code already works this way since PR #22, so only the README changed. The reminder to check disclosure settings stays in the studio.
 - **Extra hands.** The checks on UGC presenter pictures and clips now need a count of visible hands. More than two, or no count, fails the shot. Generated images and first frames are also rejected when someone has an extra hand. Prompts ask for one person, two hands, and the product standing on a surface when both are busy. The 26 December ATTITUDE defect is a regression test on the checker's answer, not on the footage.
@@ -228,9 +266,10 @@ Merged into main as `aff1fa83a4ae772b188c04a2a1a836a303a3d5fe` on the owner's re
 
 ## Search visibility changes · 28 December 2026 (pull request open)
 
-- **New pages.** About, Contact and Terms replace old redirects to the homepage. A Hindi and Hinglish ads page shows three examples drawn with the studio's own designs. All are in the footer and sitemap. The Terms are a plain-language draft for the owner to review, without liability or governing-law clauses.
+- **New pages.** About, Contact and Terms replace old redirects to the homepage. A Hindi and Hinglish ads page shows three layout examples, which are not AI generations. All are in the footer and sitemap. The Terms are a plain-language draft for the owner to review, without liability or governing-law clauses.
 - **One address.** credstacks.com permanently redirects to www.credstacks.com. The studio, API and files still open on the bare domain, so ads saved in a browser there are not lost.
-- **Search text.** The homepage title and description name UGC and the languages. Shared links get a preview image, and the business details include a logo and description.
+- **Search text.** The homepage title names UGC. Shared links get a preview image, and the business details include a logo and description.
 - **Pricing.** This branch's earlier pricing wording was dropped in favour of the credit plans from pull request 31.
-- **Checked.** 52 tests after merging pull requests 31 to 35 and the new headline (one new, for sitemap pages that are redirected), the type check and a production build pass. Redirects were tested on the local production build. Pages were viewed in Chromium at 390 and 1280 px.
+- **Checked.** After merging main through pull request 36, 60 of 62 offline tests pass (one new, for sitemap pages that are redirected). The two UGC failures in `tests/ugc.test.ts` also fail on main without this branch. The type check and a production build pass. Redirects were tested on the local production build. Pages were viewed in Chromium at 390 and 1280 px.
+- **Matched to the new Studio.** The new pages no longer say ads from your own photos are free, and the Hindi steps follow the AI composer.
 - **Outstanding.** Search Console and Bing setup, live redirect check after release, and owner review of the Terms and Hindi wording.

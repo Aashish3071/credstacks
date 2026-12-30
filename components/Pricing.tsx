@@ -44,7 +44,7 @@ export function Pricing() {
           return <div key={r.id}><dt>{r.name}: {can.images} images{can.ugc ? `, or ${can.ugc} UGC ${can.ugc === 1 ? "video" : "videos"}` : `, or ${can.productVideos} product video of 15 seconds`}</dt><dd>{rupees(r.rupees)}</dd></div>;
         })}</dl>
       </section>
-      <p className="rate-note">Making ads from your own photos stays free, with unlimited edits and downloads. Planned prices include GST and may change before launch. Questions? Email <a className="more" href={`mailto:${site.email}`}>{site.email}</a>. <a className="more" href="/studio">Open Studio</a></p>
+      <p className="rate-note">Generation uses credits even when you supply a photo. Edits to text, colours and cropping are free. Planned prices include GST and may change before launch. Questions? Email <a className="more" href={`mailto:${site.email}`}>{site.email}</a>. <a className="more" href="/studio">Open Studio</a></p>
       <Questions items={[
         { q: "What is a credit?", a: `${CREDIT_MEANING} Longer product videos use more, up to 18 credits for 30 seconds. Voice, music and captions are included.` },
         { q: "Can I mix images and videos?", a: "Yes. The numbers on each plan show what you could make if you spent every credit on one kind of ad. Split them any way you like." },

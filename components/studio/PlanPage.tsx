@@ -13,7 +13,7 @@ export function PlanPage() {
   return (
     <div className="narrow">
       <h1>Plan</h1>
-      <p className="lead">Manual edits and local exports are free. AI ads use credits. {CREDIT_MEANING}</p>
+      <p className="lead">AI generation uses credits. Editing and exporting generated ads is free. {CREDIT_MEANING}</p>
       {left?.on && (
         <dl className="left">
           <div><dt>Credits left</dt><dd>{unlimited ? "No limit" : left.credit}</dd></div>
@@ -28,7 +28,6 @@ export function PlanPage() {
         <h2>Recharge</h2>
         <p className="lead">When your plan’s credits run out, a recharge will let you carry on without changing plan. UGC videos need Growth or a bigger plan. Payments aren’t open yet.</p>
         <dl className="list">{recharges.map((r) => <div key={r.id}><dt>{r.name}</dt><dd>{rupees(r.rupees)}</dd></div>)}</dl>
-        <a href="/studio/free-test">Test with your own clips for free →</a>
         <p className="lead">Need help? Email <a href={`mailto:${site.email}`}>{site.email}</a>.</p>
       </section>
     </div>

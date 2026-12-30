@@ -16,7 +16,7 @@ const filters = [
 const day = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short" });
 
 export function Library() {
-  const { items } = useStudio();
+  const { items, draft } = useStudio();
   const [filter, setFilter] = useState<(typeof filters)[number]["id"]>("all");
   const [sort, order] = useState("updated");
   const [find, setFind] = useState("");
@@ -25,7 +25,7 @@ export function Library() {
   const shown = items.filter((i) => (filter === "all" || i.kind === filter) && i.name.toLowerCase().includes(find.trim().toLowerCase())).sort((a,b) => sort === "name" ? a.name.localeCompare(b.name) : sort === "created" ? b.created - a.created : b.updated - a.updated);
   return (
     <>
-      <div className="wsTitle"><h1>My ads</h1><a className="btn main" href="#studio">＋ Create ad</a></div>
+      <div className="wsTitle"><h1>My ads</h1><a className="btn main" href="#studio" onClick={()=>{draft.current=null;}}>＋ Create ad</a></div>
       <p className="lead">Edit, duplicate and download your designs. <a href="#boards">Open video storyboards →</a></p>
       <div className="head">
         <div className="pills" role="group" aria-label="Show">
@@ -38,7 +38,7 @@ export function Library() {
           <option value="updated">Last edited</option><option value="created">Newest first</option><option value="name">Name A–Z</option>
         </select>
       </div>
-      {!items.length ? <div className="wsEmpty"><b>No saved ads yet</b><p>Create your first design with a product photo.</p><a href="#static">Start a static ad →</a></div> : shown.length ? (
+      {!items.length ? <div className="wsEmpty"><b>No saved ads yet</b><p>Generate your first ad from a link, image or prompt.</p><a href="#static">Start a static ad →</a></div> : shown.length ? (
         <ul className="grid">
           {shown.map((i) => <Card key={i.id} item={i} onDownload={() => setSaving(i)} />)}
         </ul>
@@ -50,7 +50,7 @@ export function Library() {
   );
 }
 
-function Card({ item, onDownload }: { item: Item; onDownload: () => void }) {
+export function Card({ item, onDownload }: { item: Item; onDownload: () => void }) {
   const { patch, add, remove, retry } = useStudio();
   const [menu, setMenu] = useState(false);
   const [naming, setNaming] = useState(false);
@@ -126,6 +126,8 @@ function Card({ item, onDownload }: { item: Item; onDownload: () => void }) {
             <div role="menu">
               {!(item.pack && status === "working") && choice("Rename", () => setNaming(true))}
               {status === "ready" && choice("Duplicate", copy)}
+              {status === "ready" && choice("Download", onDownload)}
+              {item.project && choice("Storyboard", () => go("board-" + item.project))}
               {choice("Delete", () => remove(item))}
             </div>
           )}

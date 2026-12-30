@@ -216,7 +216,7 @@ export async function exportVideo(doc: Doc, size: Size, onProgress: (n: number) 
   const c = canvasOf(w, h);
   const pen = c.getContext("2d")!;
   const assets = await stillAssets(doc, local?.resolve);
-  if (doc.productOverlay && (!assets.product || doc.media?.kind !== "video" || doc.shots?.length !== 4 || doc.shots.some(s => !s.voice)))
+  if (doc.productOverlay && (!assets.product || doc.media?.kind !== "video" || !doc.shots || doc.shots.length < 3 || doc.shots.length > 5 || doc.shots.some(s => !s.voice)))
     throw Error("Missing product photo or narration. Reopen the project before exporting.");
   const target = new BufferTarget();
   const output = new Output({ format: webm ? new WebMOutputFormat() : new Mp4OutputFormat({ fastStart: "in-memory" }), target });
@@ -403,4 +403,3 @@ export async function exportVideo(doc: Doc, size: Size, onProgress: (n: number) 
   }
   return new Blob([target.buffer!], { type: webm ? "video/webm" : "video/mp4" });
 }
-

@@ -5,6 +5,7 @@ import "@fontsource-variable/anek-devanagari/wght.css";
 import "@fontsource-variable/cormorant-garamond/wght.css";
 import "@fontsource/barlow-condensed/600.css";
 import "./globals.css";
+import Script from "next/script";
 import { site } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -18,10 +19,26 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: "#ffffff" };
 
+// Google Tag Manager. The "gtm.start" line makes the container's "All Pages" triggers fire.
+// Left off /reset, because that address holds the password reset token.
+const gtm = `if (location.pathname !== "/reset") {
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  dataLayer.push({ "gtm.start": Date.now(), event: "gtm.js" });
+  var s = document.createElement("script");
+  s.async = true;
+  s.src = "https://www.googletagmanager.com/gtm.js?id=GTM-TLFXLHW8";
+  document.head.appendChild(s);
+}`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en-IN">
-      <body>{children}</body>
+      <body>
+        {children}
+        <Script id="gtm">{gtm}</Script>
+      </body>
     </html>
   );
 }

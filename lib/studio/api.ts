@@ -41,8 +41,12 @@ const ask = async (body: object): Promise<Item[]> =>
 // The request id lets the server spot the same request sent twice, for example after a dropped connection.
 const requestId = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, "0")).join("");
 export const startPack = (pack: Pack, request = requestId()) => ask({ ...pack, request });
-export const concepts = async (pack: Pack, direction?: string): Promise<Concept[]> =>
-  (await (await reach("/api/studio/concepts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({...pack, direction}) })).json()).concepts;
+export async function frames(pack:Pack, story:Concept):Promise<string[]> {
+  const response=await reach("/api/studio/concepts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...pack,frames:story})});
+  return (await response.json()).frames;
+}
+export const concepts = async (pack: Pack, direction?: string, reuseStyle=false, previews=false): Promise<Concept[]> =>
+  (await (await reach("/api/studio/concepts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({...pack, direction, reuseStyle, previews}) })).json()).concepts;
 export const replaceShot = (item: Item, index: number) =>
   ask({ replace: item.id, index, expected: item.doc.shots?.[index]?.blob, revision: item.updated });
 export const makeAgain = (id: string, expectedCredits?: number) => ask({ again: id, expectedCredits });

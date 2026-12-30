@@ -15,7 +15,7 @@ export const SINGLE_CLIP_CREDITS = forSeconds(SINGLE_CLIP_SECONDS);
 // Free rounds of storyboards in 30 days, for an account that has spent this many credits in that time.
 export const roundsFor = (spent: number) => 10 + Math.floor(Math.max(0, spent) / 3);
 
-type Lasting = { seconds: number }[];
+type Lasting = { seconds: number; view?: string }[];
 // Each filmed shot is paid for by itself, so a failed one can be given back alone. The end card goes with the last shot.
 // Rounding runs across the video, so the shots always add up to its price.
 const creditsUpTo = (shots: Lasting, n: number, ugc: boolean) =>
@@ -57,9 +57,10 @@ export const productCost = (shots: Lasting, failed = FAILED_SHARE) =>
   total(shots.length * (cost.image + cost.check + cost.line) + videoSeconds(shots) * cost.musicSecond + clips(shots, models.product), ROUNDS * cost.plan + cost.keepVideo, failed);
 // UGC: the presenter, their reference sheet, the held product and the demonstration frame are four pictures.
 export function ugcCost(shots: Lasting, failed = FAILED_SHARE) {
-  const talking = shots.filter((_, n) => n !== 2);
+  const demo = (s: Lasting[number], n: number) => s.view ? s.view === "application" : n === 2;
+  const talking = shots.filter((s, n) => !demo(s,n));
   return total(4 * cost.image + 2 * cost.check + shots.length * (cost.line + cost.check) + videoSeconds(shots) * cost.musicSecond +
-    clips(talking, models.presenter) + clips(shots.slice(2, 3), models.product), ROUNDS * cost.plan + cost.keepVideo, failed);
+    clips(talking, models.presenter) + clips(shots.filter(demo), models.product), ROUNDS * cost.plan + cost.keepVideo, failed);
 }
 
 // ---- What a credit sells for, for the plans below.

@@ -4,10 +4,10 @@ import { site } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: `Make Instagram Ads in Hindi and Hinglish | ${site.name}`,
-  description: "Turn a product photo into Instagram and Facebook ads in Hindi or Hinglish. See real examples, copy a headline and download free with your own photos.",
+  description: "Turn a product photo into Instagram and Facebook ads in Hindi or Hinglish. See examples, copy a headline and learn how to set the language.",
 };
 
-// Made in the studio's own designs from the sample photo in public/home/bag.
+// Layout examples drawn from the sample photo in public/home/bag. They are not AI generations.
 const ads = [
   { file: "story", h: 1440, label: "Story in Hindi", note: "a new product", alt: "Story ad in Hindi for a leather bag: मिलिए लेदर बैग से, ₹3,499, अभी देखें" },
   { file: "feed", h: 1013, label: "Feed post in Hinglish", note: "a festival gift", alt: "Feed ad in Hinglish for a leather bag: Apnon ke liye leather bag, gift wrapped, Gift bhejein" },
@@ -22,10 +22,10 @@ const lines = [
 ];
 
 const steps = [
-  { title: "Add your product", text: "Open the Studio and start a static ad. Add a clear photo and type the product name. For a Hindi ad, type the name in Hindi too." },
-  { title: "Choose the language", text: "Set Language to Hindi or Hinglish. The headline and button change with it." },
-  { title: "Pick a headline", text: "Choose what the ad is for, such as an offer or a festival. Use a suggested headline or write your own." },
-  { title: "Check and download", text: "Read the words in the Story, feed and square sizes, then download the images." },
+  { title: "Add your product", text: "Open the Studio and choose Static ad. Add a clear photo, paste a product link or describe the ad you want." },
+  { title: "Set the language", text: "Open Copy and creative settings and type Hindi or Hinglish under Copy language. For a product video or UGC ad, choose it from the Language list." },
+  { title: "Pick a headline", text: "Choose Suggest 3 ideas to compare concepts and headlines, or write your own headline." },
+  { title: "Generate and check", text: "Check the credit cost and generate the ad. Read every word and compare the product with your photo before you download." },
 ];
 
 export default function HindiAds() {
@@ -35,19 +35,19 @@ export default function HindiAds() {
         <header className="intro in business-intro">
           <span className="eyeline">Hindi and Hinglish</span>
           <h1>Make Instagram ads in Hindi and Hinglish</h1>
-          <p>Add a product photo, choose your language and get Story, feed and square ads. It is free with your own photos.</p>
+          <p>Start with a product photo, link or prompt, set your language and generate an ad for Instagram or Facebook.</p>
           <a className="btn main" href="/signup">Make a Hindi ad</a>
         </header>
 
         <section className="band" aria-labelledby="examples">
           <div className="in">
             <h2 id="examples">One photo, two languages</h2>
-            <p className="sub">Examples for Maru Leather, a sample business, using the Studio’s own designs.</p>
+            <p className="sub">Layout examples for Maru Leather, a sample business. The ads you generate will look different.</p>
             <ul className="set">
               <li>
                 <img src="/home/bag/photo.jpg" alt="Tan leather bag on a workshop table, photographed on a phone" width={810} height={1440} loading="lazy" />
                 <b>The photo</b>
-                <span>Where every ad starts</span>
+                <span>Used in all three examples</span>
               </li>
               {ads.map((a) => (
                 <li key={a.file}>
@@ -88,8 +88,8 @@ export default function HindiAds() {
         </section>
 
         <Questions items={[
-          { q: "Do I need a Hindi keyboard?", a: "Not for the suggested headlines and buttons. You need one to type your product name or your own headline in Hindi." },
-          { q: "Are Hindi ads free?", a: "Yes, when you use your own photo. AI scenes and clips use credits." },
+          { q: "Do I need a Hindi keyboard?", a: "Not for suggested headlines. You need one to type your own headline or product name in Hindi." },
+          { q: "Do Hindi ads cost more?", a: "No. They use the same credits as English ads, and changing the words afterwards is free." },
           { q: "Can I change the Hindi wording?", a: "Yes. You can edit every line before you download. Ask someone who reads Hindi well to check it first." },
         ]} />
       </main>
