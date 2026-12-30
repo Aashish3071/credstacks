@@ -1,6 +1,10 @@
 # Credstacks — development log
 
-**Updated 30 December 2026 · Production through [PR #27](https://github.com/Aashish3071/credstacks/pull/27)**
+**Updated 30 December 2026 · Production through [PR #36](https://github.com/Aashish3071/credstacks/pull/36)**
+
+## 30 December 2026 · [PR #36 merged](https://github.com/Aashish3071/credstacks/commit/814bc3442bb3b90279bbcfa3ca9c994036032ff2)
+
+Vercel reported a successful production build. Studio now uses one AI composer. The old Brand and free editor navigation described in the historical entries below has been retired. The first live Amazon import failed before merge. Label verification on talking shots, short audio, and recovery need follow-up. A production render and mobile playback have not been verified.
 
 ## 30 December 2026 · UGC creative direction and review (PR #36)
 
@@ -9,14 +13,14 @@
 - Visual concept sheets and optional shot previews use the image provider and private account storage. Planning limits apply. There is provider cost even though planning deducts zero Studio credits. Review stills are illustrative. Recheck identity, labels, hands, voice and exports on a live render before the January 5 launch.
 - Ten focused tests and mocked composer/API checks passed without paid calls. Checked the Vercel preview with a temporary ATTITUDE fixture. At 320px, selected Zoe, changed the demo script and angle and reached the 15-credit review. Auto reached review at 390px. The fixture used mock persistence and disabled generation. Removed the test pages after checking. No production merge or billing changes.
 
-## 29 December 2026 · Unified Studio ([PR #36](https://github.com/Aashish3071/credstacks/pull/36), pending review)
+## 29 December 2026 · Unified Studio ([PR #36](https://github.com/Aashish3071/credstacks/pull/36), merged)
 
 - Replaced the format landing page and Brand navigation with one prompt, image and product link composer. Studio and My ads share a header with plan balance and account access. Saved work and existing assets remain intact.
 - Added inline link review, drop and clipboard uploads, static output ratios, optional copy controls, and direct video storyboard planning. Review concepts and render estimates before filming. Recent ads include resumable storyboards. Empty accounts get example prompts from the approved design.
 - Seven focused tests passed, including URL detection and aspect ratio handling. Mocked API checks covered planning, missing photos, charging and refund handling. No paid generation. Live creative quality, billing and exports remain unverified.
 - Vercel preview checked on desktop and at 320, 390 and 560 CSS pixels. Exercised format changes, square output selection, sample prompts, copy settings, My ads, video input validation and link recovery. The preview lacked connected account services for the ATTITUDE listing. Removing the failed URL retained the brief. An authenticated test is still needed for successful import, rendering, saving and downloading.
 
-## 29 December 2026 · Static creative redesign (branch, pending review)
+## 29 December 2026 · Static creative redesign (merged in PR #36)
 
 - Reproduced the default template path on production with ATTITUDE. Returning to Static reset the scene while keeping the product name.
 - Removed the free template editor, blank designs and photo animation shortcut. The old test URL redirects to AI creation. Existing saved projects remain editable. Static ads accept a product link, a photo or a prompt independently. Direct prompts and three optional AI concepts use audience, objective, product facts, language and visual direction. Concepts are text previews. One selected render costs one Studio credit. Concept planning uses a separate rate limit and incurs provider cost.
@@ -27,7 +31,7 @@
 
 Studio can create, edit, save and export ads. **Creative quality is the main launch blocker.** The latest campaign played successfully, but the UGC ad showed a third hand. We have yet to demonstrate that a customer can get consistently usable ads from a product URL without manual production work.
 
-### What has shipped
+### Historical baseline through PR #27
 
 - The website explains the ad formats and shows examples in the 3D phone. Studio has its own home, mobile navigation, a creative editor, My ads, Brand kit and resumable projects.
 - Users can import a product URL or photo, review extracted information, choose a creative direction and edit copy and layouts for feed, Stories and square placements.
