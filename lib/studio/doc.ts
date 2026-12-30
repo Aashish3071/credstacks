@@ -39,7 +39,7 @@ export type Crop = { x: number; y: number; zoom: number };
 export type Focus = { x: number; y: number; w: number; h: number };
 
 export type Doc = {
-  art?: Pick<import("./direction").Direction, "position" | "align" | "scale">;
+  art?: Pick<import("./direction").Direction, "position" | "align" | "scale"> & { integrated?: boolean };
   layout: Layout;
   font: Font;
   main: string;
@@ -464,6 +464,7 @@ export function plan(pen: Pen, doc: Doc, size: Size, logoShape: number | null, p
         if (!group.length) break;
       }
       boxes.push(...head.boxes, ...foot.boxes);
+      if (art?.integrated) break; // New campaigns reserve contrast in the image itself.
       const wordsTop = up ? T : Math.min(foot.top, ...head.boxes.map((b) => b.y));
       const wordsEnd = up ? Math.max(foot.bottom, ...head.boxes.map((b) => b.y + b.h)) : h;
       fades.push(up

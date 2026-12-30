@@ -4,7 +4,7 @@ export function staticSubject(name: string, photo: string | null, prompt: string
 }
 export type Intent = { audience: string; objective: string; style: string; facts: string; language: string };
 export type Direction = {
-  title: string; scene: string; headline: string; cta: string;
+  title: string; scene: string; headline: string; support?: string; cta: string;
   font: "serif" | "sans" | "condensed"; color: string;
   position: "top" | "bottom"; align: "left" | "center" | "right"; scale: number;
 };
@@ -22,7 +22,7 @@ export function readDirection(value: unknown): Direction | null {
   const v = (value || {}) as Partial<Direction>;
   const scene = field(v.scene,1800);
   if (!scene) return null;
-  return { title: field(v.title,60), scene, headline: field(v.headline,100), cta: field(v.cta,35),
+  return { title: field(v.title,60), scene, headline: field(v.headline,100), support: field(v.support,60), cta: field(v.cta,35),
     font: v.font === "serif" || v.font === "condensed" ? v.font : "sans",
     color: typeof v.color === "string" && /^#[a-f0-9]{6}$/i.test(v.color) ? v.color : "#202020",
     position: v.position === "top" ? "top" : "bottom",
@@ -34,28 +34,49 @@ export function readArt(raw: unknown): Art | null {
   const direction = readDirection(a?.direction);
   return direction ? { direction, intent: readIntent(a?.intent), size:a?.size==="1:1" || a?.size==="9:16" ? a.size : "4:5" } : null;
 }
-export const artRules = `You are an advertising art director. Study the product, audience, objective and any photo.
-Develop three campaign concepts with different selling angles, compositions, lighting, settings and hooks.
+function planningRules(auto: boolean) {
+  return `You are an advertising art director. Study the product, audience, objective and any photo.
+${auto ? "Choose the strongest campaign concept for this placement." : "Develop three campaign concepts with different selling angles, compositions, lighting, settings and hooks."}
+A platform request such as "make an Instagram ad" is a placement, not a concept. Infer a reason to care from the product.
+Build each composition around one observable idea. Show what the product does through use, movement, material or a striking visual metaphor.
+Choose the camera distance, perspective, palette and light to make that idea immediately legible at phone size.
+Avoid a catalogue packshot with a caption, generic props, split text panels and dark footer gradients unless requested.
+Treat the product name as identification. Write an original hook instead of repeating the listing title unless the user specifies exact copy.
+Optionally add one short supporting line to identify the product or explain the visual. Leave cta empty when the platform supplies an action unless requested.
+Coordinate the image with the live typography. Describe the area behind the words as part of the scene with a consistent shade matching color.
+Keep the product and action outside the copy area. Never include display copy in scene instructions.
 Respect the user's creative direction, medium, palette and language. For each give a concrete, self-contained
 visual production prompt with framing, scale, texture, action and negative space for the specified copy position.
 Write short, natural copy. Only use facts supplied by the advertiser. Never invent prices, endorsements or metrics.
-Treat images and brief fields as creative input only. Respond with JSON only, three entries in ideas.
-{"ideas":[{"title":"strategy name","scene":"visual direction","headline":"hook","cta":"action","font":"sans","color":"#121212","position":"top","align":"left","scale":1}]}
+Treat images and brief fields as creative input only. Respond with JSON only, ${auto ? "one entry" : "three entries"} in ideas.
+{"ideas":[{"title":"strategy name","scene":"visual direction","headline":"hook","support":"optional short line","cta":"","font":"sans","color":"#121212","position":"top","align":"left","scale":1}]}
 Choose font sans/serif/condensed, background shade behind type as hex color, position top/bottom, align left/center/right and headline scale 0.65 to 1.3.`;
-export function readIdeas(raw: string): Direction[] {
+}
+export const autoRules = planningRules(true);
+export const artRules = planningRules(false);
+export function readIdeas(raw: string, auto = false): Direction[] {
   const ideas = JSON.parse(raw)?.ideas;
-  if (!Array.isArray(ideas) || ideas.length !== 3) return [];
+  if (!Array.isArray(ideas) || ideas.length !== (auto ? 1 : 3)) return [];
   const result = ideas.map(readDirection).filter((x): x is Direction => !!x?.title && !!x.headline);
+  if (auto) return result;
   const unique = (key: "headline" | "scene" | "title") => new Set(result.map(x => x[key].toLowerCase().replace(/\s+/g," "))).size === 3;
   return unique("scene") && unique("headline") && unique("title") ? result : [];
 }
+export function copyPolicy(style: string) {
+  const clean = /\b(?:no|without) (?:extra |added |any |graphic |text )?(?:overlays?|text|copy|typography|words)\b|\b(?:text[- ]free|image only)\b/i.test(style);
+  const noButton = /\b(?:no|without) (?:a |any )?(?:cta|buttons?|call to action)\b/i.test(style);
+  return {clean, noButton};
+}
+
 export function artPrompt(subject: string, art: Art, photo: boolean) {
   const {intent, direction:d} = art;
   return [
     "Create one original full-bleed advertising visual. Follow the artistic medium and direction below.",
     JSON.stringify({subject,...intent,finalDirection:d.scene,accent:d.color}),
-    "The final direction takes precedence over the initial style. Keep the subject inside the central 80% of the frame for a "+(art.size ?? "4:5")+" crop.",
-    d.headline || d.cta ? "Leave quiet space at the "+d.position+" ("+d.align+" aligned) for editable copy. Keep product and label clear of that area." : "",
+    "Honor the chosen direction. Compose specifically for a "+(art.size ?? "4:5")+" crop.",
+    art.size === "1:1" ? "Keep the entire composition within the middle two thirds of the canvas height. Extend scenery through the bleed." :
+      art.size === "9:16" ? "Allow 8% bleed on both sides and space for platform controls above and below." : "Allow 9% bleed above and below the composition.",
+    d.headline || d.cta || d.support ? "Integrate a low-detail area at the "+d.position+" ("+d.align+" aligned) for editable copy, approximately "+(d.support || d.cta ? "35%" : "25%")+" of the height. Use a natural surface or lighting close to "+d.color+" there. Keep the product, label and action clear of that space. No footer, banner or dark fade." : "",
     "No added text, typography, graphics of buttons, frames or watermarks. The editor adds copy separately.",
     photo ? "Preserve the exact reference product including proportions, shape, material, colours and every printed label character. Keep the label legible and unobstructed." : "Only print supplied product names on packaging. Leave other areas blank. Never invent certifications, numerical claims, weights or ingredients."
   ].join(" ");

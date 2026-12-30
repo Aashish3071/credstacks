@@ -1,7 +1,7 @@
 import { findFault } from "../lib/studio/planner";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { productLink, readIdeas, readIntent, staticSubject } from "../lib/studio/direction";
+import { autoRules, copyPolicy, productLink, readIdeas, readIntent, staticSubject } from "../lib/studio/direction";
 import { readBrief, writePrompt } from "../lib/studio/recipes";
 import { newDoc, plan, type Pen } from "../lib/studio/doc";
 
@@ -68,4 +68,34 @@ test("selected aspect ratio travels to the art prompt and rejects unexpected val
     assert.ok(brief?.art);
     assert.ok(writePrompt(brief).includes((size==="invalid"?"4:5":size)+" crop"));
   }
+});
+
+test("Instagram auto direction uses a campaign hook with editable type and no forced fade",()=>{
+  const subject = "Ace Of Face Foundation Stick";
+  const idea = {title:"Swipe",headline:"Swipe. Blend. Go.",support:subject,cta:"",
+    scene:"Diagonal foundation stroke and angled stick",position:"top",align:"right",color:"#fff0df",scale:.85};
+  assert.match(autoRules,/one entry in ideas/);
+  const [d] = readIdeas(JSON.stringify({ideas:[idea]}), true);
+  assert.equal(d.support,subject);
+  assert.deepEqual(readIdeas(JSON.stringify({ideas:[{...idea,scene:""}]}),true),[]);
+  const pen = {measureText:(s:string)=>({width:s.length*35})} as unknown as Pen;
+  for(const size of ["4:5","1:1","9:16"] as const){
+    const brief = readBrief({...input,subject,art:{size,intent:{style:"Generate an Instagram ad"},direction:d}});
+    assert.ok(brief);
+    const prompt = writePrompt(brief);
+    for(const part of [subject,idea.scene,"Instagram",size,d.color,"top","right"]) assert.ok(prompt.includes(part));
+    assert.ok(!prompt.includes(d.headline));
+    const doc = newDoc({layout:"overlay",font:d.font,main:d.color,on:"#111111",media:null,logo:null,name:"",headline:d.headline,detail:d.support!,cta:d.cta});
+    doc.art = {position:d.position,align:d.align,scale:d.scale,integrated:true};
+    const result = plan(pen,doc,size,null);
+    assert.deepEqual(result.boxes.map(x=>x.id),["headline","detail"]);
+    assert.equal(result.fades.length,0);
+    delete doc.art.integrated;
+    assert.ok(plan(pen,doc,size,null).fades.length>0);
+  }
+});
+test("omitting the button alone keeps campaign copy",()=>{
+  assert.deepEqual(copyPolicy("no CTA"),{clean:false,noButton:true});
+  assert.equal(copyPolicy("No text overlays").clean,true);
+  assert.equal(copyPolicy("no added text").clean,true);
 });

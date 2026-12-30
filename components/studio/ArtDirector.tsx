@@ -7,7 +7,7 @@ import { concepts } from "@/lib/studio/api";
 import { goals, langs, type Pack } from "@/lib/studio/recipes";
 import { IMAGE_CREDITS, UGC_CREDITS, PRODUCT_VIDEO_CREDITS } from "@/lib/studio/credits";
 import { sizes, fonts, newDoc, readableOn } from "@/lib/studio/doc";
-import { productLink, staticSubject, type Direction, type Intent } from "@/lib/studio/direction";
+import { copyPolicy, productLink, staticSubject, type Direction, type Intent } from "@/lib/studio/direction";
 import { newId, getBlob } from "@/lib/studio/store";
 import { shrink } from "@/lib/studio/media";
 import type { Draft } from "./Create";
@@ -19,6 +19,7 @@ export type CreativeState = {
   options: Direction[];
   selected: number;
   custom: Direction;
+  manual?: boolean;
 
 };
 export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, takePhoto, addLink, importProduct }: {
@@ -30,11 +31,12 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
   const lock = useRef(false);
   const state: CreativeState = d.creative ?? {
     intent: { facts:d.detail, audience:"", objective:"", style:d.prompt ?? "", language:"English" },
-    custom: { title:"My own direction", scene:"", headline:d.subject, cta:"Shop now",
+    custom: { title:"My own direction", scene:"", headline:"", cta:"",
       font:brand.font, color:brand.main, position:"bottom", align:"left", scale:1 },
     selected:-1, options:[]
   };
   const { intent, options, selected, custom } = state;
+  const auto = !state.manual && selected < 0;
   const chosen = options[selected] ?? custom;
   const update = (change: Partial<CreativeState>) => set({ creative: {...state,...change} });
   const changeIntent = (change: Partial<Intent>) => update({intent:{...intent,...change}, options:[], selected:-1, custom:{...custom,scene:""}});
@@ -75,25 +77,35 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
         go("board-"+id);
         return;
       }
-      if (plan) {
+      const { clean, noButton } = copyPolicy(intent.style);
+      let concept = chosen;
+      if (plan || (auto && !clean)) {
         const body = new FormData();
         body.set("subject",subject);
+        body.set("size",size);
+        if (!plan) body.set("mode","auto");
         body.set("intent",JSON.stringify(intent));
         if (reference) body.set("photo",await shrink(reference,1024),"photo.jpg");
         const res = await fetch("/api/studio/directions",{method:"POST",body});
         const result = await res.json();
         if (!res.ok) throw new Error(result.error || "Couldn’t plan your concepts.");
-        update({options:result.ideas, selected:0});
-        return;
+        if (plan) {
+          update({options:result.ideas, selected:0});
+          return;
+        }
+        concept = result.ideas?.[0];
+        if (!concept?.scene) throw new Error("No design returned. Try again or use manual copy and layout.");
       }
-      const cleanVisual = /\b(?:no|without) (?:extra |added |any |graphic |text )?(?:overlays?|text|copy|cta|buttons?)\b/i.test(intent.style);
-      const direction = {...chosen,...(cleanVisual?{headline:"",cta:""}:{}), scene:chosen.scene.trim() || intent.style.trim() ||
+      const direction = {...concept, ...(clean ? {headline:"",support:"",cta:""} : noButton ? {cta:""} : {}),
+        scene:concept.scene.trim() || intent.style.trim() ||
         "Design an original campaign visual tailored to the brief and the product."};
       const {color, font, headline, cta, position, align, scale} = direction;
       const doc = newDoc({layout:"overlay",font,main:color,on:readableOn(color),
         logo:null, name:"",
         media:null, headline, detail:"", cta});
-      doc.art = {position,align,scale};
+      const detail = doc.texts.find(t=>t.id==="detail");
+      if (detail) detail.text = direction.support ?? "";
+      doc.art = {position,align,scale,integrated:true};
       await add({name:subject+" · "+direction.title,kind:"image",size,status:"working",doc,
         ask:{photo,brief:{kind:"image",subject,goal:d.goal ?? "intro",scene:"studio",motion:"reveal",
           color,business:"",hasPhoto:!!photo,art:{intent,direction,size}}}});
@@ -150,9 +162,10 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
       {options.map((x,i)=><button type="button" key={i} aria-pressed={selected===i} onClick={()=>update({selected:i})}>
         <span style={{background:x.color}}/>{x.title}<strong>{x.headline}</strong><small>{x.scene}</small>
       </button>)}
-      <button type="button" aria-pressed={selected===-1} onClick={()=>update({selected:-1})}>Use my own direction</button>
+      <button type="button" aria-pressed={selected===-1 && !auto} onClick={()=>update({selected:-1,manual:true})}>Use my own direction</button>
     </div>}
-    {options.length > 0 && <label>{chosen.title}<textarea rows={3} maxLength={1800} value={chosen.scene} placeholder="Optional visual instructions, e.g. studio macro on a wet glass shelf with a pear in soft focus" onChange={e=>edit({scene:e.target.value})}/></label>}
+    {options.length > 0 && !auto && <label>{chosen.title}<textarea rows={3} maxLength={1800} value={chosen.scene} placeholder="Optional visual instructions, e.g. studio macro on a wet glass shelf with a pear in soft focus" onChange={e=>edit({scene:e.target.value})}/></label>}
+    {auto && !copyPolicy(intent.style).clean && <small>Generate uses one concept round to design the image and write editable copy.</small>}
     {!photo && <small>For accurate packaging, add a product photo. Check any generated label before publishing.</small>}
     <details><summary>Copy and creative settings</summary>
     <div className={styles.row}>
@@ -160,8 +173,11 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
       <label>Campaign objective<input maxLength={200} value={intent.objective} placeholder="Drive first orders" onChange={e=>changeIntent({objective:e.target.value})}/></label>
       <label>Copy language<input maxLength={50} value={intent.language} onChange={e=>changeIntent({language:e.target.value})}/></label>
     </div>
+    {selected < 0 && <label><input type="checkbox" checked={!auto} onChange={e=>update({manual:e.target.checked})}/> Set copy and layout manually</label>}
+    {!auto && <>
     <div className={styles.row}>
       <label>Headline<input maxLength={100} value={chosen.headline} placeholder="Leave empty to omit" onChange={e=>edit({headline:e.target.value})}/></label>
+      <label>Supporting line<input maxLength={60} value={chosen.support ?? ""} onChange={e=>edit({support:e.target.value})}/></label>
       <label>Button text<input maxLength={35} value={chosen.cta} placeholder="Leave empty to omit" onChange={e=>edit({cta:e.target.value})}/></label>
     </div>
 
@@ -172,6 +188,7 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
         <label>Shade<input type="color" value={chosen.color} onChange={e=>edit({color:e.target.value})}/></label>
         <label>Headline size<input type="range" min=".65" max="1.3" step=".01" value={chosen.scale} onChange={e=>edit({scale:Number(e.target.value)})}/></label>
       </div>
+    </>}
     </details>
       </>}
     </div>}
