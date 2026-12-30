@@ -4,11 +4,17 @@
 
 Merged #37 (5eee3d9) into main, retargeted #38 to main and merged it (016eac6). Both Vercel previews passed.
 
+## 30 December 2026 · Production SUGAR test
+
+- Verified the new planner on production. Imported https://www.sugarcosmetics.com/products/ace-of-face-foundation-stick with a photo, name and facts. Exact previous shade URL unavailable. Submitted three single-credit generations on an unlimited account. All three saved, survived reload and downloaded as 1080 × 1350 PNGs. Gateway cost unmeasured.
+- Short Instagram prompt produced a foundation swipe and brush visual. Directed prompts produced a cheek application portrait and a red handbag still life. SUGAR lettering was readable. All three used top-left type and two used similar full coverage hooks.
+- The swipe rendered white type over cream. The handbag rendered black type despite an explicit white request. Preserved original downloads and corrected both in Look → Words without regenerating. Prioritize checking actual rendered contrast, respecting text colour and varying type placement and hooks before publishing automatically.
+
 ## 30 December 2026 · Static ad art direction (PR #38)
 
 - Traced the SUGAR foundation example to direct Generate bypassing concept planning. Imported names became headlines above a fixed button and bottom fade.
 - Auto now spends one concept round on Vercel AI Gateway before image generation. The planner designs for the placement, product and crop, with a hook, optional supporting line and editable type. Manual settings, selected ideas and text-free prompts skip automatic planning. Existing saved designs keep their fades.
-- 12 offline tests passed. Mocked SUGAR composer and API checks covered one concept, rejected empty results, manual overrides, no text and no CTA. No paid generations. For live QA, inspect a real imported product render for label fidelity, typography contrast, crop and creative quality.
+- 12 offline tests passed. Mocked SUGAR composer and API checks covered one concept, rejected empty results, manual overrides, no text and no CTA. No paid generations. 
 
 ## 30 December 2026 · P0 launch work ([PR #37](https://github.com/Aashish3071/credstacks/pull/37))
 
