@@ -89,7 +89,7 @@ function FinishedAd({ item }: { item: Item }) {
       </select></label>
     </details>
     {error ? <><p role="alert">{error}</p><button onClick={() => { fail(""); retry(n => n + 1); }}>Retry assembly · 0 credits</button></>
-      : url ? <><video ref={player} controls playsInline src={url} style={{ maxHeight: "48vh", maxWidth: "100%", borderRadius: 12 }} />
+      : url ? <><video ref={player} controls playsInline onError={()=>fail("This browser could not play the assembled video. Retry assembly or open this project on another device.")} src={url} style={{ maxHeight: "48vh", maxWidth: "100%", borderRadius: 12 }} />
         <div aria-label="Review shots" role="group" style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
           {item.doc.shots?.map((s, i) => <button key={i} type="button" className="link" onClick={() => {
             if (!player.current) return;
@@ -568,7 +568,8 @@ export function Conversation({ account, route }: { account: boolean; route: stri
                         {item?.status === "failed"
                           ? item.error
                           : item?.status === "working"
-                            ? "You can leave Studio. Completed shots are saved."
+                            ? (item.doc.shots?.length ? item.doc.shots.filter(s=>s.blob).length+" of "+item.doc.shots.length+" shots saved. " : "")+"You can leave Studio and return here."
+                            : item?.note?.startsWith("Previous shot restored.") ? item.note
                             : ""}
                       </small>
                     </div>

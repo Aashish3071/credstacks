@@ -6,7 +6,6 @@ import { shrink } from "@/lib/studio/media";
 import { saveBlob } from "@/lib/studio/store";
 import { ArtDirector, type CreativeState } from "./ArtDirector";
 import { BlobImg } from "./BrandPage";
-import { productLink } from "@/lib/studio/direction";
 import type { Size } from "@/lib/studio/doc";
 import { useStudio } from "./Studio";
 
@@ -106,7 +105,7 @@ export function Create({route,sample}:{route:string; sample?:Pick<Draft,"format"
       open(false);
       setLink("");
       say(uploaded || id ? "Review the imported product and details." : "Imported text only. Add a reference photo to match your packaging.");
-    } catch (e) { setFailedUrl(url); setProblem(e instanceof Error ? e.message : "Import failed."); }
+    } catch (e) { open(false); setLink(""); setFailedUrl(url); setProblem(e instanceof Error ? e.message : "Import failed."); }
     finally { setBusy(false); }
   }
 
@@ -126,7 +125,14 @@ export function Create({route,sample}:{route:string; sample?:Pick<Draft,"format"
         takePhoto={takePhoto} addLink={()=>open(true)} importProduct={importProduct}/>
     </div>
     {problem && <p role="alert" id="problem">{problem}
-      {failedUrl && failedUrl===productLink(d.prompt ?? "") && <button className="link" onClick={()=>set({prompt:d.prompt?.replace(failedUrl,"").trim()})}>Remove link and keep brief</button>}
+      {failedUrl && <>
+        {" "}<button type="button" className="link" disabled={busy} onClick={()=>{
+          set({prompt:d.prompt?.replace(failedUrl,"").trim()});
+          setLink("");open(false);
+          document.getElementById("csPrompt")?.focus();
+        }}>Keep brief and use a photo</button>
+        {" "}<button type="button" className="link" disabled={busy} onClick={()=>{set({prompt:d.prompt?.replace(failedUrl,"").trim()});setLink(failedUrl);open(true);}}>Edit link</button>
+      </>}
     </p>}
   </div>;
 }

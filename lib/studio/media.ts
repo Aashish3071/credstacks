@@ -2,6 +2,7 @@
 import { CanvasSource, CanvasSink, AudioBufferSink, AudioBufferSource, Input, BlobSource, ALL_FORMATS, Output, Mp4OutputFormat, WebMOutputFormat, BufferTarget, QUALITY_HIGH, getFirstEncodableVideoCodec, getFirstEncodableAudioCodec } from "mediabunny";
 import { asEndCard, captionAt, endsWithCard, hasSound, heightOf, type Doc, type Size } from "./doc";
 import { draw, END_FADE, END_SECONDS, loadFonts, MOTION_SECONDS, type Assets, type Picture } from "./draw";
+import { exportIssue } from "./quality";
 import { voicePresent } from "./ugc";
 import { getBlob } from "./store";
 
@@ -287,7 +288,7 @@ export async function exportVideo(doc: Doc, size: Size, onProgress: (n: number) 
     const heard = timed ? null : (inputs.find((i) => i.sound)?.sound ?? null);
     const shape = mixed ?? heard;
     const soundCodec = shape ? await getFirstEncodableAudioCodec(compatible ? (webm ? ["opus"] : ["aac"]) : ["aac", "opus"], { numberOfChannels: shape.numberOfChannels, sampleRate: shape.sampleRate }) : null;
-    if (compatible && shape && !soundCodec) throw Error("This browser cannot encode the audio. Try another browser.");
+    if (shape && !soundCodec) throw Error("This browser cannot encode the audio. Try another browser.");
     const audio = soundCodec ? new AudioBufferSource({ codec: soundCodec, bitrate: QUALITY_HIGH }) : null;
     if (audio) output.addAudioTrack(audio);
     await output.start();
@@ -401,5 +402,11 @@ export async function exportVideo(doc: Doc, size: Size, onProgress: (n: number) 
     }
     await output.finalize();
   }
-  return new Blob([target.buffer!], { type: webm ? "video/webm" : "video/mp4" });
+  const result = new Blob([target.buffer!], { type: webm ? "video/webm" : "video/mp4" });
+  if (doc.shots?.length && !local && hasSound(doc)) {
+    const check = await inspectVideo(result);
+    const problem=exportIssue(doc.productOverlay && doc.handsOn ? 30 : timeline(doc).total,check.seconds,true,check.audio);
+    if (problem) throw Error(problem);
+  }
+  return result;
 }

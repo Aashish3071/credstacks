@@ -24,8 +24,13 @@ test("a listing can supply a product-specific image alongside a generic social i
 test("three UGC plans each quote 15 credits for a 30 second ad", async () => {
   const plans = await planConcepts(pack, "", { type: "image/jpeg", bytes: new ArrayBuffer(0) },
     async rules => {
-      assert.match(rules, /exactly FOUR shots/);
-      return JSON.stringify({ concepts: ["Routine", "Product tour", "Look closer"].map(title => ({ ...draft, title, hook: title })) });
+      assert.match(rules, /3 to 5 shots/);
+      return JSON.stringify({ concepts: ["Routine", "Product tour", "Look closer"].map((title,i) => ({
+        ...draft, title, hook:title, shots:draft.shots.map((s,j)=>({...s,
+          camera:["Side view on a tripod","Slow overhead pan","Close handheld push"][i],
+          line:j?s.line:["Watch the morning routine.","What is inside this tube?","Take a closer look."][i]
+        }))
+      })) });
     }, can);
   assert.equal(plans.length, 3);
   for (const plan of plans) {
@@ -36,7 +41,7 @@ test("three UGC plans each quote 15 credits for a 30 second ad", async () => {
     assert.deepEqual(readConcept(plan, pack, undefined, can), plan);
   }
   assert.equal(readConcept({ ...draft, shots: [shot, shot, shot, { ...shot, line: "" }] }, pack, undefined, can), null);
-  assert.equal(readConcept({ ...draft, shots: [shot, shot, shot] }, pack, undefined, can), null);
+  assert.equal(readConcept({ ...draft, shots: [shot, shot] }, pack, undefined, can), null);
 });
 
 test("measured speech fits 810 frames or fails without clipping", () => {
@@ -80,7 +85,7 @@ test("a storyboard from the browser cannot change which shots are filmed", () =>
 
 const ok = { samePerson:true, naturalMovement:true, realInteraction:true, naturalGrip:true, sameProduct:true, looksReal:true,
   allTextMatches:true, noAddedText:true, maxHands:2, labelPresent:true };
-const talking = { ...ok, lipSync:true, continuousSpeech:true, saysLine:true };
+const talking = { ...ok, naturalHands:true, reference:"ABC", labels:["ABC","ABC","ABC"], lipSync:true, continuousSpeech:true, saysLine:true };
 const using = { ...ok, naturalHands:true, useCompleted:true, reference:"ABC", labels:["ABC","ABC","ABC"] };
 
 test("a talking clip needs lips, words, face, product and grip to be right", () => {
@@ -105,7 +110,8 @@ test("the playbook reaches the prompts: phone look, no glossy skin, one sheet, e
   const plan = { action: "They fold a towel while talking.", setting: "A small kitchen in Pune", camera: "Phone propped low on a shelf", light: "One ceiling bulb" };
   const prompt = talkPrompt(plan, 0, "See how this lid closes.");
   for (const part of [...Object.values(plan), "See how this lid closes.", phoneLook, "no music", "audio reference", "never more than two hands"]) assert.ok(prompt.includes(part), part);
-  assert.notEqual(prompt, talkPrompt(plan, 3, "See how this lid closes."));
+  assert.equal(prompt, talkPrompt(plan, 3, "See how this lid closes."), "Custom camera direction overrides shot index");
+  assert.notEqual(prompt,talkPrompt({...plan,camera:"Overhead macro"},3,"See how this lid closes."));
   assert.match(sheetPrompt, /two rows of three/);
   // Asking for pores or shine is what makes AI people look like wax.
   for (const text of [phoneLook, sheetPrompt, castPrompt("A person.", "A room"), prompt]) assert.doesNotMatch(text, /pores|shiny|glossy|oily/i);

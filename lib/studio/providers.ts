@@ -95,7 +95,7 @@ export async function startVideo({ model, prompt, seconds, first, last, referenc
   const { operation } = await ask(model, () => startVideoJob({
     model, prompt, duration: clipLength(seconds),
     ...(model === models.presenter
-      ? { aspectRatio: "9:16" as const, inputReferences: references?.map((r) => ({ data: r.url, mediaType: r.type })), providerOptions: { heygen: { resolution: "768p" } } }
+      ? { generateAudio: true, aspectRatio: "9:16" as const, inputReferences: references?.map((r) => ({ data: r.url, mediaType: r.type })), providerOptions: { heygen: { resolution: "768p" } } }
       : { frameImages: [
           ...(first ? [{ image: first.url, frameType: "first_frame" as const }] : []),
           ...(last ? [{ image: last.url, frameType: "last_frame" as const }] : []),
