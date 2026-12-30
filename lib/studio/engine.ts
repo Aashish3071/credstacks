@@ -809,7 +809,7 @@ export async function concepts(who: Who, pack: Pack, direction?: string, reuseSt
   const entries = Array.isArray(brand.entries) ? brand.entries : [];
   const avatar = entries.find(e => e?.kind === "Avatars" && e.preferred);
   const voice = entries.find(e => e?.kind === "Voices" && e.preferred)?.voice;
-  const history=[];
+  const history:ReturnType<typeof fingerprint>[]=[];
   if(pack.adType==="ugc"){
     const result=await pool.query<{data:{concepts:Concept[];selected:number}}>(
       `select data from studio_items where user_id=$1 and data->>'record'='storyboard'
