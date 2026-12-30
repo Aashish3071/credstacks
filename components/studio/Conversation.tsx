@@ -491,7 +491,7 @@ export function Conversation({ account, route }: { account: boolean; route: stri
                         {demo && shot.view ? viewLabels[shot.view] : item?.doc.shots?.[i]?.moving ? "Product demo" : shot.view ? viewLabels[shot.view] : shot.action}
                         <small>{shot.line || shot.words}</small>
                         {(shot.camera || shot.light) && <small>{[shot.camera && "Camera: " + shot.camera, shot.light && "Light: " + shot.light].filter(Boolean).join(" ")}</small>}
-                        {demo && i === 2 && <small>{shot.action}</small>}
+                        {demo && (shot.view ? shot.view === "application" : i === 2) && <small>{shot.action}</small>}
                         {item?.doc.shots?.[i]?.originalFallback &&
                           <small>Label or grip unverified. Original photo used.</small>}
                         {!rendered && shot.view && <details className="editLine">

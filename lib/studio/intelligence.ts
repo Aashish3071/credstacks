@@ -41,6 +41,7 @@ export function rankIdeas(plans:Concept[], history:Signature[]) {
 
 // Allocate exactly 27 spoken seconds plus the real product end card.
 export function pace(shots:Shot[]) {
+  if(shots.length<3 || shots.length>5) throw new RangeError("Choose three to five scenes.");
   const duration=shots.map(s=>Math.max(4,Math.min(12,Math.round(s.seconds)||6)));
   let diff=27-duration.reduce((a,b)=>a+b,0);
   while(diff){

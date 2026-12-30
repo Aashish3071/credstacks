@@ -62,3 +62,7 @@
   .studio .ugcModes button {padding-inline:12px}
   .ugc .uShot {grid-template-columns:29% 1fr 19px}
 }
+
+.ugc .uShot img,.ugc .uStrip img {object-position:center 24%}
+.ugc .uPortrait img,.ugc .uPhoto img[src^="/studio/"] {object-fit:contain}
+.ugc .uPortrait p {text-align:center;padding:18px}

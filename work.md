@@ -1,13 +1,13 @@
 # Credstacks — development log
 
-**Updated 29 December 2026 · Production through [PR #27](https://github.com/Aashish3071/credstacks/pull/27)**
+**Updated 30 December 2026 · Production through [PR #27](https://github.com/Aashish3071/credstacks/pull/27)**
 
-## 29 December 2026 · UGC creative direction and review (PR #36)
+## 30 December 2026 · UGC creative direction and review (PR #36)
 
 - Added Auto and Custom paths from the brief through three concepts, creator, storyboard, scene editing and cost review. Users can switch paths or override individual decisions. Reuse an existing creator, pick Maya, Zoe or Daniel, or describe a fictional adult. Device speech previews are approximate.
-- Rank UGC concepts against up to ten recent selected storyboards for the same account and product name or image. Reuse style is optional. Direction now supports three to five spoken scenes, adjustable order in planning and per-scene camera, action, setting, lighting and pacing. Preserve 27 seconds plus a three-second end card. Caption, music and CTA edits reach rendering.
+- Rank UGC concepts against up to ten recent selected storyboards for the same account and product name or image. Reuse style is optional. Direction now supports three to five spoken scenes, adjustable scene order and per-scene camera, action, setting, lighting and pacing. Preserve 27 seconds plus a three-second end card. Caption, music and CTA edits reach rendering.
 - Visual concept sheets and optional shot previews use the image provider and private account storage. Planning limits apply. There is provider cost even though planning deducts zero Studio credits. Review stills are illustrative. Recheck identity, labels, hands, voice and exports on a live render before the January 5 launch.
-- Ten focused tests and mocked composer/API checks passed without paid calls. No production merge or billing changes.
+- Ten focused tests and mocked composer/API checks passed without paid calls. Checked the Vercel preview with a temporary ATTITUDE fixture. At 320px, selected Zoe, changed the demo script and angle and reached the 15-credit review. Auto reached review at 390px. The fixture used mock persistence and disabled generation. Removed the test pages after checking. No production merge or billing changes.
 
 ## 29 December 2026 · Unified Studio ([PR #36](https://github.com/Aashish3071/credstacks/pull/36), pending review)
 

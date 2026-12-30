@@ -46,6 +46,8 @@ function range(shots:Shot[],i:number){
 
 export function UgcDirector({initial,saved,enabled,balance,persist,generate,editBrief}:Props){
   const [p,update]=useState(initial);
+  const savedProject=useRef(initial);
+  const [position,move]=useState(0);
   const [index,select]=useState(-1);
   const [draft,change]=useState<Shot>();
   const [busy,work]=useState("");
@@ -68,7 +70,7 @@ export function UgcDirector({initial,saved,enabled,balance,persist,generate,edit
     return {...p,mode:manual?"custom":p.mode,concepts:concepts.map((x,i)=>i===selected?{...x,...patch}:x)};
   }
   function patch(patch:Partial<Concept>){fail("");update(withConcept(patch));}
-  function edit(i:number){select(i);change(c.shots[i]);fail("");}
+  function edit(i:number){select(i);move(i);change(c.shots[i]);fail("");}
   function cancel(){select(-1);change(undefined);fail("");}
   async function next(to:Stage,source=p,action:"save"|"film"|"frames"="save"){
     if(lock.current)return;
@@ -78,11 +80,13 @@ export function UgcDirector({initial,saved,enabled,balance,persist,generate,edit
       const nextProject={...source,stage:to,updated:Date.now(),concepts:[...source.concepts]};
       const chosen=source.concepts[source.selected];
       const checked=readConcept(chosen,pack,undefined,{voice:true,presenter:true});
+      if(!checked && (chosen.presenter?.trim().length??0)<20) throw Error("Describe the creator in at least 20 characters or choose a portrait.");
       if(!checked) throw Error("Check the creator description and script. Include a talking shot and a hands-on demonstration.");
       if(chosen.cta!==undefined && checked.cta!==chosen.cta.trim())throw Error("Check the end card text and language.");
       nextProject.concepts[source.selected]=checked;
       if(action==="frames")checked.frames=await frames(pack,checked);
       await persist(nextProject);
+      savedProject.current=nextProject;
       update(nextProject);cancel();show(0);
       if(action==="film") await generate(nextProject);
     } catch(e){fail(e instanceof Error?e.message:"Couldn’t save. Try again.");}
@@ -91,6 +95,10 @@ export function UgcDirector({initial,saved,enabled,balance,persist,generate,edit
   function back(){
     if(draft)return cancel();
     if(stage==="concept")return editBrief(p);
+    if(stage==="creator" && (c.presenter?.trim().length??0)<20){
+      update({...p,stage:"concept",concepts:concepts.map((item,i)=>i===selected?savedProject.current.concepts[i]:item)});
+      fail("");return;
+    }
     void next(stage==="review"?"board":stage==="board"?"creator":"concept");
   }
   function saveScene(){
@@ -98,8 +106,12 @@ export function UgcDirector({initial,saved,enabled,balance,persist,generate,edit
     const line=spoken(draft.line,pack);
     if(!line)return fail("Use up to 24 words in the selected language, with supplied facts and no personal testimonials.");
     if(draft.action.trim().length<15 || draft.setting.trim().length<15 || (draft.camera?.trim().length??0)<8)return fail("Describe the action and setting in at least 15 characters each, and the camera in at least 8.");
-    const shots=pace(c.shots.map((s,i)=>i===index?{...draft,line,words:line.slice(0,70),talk:talks(draft.view)}:s));
-    void next("board",withConcept({shots,frames:undefined,...(index===0?{hook:line.split(/\s+/).slice(0,8).join(" ").slice(0,70),preview:undefined}:{})}));
+    const ordered=c.shots.slice();
+    ordered.splice(index,1);
+    ordered.splice(position,0,{...draft,line,words:line.slice(0,70),talk:talks(draft.view)});
+    const shots=pace(ordered);
+    const opening=shots[0].line??shots[0].words;
+    void next("board",withConcept({shots,frames:undefined,...(index===0||position===0?{hook:opening.split(/\s+/).slice(0,8).join(" ").slice(0,70),preview:undefined}:{})}));
   }
   function thumb(i:number){
     const id=c.frames?.[i] ?? (i===c.shots.length?pack.photo:i===0?c.preview:talks(c.shots[i]?.view)?c.holding:undefined);
@@ -126,7 +138,7 @@ export function UgcDirector({initial,saved,enabled,balance,persist,generate,edit
         <small>Device read-through · Final voice may differ</small>
         <label>Action<textarea maxLength={300} rows={3} value={draft.action} onChange={e=>change({...draft,action:e.target.value})}/></label>
         <b>Camera angle</b>
-        <div className="uChoices">{["Eye level","Overhead","Side view"].map((angle,i)=><button key={angle} aria-pressed={draft.camera?.toLowerCase().includes(angle.toLowerCase())??false} onClick={()=>change({...draft,camera:angle+" · Close-up · Steady"})}>
+        <div className="uChoices">{["Eye level","Overhead","Side view"].map((angle,i)=><button key={angle} aria-pressed={draft.camera?.toLowerCase().includes(angle.toLowerCase())??false} onClick={()=>change({...draft,camera:[angle,...(draft.camera?.split(" · ").slice(1).length?draft.camera.split(" · ").slice(1):["Close-up","Steady"])].join(" · ")})}>
           <img src={"/studio/angle"+i+".webp"} alt=""/>{angle}</button>)}</div>
         <label>Camera direction<input maxLength={300} value={draft.camera??""} onChange={e=>change({...draft,camera:e.target.value})}/></label>
         <div className="uPair">{[["Close-up","Medium","Wide","Macro"],["Steady","Handheld","Slow push","Pan","Tracking"]].map((list,i)=>
@@ -140,6 +152,7 @@ export function UgcDirector({initial,saved,enabled,balance,persist,generate,edit
         <div className="uPair"><label>Shot type<select value={draft.view} onChange={e=>change({...draft,view:e.target.value as Shot["view"]})}>
           {(["speaker","in-hand","application"] as const).map(v=><option value={v} key={v}>{viewLabels[v]}</option>)}</select></label>
           <label>Target length<select value={draft.seconds} onChange={e=>change({...draft,seconds:Number(e.target.value)})}>{Array.from({length:9},(_,n)=><option key={n} value={n+4}>{n+4} sec</option>)}</select></label></div>
+        <label>Scene position<select value={position} onChange={e=>move(Number(e.target.value))}>{c.shots.map((_,i)=><option key={i} value={i}>{i+1}{i===0?" · Opening hook":""}</option>)}</select></label>
         <small>Timing adjusts across scenes to fit the voice and 30-second ad.</small>
         <button className="uPrimary" onClick={saveScene}>Save scene →</button>
       </div>:stage==="concept"?<div className="uBody">
@@ -155,7 +168,7 @@ export function UgcDirector({initial,saved,enabled,balance,persist,generate,edit
           if(person===c.creator&&!c.reuse)return;
           patch({creator:person,presenter:cast[person],voice:person==="Daniel"?"male":"female",reuse:undefined,holding:undefined,frames:undefined,preview:undefined});
         }}><img src={"/studio/"+person+".webp"} alt=""/>{person}</button>)}</div>
-        <div className="uPhoto">{thumb(Math.max(0,c.shots.findIndex(s=>s.talk)))}</div>
+        <div className="uPhoto uPortrait">{c.holding?<BlobImg key={c.holding} id={c.holding} alt={name}/>:creator?.doc.presenterPhoto?<BlobImg key={creator.id} id={creator.doc.presenterPhoto} alt={name}/>:c.creator&&!creator?<img src={"/studio/"+c.creator+".webp"} alt={name}/>:<p>{name} · Preview available with scene previews</p>}</div>
         <button className="uSecondary" onClick={()=>patch({creator:undefined,reuse:undefined,presenter:"",holding:undefined,frames:undefined,preview:undefined})}>Describe a different creator</button>
         {!c.creator&&!c.reuse&&<label>Fictional adult creator<textarea maxLength={300} placeholder="Appearance, clothing and speaking style" value={c.presenter??""} onChange={e=>patch({presenter:e.target.value,frames:undefined,holding:undefined,preview:undefined})}/></label>}
         {saved.length>0&&<label>Saved creator and voice<select value={c.reuse??""} onChange={e=>patch({reuse:e.target.value||undefined,frames:undefined,holding:undefined,preview:undefined})}><option value="">New creator</option>{saved.map(x=><option value={x.id} key={x.id}>{x.name}</option>)}</select></label>}
@@ -178,7 +191,7 @@ export function UgcDirector({initial,saved,enabled,balance,persist,generate,edit
         <div className="uPhoto">{thumb(frame)}<small>{frame===c.shots.length?"End card":c.frames?"Storyboard preview":"Reference image"}</small></div>
         <div className="uStrip">{[...c.shots,null].map((s,i)=><button key={i} aria-label={s?"Preview scene "+(i+1):"End card"} aria-pressed={i===frame} onClick={()=>show(i)}>{thumb(i)}</button>)}</div>
         <p>{c.shots[frame]?.line??cta}</p>
-        {!c.frames&&frameButton}
+        {!c.frames&&<>{frameButton}<small>Scene previews use a limited AI planning round.</small></>}
         <button className="uLine" onClick={()=>next("creator")}><b>Creator</b><span>{name} <Pencil/></span></button>
         <button className="uLine" onClick={()=>next("board")}><b>Script & shots</b><span>{c.shots.length+1} scenes <Pencil/></span></button>
         <label className="uLine">Captions · {langs.find(l=>l.id===pack.lang)?.label}<input type="checkbox" checked={c.captions!==false} onChange={e=>patch({captions:e.target.checked})}/></label>
