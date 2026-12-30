@@ -136,7 +136,7 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
         <small>{d.mode==="custom"?"Choose your creator and direct each shot after planning.":"We’ll recommend a creator and shots. You can change anything before filming."}</small>
         <label><input type="checkbox" checked={!!d.reuseStyle} onChange={e=>set({reuseStyle:e.target.checked})}/> Reuse the style of a previous ad for this product</label>
       </div>}
-      {video && <small>Planning uses 0 credits. Keep {cost} credits available for a {format==="ugc"?30:15}-second ad. Review the storyboard and cost before rendering.</small>}
+      {video && <small>Planning uses 0 credits. {ugc?"A 30-second ad costs "+cost+" credits.":"Product videos start at "+cost+" credits for 15 seconds."} Review the storyboard and cost before rendering.</small>}
       {(video || d.source || d.subject || photo) && <div className={styles.row}>
         <label>Product name<input value={d.subject} placeholder={video?"Required for video":"Optional"} maxLength={video?60:80} onChange={e=>set({subject:e.target.value})}/></label>
         <label>Product facts or offer<input value={d.detail} placeholder="Optional" maxLength={300} onChange={e=>set({detail:e.target.value})}/></label>

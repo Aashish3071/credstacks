@@ -2,7 +2,7 @@
 import { CanvasSource, CanvasSink, AudioBufferSink, AudioBufferSource, Input, BlobSource, ALL_FORMATS, Output, Mp4OutputFormat, WebMOutputFormat, BufferTarget, QUALITY_HIGH, getFirstEncodableVideoCodec, getFirstEncodableAudioCodec } from "mediabunny";
 import { asEndCard, captionAt, endsWithCard, hasSound, heightOf, type Doc, type Size } from "./doc";
 import { draw, END_FADE, END_SECONDS, loadFonts, MOTION_SECONDS, type Assets, type Picture } from "./draw";
-import { exportIssue } from "./quality";
+import { exportIssue, loadMedia } from "./quality";
 import { voicePresent } from "./ugc";
 import { getBlob } from "./store";
 
@@ -143,7 +143,10 @@ const decoded = new Map<string, Promise<AudioBuffer | null>>();
 function soundOf(id: string, ctx: BaseAudioContext): Promise<AudioBuffer | null> {
   let hit = decoded.get(id);
   if (!hit) {
-    hit = getBlob(id).then(async (b) => (b ? ctx.decodeAudioData(await b.arrayBuffer()) : null)).catch(() => {
+    hit = loadMedia(()=>getBlob(id)).then(async b=>{
+      if(!b) { decoded.delete(id); return null; }
+      return ctx.decodeAudioData(await b.arrayBuffer());
+    }).catch(() => {
       decoded.delete(id);
       return null;
     });
@@ -162,6 +165,7 @@ export async function mixSound(doc: Doc): Promise<AudioBuffer> {
     doc.music ? soundOf(doc.music, ctx) : null,
   ]);
   voices.forEach((v, i) => {
+    if (shots[i].voice && !v) throw Error("Missing audio in shot "+(i+1)+". Retry assembly.");
     if (doc.productOverlay && (!v || v.duration > parts[i].seconds + 0.08 ||
         !voicePresent(v.getChannelData(0), v.sampleRate))) {
       decoded.delete(shots[i].voice ?? "");
@@ -224,7 +228,7 @@ export async function exportVideo(doc: Doc, size: Size, onProgress: (n: number) 
 
   // A product video plays its shots in order, each with its caption. A single clip is one shot without one.
   const parts = doc.media?.kind !== "video" ? [] : doc.shots?.length ? doc.shots.map((s) => ({ blob: s.blob, words: s.words as string | undefined })) : [{ blob: doc.media.blob, words: undefined }];
-  const clips = await Promise.all(parts.map(async (p) => (p.blob ? await (local?.resolve ?? getBlob)(p.blob) : null)));
+  const clips = await Promise.all(parts.map(async (p) => (p.blob ? await loadMedia(()=>(local?.resolve ?? getBlob)(p.blob!)) : null)));
   if (clips.some((c) => !c)) throw new Error("A video clip is missing from this browser.");
   const source = new CanvasSource(c, { codec, quality: QUALITY_HIGH });
   output.addVideoTrack(source, { frameRate: FPS });

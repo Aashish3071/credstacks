@@ -35,3 +35,24 @@ test("reject short or silent final files and allow frame rounding",()=>{
   assert.ok(exportIssue(30,30,true,false));
   assert.equal(exportIssue(30,29.98,true,true),null);
 });
+
+import { loadMedia } from "../lib/studio/quality";
+
+test("matched product variants override generic images without selecting a sibling",()=>{
+  const html='<script type="application/ld+json">'+JSON.stringify({"@type":"ProductGroup",name:"Body cream",hasVariant:[
+    {"@type":"Product",name:"Unscented",url:"/cream?variant=1",image:"plain.jpg"},
+    {"@type":"Product",name:"Pear & Amber",url:"/cream?variant=2",image:"pear.jpg"}
+  ]})+'</script>';
+  assert.equal(metadata(html,true,undefined,"2").image,"pear.jpg");
+  assert.equal(metadata(html,true,undefined,"3").image,undefined);
+});
+
+test("retry an interrupted media read once, without regenerating",async()=>{
+  let count=0;
+  const data=await loadMedia(async()=>{if(!count++) throw Error("network");return "original";});
+  assert.equal(data,"original");
+  assert.equal(count,2);
+  let missing=0;
+  await assert.rejects(loadMedia(async()=>{missing++;throw Error("missing");}));
+  assert.equal(missing,2);
+});

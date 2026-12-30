@@ -121,6 +121,7 @@ export function Create({route,sample}:{route:string; sample?:Pick<Draft,"format"
         {photo && <button disabled={busy} aria-label="Remove reference image" onClick={()=>set({photo:null})}><BlobImg id={photo} alt=""/> ×</button>}
         {d.source && <button disabled={busy} aria-label="Remove imported details" onClick={()=>set({source:undefined,subject:"",detail:"",photo:photo===d.importedPhoto ? null : photo,importedPhoto:null})}><span>{d.source}</span> ×</button>}
       </div>}
+      {d.source && <small>Check the product photo, variant and claims before generating. Edit the details below if needed.</small>}
       <ArtDirector d={d} photo={photo} set={set} busy={busy} pendingLink={linkOpen} setBusy={setBusy} fail={setProblem}
         takePhoto={takePhoto} addLink={()=>open(true)} importProduct={importProduct}/>
     </div>

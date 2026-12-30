@@ -93,7 +93,7 @@ async function head(url: URL, signal: AbortSignal, image = false, product = fals
 }
 
 // Read a single Product, never a recommendation list or a rendered script.
-function structuredProduct(html: string) {
+function structuredProduct(html: string, variant?:string) {
   for (const tag of html.split(/<script\b/i).slice(1, 81)) {
     const start = tag.indexOf(">");
     if (start < 0 || !/application\/ld\+json/i.test(tag.slice(0, start))) continue;
@@ -109,8 +109,21 @@ function structuredProduct(html: string) {
       // Prefer an explicit primary entity. Do not traverse recommendation arrays.
       const primary = objects.map(n => resolve(n.mainEntity as Node)).filter(product);
       const results = primary.length ? primary : objects.filter(product);
+      if (!results.length && variant) {
+        const groups=objects.filter(n=>n["@type"]==="ProductGroup");
+        if(groups.length===1) results.push(groups[0]);
+      }
       if (results.length !== 1) continue;
-      const data = results[0];
+      const parent = results[0];
+      // A generic page title can cover many sizes or scents. Only attach a variant
+      // when the page explicitly links that exact variant ID to a named product.
+      const options = [parent.hasVariant].flat().map(entry=>resolve(entry as Node)).filter(product);
+      const selected = variant && options.find(entry=>{
+        if(typeof entry.url!=="string") return false;
+        try { return new URL(entry.url,"https://store.invalid").searchParams.get("variant")===variant; }
+        catch { return false; }
+      });
+      const data = selected ? {...parent,...selected} : parent;
       const image = [data.image].flat().map(entry => {
         if (typeof entry === "string") return entry;
         if (!entry || typeof entry !== "object") return undefined;
@@ -146,7 +159,7 @@ export function productUrl(value:string) {
   return url;
 }
 
-export function metadata(html: string, product = false, candidates?: Set<string>) {
+export function metadata(html: string, product = false, candidates?: Set<string>, variant?: string) {
   const fields = new Map<string, string>();
   for (const [tag] of html.matchAll(/<meta\b[^>]{1,4096}>/gi)) {
     const attrs = Object.fromEntries(
@@ -169,7 +182,7 @@ export function metadata(html: string, product = false, candidates?: Set<string>
       .replace(/&#39;|&apos;/gi, "'")
       .replace(/\s+/g, " ")
       .trim();
-  const listing = product ? structuredProduct(html) : undefined;
+  const listing = product ? structuredProduct(html,variant) : undefined;
   const visible = product ? visibleListing(html) : undefined;
   const sources = product ? [listing?.image,visible?.image,fields.get("og:image:secure_url"),fields.get("og:image"),fields.get("og:image:url"),fields.get("twitter:image"),fields.get("twitter:image:src")]
     .map(src=>clean(src??"")).filter(Boolean) : [];
@@ -213,7 +226,7 @@ export async function readWebsite(value: string, product = false) {
       continue;
     }
     const candidates=new Set<string>();
-    const data = metadata(html, product,candidates);
+    const data = metadata(html, product,candidates,url.searchParams.get("variant") ?? undefined);
     if (!data.name && !data.description) throw Error();
     if (product && (/^(robot check|access denied|just a moment|captcha|verify you are human|sign in|amazon[.]com$)/i.test(data.name) ||
       /<form[^>]{0,1024}validateCaptcha/i.test(html))) throw Error();

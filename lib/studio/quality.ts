@@ -24,3 +24,13 @@ export function exportIssue(expected:number, seconds:number, needsAudio:boolean,
   if(needsAudio&&!audio) return "The exported audio track is missing or cannot play. Retry assembly.";
   return null;
 }
+
+// Only use for existing media. A read failure must never resubmit generation.
+export async function loadMedia<T>(read:()=>Promise<T>):Promise<T> {
+  try {
+    const result=await read();
+    if(result!=null) return result;
+  } catch { /* transient file read */ }
+  await new Promise(resolve=>setTimeout(resolve,350));
+  return read();
+}
