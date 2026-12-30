@@ -1,15 +1,16 @@
 # Credstacks — development log
 
-**Updated 30 December 2026 · Merged to main through [PR #38](https://github.com/Aashish3071/credstacks/pull/38)**
+**Updated 30 December 2026 · Merged to main through [PR #39](https://github.com/Aashish3071/credstacks/pull/39)**
 
 Merged #37 (5eee3d9) into main, retargeted #38 to main and merged it (016eac6). Both Vercel previews passed.
 
-## 30 December 2026 · Visual review for static ads (PR branch)
+## 30 December 2026 · Visual review for static ads ([PR #39 merged](https://github.com/Aashish3071/credstacks/commit/2952bcd939410a6f06d9f4cca30e1613010905c9))
 
 - Auto ranks three directions in one Gateway planning request. It uses up to six recent examples for the product, penalizes repeated hook openings and similar scenes, and rotates type and placement. Explicit copy, manual controls and image-only requests have separate paths. This is bounded variety, not an unlimited uniqueness guarantee.
 - Before saving an Auto image, the browser samples the selected crop, tests text contrast, background variation, placement and size, and adds backing where needed. Look can repeat the review after edits. No new image or vision call is required for review. An unavailable canvas leaves the original design editable.
 - Fixed invisible CTA text when Main and Words match. Checked 16 focused offline tests plus simulated composer and API cases. Vercel fixture QA reproduced the white-on-white case with 1999, 2500, Tell them and Shop Now. Both downloaded PNGs had legible buttons. Tested Poster, Elegant, undo, colour correction and returning to Words. Checked Bold, review and the Look tab at 320 and 390 CSS pixels in embedded previews. The fixture is separate from this PR.
-- Still to verify with fresh paid images: short-brief variety and label clearance on real products. Pixel contrast is not semantic product detection. Review each crop after resizing or manual changes. No production changes or generation spend in this pass.
+- Still to verify with fresh paid images: short-brief variety and label clearance on real products. Pixel contrast is not semantic product detection. Review each crop after resizing or manual changes. The preview build passed before merge. No generation credits spent during development or merge.
+- Next validation once funded: run the same short Instagram brief three times on the SUGAR listing. Compare untouched exports for hook, composition, typography, product clearance and CTA contrast across feed, square and story. Record manual fixes, elapsed time and cost per usable ad.
 
 ## 30 December 2026 · Production SUGAR test
 
