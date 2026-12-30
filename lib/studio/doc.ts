@@ -39,7 +39,7 @@ export type Crop = { x: number; y: number; zoom: number };
 export type Focus = { x: number; y: number; w: number; h: number };
 
 export type Doc = {
-  art?: Pick<import("./direction").Direction, "position" | "align" | "scale"> & { integrated?: boolean };
+  art?: Pick<import("./direction").Direction, "position" | "align" | "scale"> & { integrated?: boolean; autoReview?: boolean; protect?: string[] };
   layout: Layout;
   font: Font;
   main: string;
@@ -304,7 +304,15 @@ export function plan(pen: Pen, doc: Doc, size: Size, logoShape: number | null, p
   };
   const pill = (t: Text, base: number, max: number, fill: string, text: string): Box => {
     const b = set(t, base, max - base * 2.2, 1, text, { font: "sans", weight: 600 });
-    return { ...b, w: b.w + base * 2.6, h: b.px * 1.18 + base * 1.15, color: tint(t.color, text), pill: fill };
+    // Main and Words are independent controls. Keep explicit button ink
+    // when possible and adjust the fill if both swatches end up identical.
+    let ink = tint(t.color, text);
+    const opposite = (c:string) => contrast(c,"#000000") > contrast(c,"#ffffff") ? "#000000" : "#ffffff";
+    if (contrast(ink,fill)<4.5) {
+      if (t.color) fill=opposite(ink);
+      else ink=opposite(fill);
+    }
+    return { ...b, w: b.w + base * 2.6, h: b.px * 1.18 + base * 1.15, color: ink, pill: fill };
   };
   const headBase = (t: Text, scale: number) => {
     const f = t.font ?? doc.font;

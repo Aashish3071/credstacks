@@ -7,6 +7,7 @@ import { concepts } from "@/lib/studio/api";
 import { goals, langs, type Pack } from "@/lib/studio/recipes";
 import { IMAGE_CREDITS, UGC_CREDITS, PRODUCT_VIDEO_CREDITS } from "@/lib/studio/credits";
 import { sizes, fonts, newDoc, readableOn } from "@/lib/studio/doc";
+import { recentDirections } from "@/lib/studio/variation";
 import { copyPolicy, productLink, staticSubject, type Direction, type Intent } from "@/lib/studio/direction";
 import { newId, getBlob } from "@/lib/studio/store";
 import { shrink } from "@/lib/studio/media";
@@ -27,7 +28,7 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
   d: Draft; photo: string | null; set: (change: Partial<Draft>) => void;
   busy: boolean; pendingLink: boolean; setBusy: (v:boolean) => void; fail: (message:string) => void;
 }) {
-  const { left, add, brand } = useStudio();
+  const { left, add, brand, items } = useStudio();
   const lock = useRef(false);
   const state: CreativeState = d.creative ?? {
     intent: { facts:d.detail, audience:"", objective:"", style:d.prompt ?? "", language:"English" },
@@ -83,6 +84,11 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
         const body = new FormData();
         body.set("subject",subject);
         body.set("size",size);
+        const recent = items.filter(i=>i.kind==="image" && i.status!=="failed" && i.ask?.brief.art &&
+          ((subject!=="Product in the reference photo" && i.ask.brief.subject.trim().toLowerCase()===subject.toLowerCase()) || (photo && i.ask.photo===photo)))
+          .sort((a,b)=>b.created-a.created).slice(0,6)
+          .map(i=>({...i.ask!.brief.art!.direction,...i.doc.art,font:i.doc.font}));
+        body.set("recent",JSON.stringify(recentDirections([...options,...recent])));
         if (!plan) body.set("mode","auto");
         body.set("intent",JSON.stringify(intent));
         if (reference) body.set("photo",await shrink(reference,1024),"photo.jpg");
@@ -105,7 +111,7 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
         media:null, headline, detail:"", cta});
       const detail = doc.texts.find(t=>t.id==="detail");
       if (detail) detail.text = direction.support ?? "";
-      doc.art = {position,align,scale,integrated:true};
+      doc.art = {position,align,scale,integrated:true,autoReview:auto && !clean};
       await add({name:subject+" · "+direction.title,kind:"image",size,status:"working",doc,
         ask:{photo,brief:{kind:"image",subject,goal:d.goal ?? "intro",scene:"studio",motion:"reveal",
           color,business:"",hasPhoto:!!photo,art:{intent,direction,size}}}});
