@@ -1,0 +1,71 @@
+import { findFault } from "../lib/studio/planner";
+import test from "node:test";
+import assert from "node:assert/strict";
+import { productLink, readIdeas, readIntent, staticSubject } from "../lib/studio/direction";
+import { readBrief, writePrompt } from "../lib/studio/recipes";
+import { newDoc, plan, type Pen } from "../lib/studio/doc";
+
+const intent = readIntent({objective:"First orders", audience:"Runners", style:"Cut paper", facts:"Pear and amber"});
+const ideas = ["Bathroom shelf","Macro texture","Gym bag"].map((scene,i)=>({title:scene,scene,headline:"Hook "+i,scale:9}));
+const input = {kind:"image",subject:"ATTITUDE",goal:"intro",scene:"studio",motion:"reveal",hasPhoto:true};
+
+test("three concepts require different scenes and hooks",()=>{
+  assert.equal(readIdeas(JSON.stringify({ideas})).length,3);
+  assert.deepEqual(readIdeas(JSON.stringify({ideas:[ideas[0],ideas[1],ideas[0]]})),[]);
+  assert.deepEqual(readIdeas(JSON.stringify({ideas:ideas.slice(1)})),[]);
+});
+test("the selected prompt and brief reach the image model, copy stays editable",()=>{
+  const brief = readBrief({...input,art:{intent,direction:ideas[2]}});
+  assert.ok(brief?.art);
+  const prompt = writePrompt(brief);
+  for (const part of ["Runners","First orders","Pear and amber","Cut paper","Gym bag","label"]) assert.ok(prompt.includes(part));
+  assert.ok(!prompt.includes("Hook 2"));
+  assert.equal(brief.art.direction.scale,1.3);
+  assert.equal(readBrief({...input,art:{}}),null);
+  assert.ok(readBrief(input));
+});
+test("editable type follows placement in every export size",()=>{
+  const doc = newDoc({layout:"overlay",font:"serif",main:"#111111",on:"#ffffff",media:null,logo:null,name:"",headline:"Pear",detail:"",cta:"Shop"});
+  const pen = {measureText:(s:string)=>({width:s.length*35})} as unknown as Pen;
+  for (const size of ["4:5","9:16","1:1"] as const) {
+    doc.art = {position:"top",align:"right",scale:.85};
+    const a = plan(pen,doc,size,null);
+    doc.art = {position:"bottom",align:"left",scale:1};
+    const b = plan(pen,doc,size,null);
+    const top = a.boxes.find(x=>x.id==="headline")!;
+    const bottom = b.boxes.find(x=>x.id==="headline")!;
+    assert.ok(top.y < bottom.y && top.x > bottom.x);
+    assert.equal(top.font,"serif");
+    assert.ok(a.boxes.some(x=>x.id==="cta"));
+  }
+});
+
+test("product review rejects a changed label, a changed product and incomplete checks",async()=>{
+  const photo = {type:"image/jpeg",bytes:new ArrayBuffer(1)};
+  const verdict = {same_subject:true,stray_text:false,extra_hands:false,label_present:true,reference:"ATTITUDE",candidate:"ATTITUDE"};
+  const review = (overrides:object) => findFault(photo,photo,async()=>JSON.stringify({...verdict,...overrides}));
+  assert.equal(await review({}),"passed");
+  assert.equal(await review({candidate:"ATTITVDE"}),"text");
+  assert.equal(await review({same_subject:false}),"subject");
+  assert.equal(await review({label_present:undefined}),"unchecked");
+});
+
+test("static creation accepts listing, photo or prompt independently and rejects an empty brief",()=>{
+  assert.equal(staticSubject("  Body Cream  ",null,"",""),"Body Cream");
+  assert.equal(staticSubject("","photo-id","",""),"Product in the reference photo");
+  assert.equal(staticSubject("",null,"A pear on a marble shelf",""),"A pear on a marble shelf");
+  assert.equal(staticSubject("",null,"","Imported listing description"),"Imported listing description");
+  assert.equal(staticSubject(" ",null," "," "),"");
+});
+
+test("links in a brief are imported before generation",()=>{
+  assert.equal(productLink("Show https://store.example/a?size=4&color=red. Use a blue scene"),"https://store.example/a?size=4&color=red");
+  assert.equal(productLink("Use a warm afternoon scene"),undefined);
+});
+test("selected aspect ratio travels to the art prompt and rejects unexpected values",()=>{
+  for(const size of ["1:1","4:5","9:16","invalid"]){
+    const brief=readBrief({...input,art:{size,intent,direction:ideas[0]}});
+    assert.ok(brief?.art);
+    assert.ok(writePrompt(brief).includes((size==="invalid"?"4:5":size)+" crop"));
+  }
+});

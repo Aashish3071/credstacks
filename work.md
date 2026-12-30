@@ -1,6 +1,27 @@
 # Credstacks — development log
 
-**Updated 27 December 2026 · Production through [PR #27](https://github.com/Aashish3071/credstacks/pull/27)**
+**Updated 30 December 2026 · Production through [PR #27](https://github.com/Aashish3071/credstacks/pull/27)**
+
+## 30 December 2026 · UGC creative direction and review (PR #36)
+
+- Added Auto and Custom paths from the brief through three concepts, creator, storyboard, scene editing and cost review. Users can switch paths or override individual decisions. Reuse an existing creator, pick Maya, Zoe or Daniel, or describe a fictional adult. Device speech previews are approximate.
+- Rank UGC concepts against up to ten recent selected storyboards for the same account and product name or image. Reuse style is optional. Direction now supports three to five spoken scenes, adjustable scene order and per-scene camera, action, setting, lighting and pacing. Preserve 27 seconds plus a three-second end card. Caption, music and CTA edits reach rendering.
+- Visual concept sheets and optional shot previews use the image provider and private account storage. Planning limits apply. There is provider cost even though planning deducts zero Studio credits. Review stills are illustrative. Recheck identity, labels, hands, voice and exports on a live render before the January 5 launch.
+- Ten focused tests and mocked composer/API checks passed without paid calls. Checked the Vercel preview with a temporary ATTITUDE fixture. At 320px, selected Zoe, changed the demo script and angle and reached the 15-credit review. Auto reached review at 390px. The fixture used mock persistence and disabled generation. Removed the test pages after checking. No production merge or billing changes.
+
+## 29 December 2026 · Unified Studio ([PR #36](https://github.com/Aashish3071/credstacks/pull/36), pending review)
+
+- Replaced the format landing page and Brand navigation with one prompt, image and product link composer. Studio and My ads share a header with plan balance and account access. Saved work and existing assets remain intact.
+- Added inline link review, drop and clipboard uploads, static output ratios, optional copy controls, and direct video storyboard planning. Review concepts and render estimates before filming. Recent ads include resumable storyboards. Empty accounts get example prompts from the approved design.
+- Seven focused tests passed, including URL detection and aspect ratio handling. Mocked API checks covered planning, missing photos, charging and refund handling. No paid generation. Live creative quality, billing and exports remain unverified.
+- Vercel preview checked on desktop and at 320, 390 and 560 CSS pixels. Exercised format changes, square output selection, sample prompts, copy settings, My ads, video input validation and link recovery. The preview lacked connected account services for the ATTITUDE listing. Removing the failed URL retained the brief. An authenticated test is still needed for successful import, rendering, saving and downloading.
+
+## 29 December 2026 · Static creative redesign (branch, pending review)
+
+- Reproduced the default template path on production with ATTITUDE. Returning to Static reset the scene while keeping the product name.
+- Removed the free template editor, blank designs and photo animation shortcut. The old test URL redirects to AI creation. Existing saved projects remain editable. Static ads accept a product link, a photo or a prompt independently. Direct prompts and three optional AI concepts use audience, objective, product facts, language and visual direction. Concepts are text previews. One selected render costs one Studio credit. Concept planning uses a separate rate limit and incurs provider cost.
+- Editable copy, typography, alignment, scale, shade and branding travel with the design. The source photo is passed to generation and existing label review. Missing references stop the request. Model review cannot guarantee identical packaging.
+- Five zero-spend tests passed for input modes, concept parsing, prompt construction, simulated product review and overlay placement across export ratios. Initial preview checks confirmed AI mode and retention of the ATTITUDE brief, typeface and placement on returning from Home. Pending live verification of model outputs, account metering, mobile UI and export quality. No billing changes.
 
 ## Current position
 

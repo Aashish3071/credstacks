@@ -14,6 +14,7 @@ export async function POST(req: Request) {
     const photo = await readPhoto(form);
     const brief = readBrief(JSON.parse(String(form.get("brief"))));
     if (!brief || brief.kind !== "image") throw new Shown("Some choices are missing. Please check the form.", 400);
+    if (brief.art && brief.hasPhoto && !photo) throw new Shown("Add the reference photo again.", 400);
     const ref = newRef();
     await spendOne(user, "image", ref);
     try {

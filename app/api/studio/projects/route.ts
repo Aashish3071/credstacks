@@ -46,6 +46,11 @@ export async function PUT(req: Request) {
       messages: data.messages.slice(0, 12).map((m) => String(m).slice(0, 800)),
       concepts,
       selected: Number(data.selected),
+      mode: data.mode==="custom" ? "custom" : "auto",
+      stage: ["creator","board","review"].includes(String(data.stage)) ? String(data.stage) : "concept",
+      prompt:typeof data.prompt==="string"?data.prompt.slice(0,1500):undefined,
+      facts:typeof data.facts==="string"?data.facts.slice(0,300):undefined,
+      reuseStyle:data.reuseStyle===true,
       updated: Date.now(),
       item: data.item,
     };

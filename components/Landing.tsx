@@ -72,7 +72,7 @@ function EditorSample() {
 function Product() {
   const [playing, play] = useState(false);
   return <section id="product" className="options-home">
-    <div><h2>Image ads</h2><p>Keep the original shot or use AI to change the scene.</p>
+    <div><h2>Image ads</h2><p>Describe your scene or choose from three AI concepts.</p>
       <div className="before-after"><img loading="lazy" src="/pair0.webp" alt="Liora bottle on grey" /><Arrow /><img loading="lazy" src="/art0.webp" alt="Example campaign on red" /></div>
     </div>
     <div><h2>Video ads</h2><p>Preview a slow zoom on a still photo.</p>
@@ -88,7 +88,7 @@ const questions = [
   { q: "What files can I download?", a: "Export PNG images. Video exports use MP4 or WebM depending on browser support. Download the sizes you need, then upload them to your social account or ads manager." },
   { q: "How do I turn a product link into a UGC ad?", a: "Choose UGC ad in Studio and paste a public product URL. Check the imported photo, confirm a product detail and review three storyboards. You can edit the script and see the credits needed before you render. If a store blocks imports, upload your photo directly." },
   { q: "Can I write ads in Hindi?", a: "Choose Hindi, Hinglish or English in the Studio. You can adjust the wording before you export." },
-  { q: "Will AI change my product?", a: "Generated scenes can alter fine details. Check labels, colours and packaging against the original, or use the original photo when those details need to stay exact." },
+  { q: "Will AI change my product?", a: "Generated scenes can alter fine details. Use a clear reference photo and check labels, colours and packaging against the original before publishing." },
 ];
 
 export function Landing() {
@@ -99,9 +99,9 @@ export function Landing() {
       <section className="opening-ad" data-sample={samples[shown].id}>
         <div className="pitch">
           <h1 style={{ textWrap: "balance" }}>Create image ads, product videos and <span>UGC with AI.</span></h1>
-          <p>Start with a product photo or link. Choose a style and preview your ad for Instagram and Facebook.</p>
+          <p>Start with a link, image or prompt. Direct your scene and generate ads for Instagram and Facebook.</p>
           <a className="btn main" href="/studio">Create your first ad <Arrow /></a>
-          <small>Free photo editor. AI generation uses credits.</small>
+          <small>See the credit cost before you generate.</small>
         </div>
         <div className="show">
             <HeroPhone paused={paused} shown={shown} onShow={setShown} />
@@ -122,15 +122,15 @@ export function Landing() {
       <section id="how" className="steps-home">
         <h2>How it works</h2>
         <ol>
-          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h20v16H2z M2 17l6-6 5 5 3-3 6 6 M17 8a1 1 0 1 0 0 .1" /></svg><h3>Add your product</h3><p>Paste a listing or upload a clear photo. Check that the packaging matches the variant you sell.</p></li>
-          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8l10-5 10 5-10 5z M2 12l10 5 10-5 M2 16l10 5 10-5" /></svg><h3>Choose a direction</h3><p>Compare static layouts or review three video concepts and adjust the script for your audience.</p></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h20v16H2z M2 17l6-6 5 5 3-3 6 6 M17 8a1 1 0 1 0 0 .1" /></svg><h3>Add your product</h3><p>Import a listing, upload a clear photo or describe the ad you want.</p></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8l10-5 10 5-10 5z M2 12l10 5 10-5 M2 16l10 5 10-5" /></svg><h3>Choose a direction</h3><p>Write your own prompt or compare AI concepts. For video, review the script and shots before generation.</p></li>
           <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4H3v17h17V11 M8 16l1-4 10-10 3 3-10 10z" /></svg><h3>Check the details</h3><p>Confirm the price, dates and call to action before you export.</p></li>
         </ol>
         <a href="/how-it-works" className="more">See the full walkthrough</a>
       </section>
       <section className="plans-home">
-        <h2>Start creating for free.</h2>
-        <div><article><h3>Free</h3><p>Use your own photos, add movement and download as many versions as you need.</p><a className="btn main" href="/signup">Start free</a></article>
+        <h2>Generate first. Fine-tune every detail.</h2>
+        <div><article><h3>Static ads</h3><p>Generate a scene for your product, then edit your headline and call to action.</p><a className="btn main" href="/studio#static">Generate an ad</a></article>
         <article><h3>AI ads</h3><p>One credit makes one image. Videos use a few more. Monthly plans and recharges are coming soon.</p><a className="more" href="/pricing">See what each plan makes</a></article></div>
       </section>
       <Questions items={questions} />
