@@ -4,7 +4,10 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { currentPerson, deleteAccount, sendConfirmation, signOut, type Person } from "@/lib/studio/account";
 import * as api from "@/lib/studio/api";
 import type { Pack } from "@/lib/studio/recipes";
-import { forgetPictures, posterOf, shrink } from "@/lib/studio/media";
+import { reviewDesign } from "@/lib/studio/review";
+import { place } from "@/lib/studio/variation";
+import { loadFonts } from "@/lib/studio/draw";
+import { openPicture, forgetPictures, posterOf, shrink } from "@/lib/studio/media";
 import { bringLocalWork, deleteItem, forgetCache, getBlob, getBrand, keepsWork, listItems, localWork, newId, openAccount, saveBlob, saveBrand, saveItem, thisBrowser, tidy, type Brand, type Item } from "@/lib/studio/store";
 import { AccountForm } from "@/components/AccountForm";
 import { Mark } from "@/components/Chrome";
@@ -109,8 +112,22 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
           if (ask.photo && !photo) throw new Error("The reference photo is missing. Add it again before generating.");
           const made = await api.makeImage(ask.brief, photo ? await shrink(photo, 1600) : null);
           if (!current()) return;
-          const blob = await saveBlob(await shrink(made));
-          await patch(id, { status: "ready", doc: { ...current()!.doc, media: { blob, kind: "image" } } });
+          const file = await shrink(made);
+          const blob = await saveBlob(file);
+          if (!current()) return;
+          let doc = item.doc;
+          if (doc.art?.autoReview) {
+            try {
+              const [media] = await Promise.all([openPicture(file),loadFonts()]);
+              const recent = [...live.current.values()].filter(i=>i.id!==id && i.doc.art && i.status!=="failed" &&
+                i.ask?.brief.subject===ask.brief.subject).sort((a,b)=>b.created-a.created).slice(0,5);
+              doc = reviewDesign(doc,item.size,{media,logo:null},ask.brief.art?.intent.style,recent.map(i=>place(i.doc.art!)));
+            } catch {
+              // A review failure must never turn a paid, completed image into a retry.
+              console.warn("Image saved without automatic design review.");
+            }
+          }
+          await patch(id, { status: "ready", doc: { ...doc, media: { blob, kind: "image" } } });
         } else {
           let job = item.job;
           if (!job) {
@@ -404,4 +421,25 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
       </div>
     </StudioCtx.Provider>
   );
+}
+
+import { newDoc } from "@/lib/studio/doc";
+export function CheckStatic(){
+ const [item,setItem]=useState<Item|null>(null);
+ const draft=useRef<Draft|null>(null);
+ useEffect(()=>{
+   const c=document.createElement("canvas");c.width=800;c.height=1000;
+   const pen=c.getContext("2d")!;pen.fillStyle="#a80523";pen.fillRect(0,0,800,1000);
+   pen.fillStyle="#171313";pen.fillRect(335,520,130,360);
+   c.toBlob(async b=>{
+     const blob=await saveBlob(b!);
+     const doc=newDoc({layout:"overlay",main:"#ffffff",on:"#ffffff",font:"sans",media:{blob,kind:"image"},logo:null,name:"",headline:"Leave the brushes behind.",detail:"",cta:""});
+     doc.art={integrated:true,align:"left",position:"top",scale:1};
+     setItem({id:"sample",name:"Contrast check",kind:"image",status:"ready",size:"4:5",created:0,updated:0,doc});
+   });
+ },[]);
+ if(!item)return null;
+ const noop=()=>{};
+ return <StudioCtx.Provider value={{items:[],brand:noBrand,setBrand:noop,left:null,draft,patch:async(_,patch)=>setItem({...item,...patch}),add:async()=>item,remove:async()=>{},retry:noop,replaceShot:async()=>{},addPack:async()=>[],say:noop}}>
+ <div className="studio unified" data-page="edit"><main><Editor item={item}/></main></div></StudioCtx.Provider>
 }

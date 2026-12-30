@@ -1,6 +1,6 @@
 // Draws an ad on a canvas. The editor, the library and the downloaded files all use this one function,
 // so what people see is what they get.
-import { asEndCard, captionBox, coverOf, fontCss, plan, type Box, type Doc, type Pen, type Plan, type Shape, type Size } from "./doc";
+import { asEndCard, captionBox, contrast, coverOf, fontCss, plan, type Box, type Doc, type Pen, type Plan, type Shape, type Size } from "./doc";
 
 export type Picture = { source: CanvasImageSource; w: number; h: number };
 export type Assets = { inserts?: (Picture | null)[]; product?: Picture | null; media: Picture | null; logo: Picture | null };
@@ -130,7 +130,13 @@ export function draw(pen: Pen, width: number, doc: Doc, size: Size, assets: Asse
       const { x, y, w, h } = p.logo;
       enter(0, () => pen.drawImage(assets.logo!.source, x, y, w, h));
     }
-    p.boxes.forEach((b, i) => b.id !== hide && enter(i + (p.logo ? 1 : 0), () => words(pen, b)));
+    p.boxes.forEach((b, i) => b.id !== hide && enter(i + (p.logo ? 1 : 0), () => {
+      if (doc.layout==="overlay" && doc.art?.protect?.includes(b.id) && !b.pill) {
+        pen.fillStyle = contrast(b.color,"#000000") > contrast(b.color,"#ffffff") ? "#000000" : "#ffffff";
+        pen.fillRect(b.x-.7,b.y-.25,b.w+1.4,b.h+.5);
+      }
+      words(pen,b);
+    }));
   }
 
   pen.setTransform(1, 0, 0, 1, 0, 0);

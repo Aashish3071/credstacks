@@ -74,6 +74,7 @@ export function artPrompt(subject: string, art: Art, photo: boolean) {
     "Create one original full-bleed advertising visual. Follow the artistic medium and direction below.",
     JSON.stringify({subject,...intent,finalDirection:d.scene,accent:d.color}),
     "Honor the chosen direction. Compose specifically for a "+(art.size ?? "4:5")+" crop.",
+    "The following copy placement overrides any conflicting space instructions in the scene. Do not render the letters.",
     art.size === "1:1" ? "Keep the entire composition within the middle two thirds of the canvas height. Extend scenery through the bleed." :
       art.size === "9:16" ? "Allow 8% bleed on both sides and space for platform controls above and below." : "Allow 9% bleed above and below the composition.",
     d.headline || d.cta || d.support ? "Integrate a low-detail area at the "+d.position+" ("+d.align+" aligned) for editable copy, approximately "+(d.support || d.cta ? "35%" : "25%")+" of the height. Use a natural surface or lighting close to "+d.color+" there. Keep the product, label and action clear of that space. No footer, banner or dark fade." : "",
