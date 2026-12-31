@@ -1,8 +1,12 @@
 # Credstacks — development log
 
-**Updated 31 December 2026 · Merged to main through [PR #46](https://github.com/Aashish3071/credstacks/pull/46)**
+**Updated 31 December 2026 · Merged to main through [PR #47](https://github.com/Aashish3071/credstacks/pull/47)**
 
 Merged #37 (5eee3d9) into main, retargeted #38 to main and merged it (016eac6). Both Vercel previews passed.
+
+## 31 December 2026 · Mobile upload fix (#47, 8aabce8)
+
+Moved reference selection to a dedicated button and confined invisible file inputs to their own upload controls. Verified Story, Square and Add link in the preview. Physical iPhone check pending.
 
 ## 31 December 2026 · Production verification after #46
 
