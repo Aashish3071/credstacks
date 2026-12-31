@@ -374,7 +374,7 @@ export function Editor({ item }: { item: Item }) {
     if (!source) return;
     try {
       const blob = typeof source === "string" ? source : await saveBlob(await shrink(source));
-      change((d) => ({ ...d, media: { blob, kind: "image" }, art:d.art && {...d.art,regions:undefined,guard:false,protect:[]}, crop: {} }));
+      change((d) => ({ ...d, media: { blob, kind: "image" }, art:d.art && {...d.art,regions:undefined,guard:false,protect:[],logoPlate:undefined}, crop: {} }));
     } catch (err) {
       say(err instanceof Error ? err.message : "That photo didn't open.");
     }
@@ -563,7 +563,9 @@ export function Editor({ item }: { item: Item }) {
               }}/> Protect product and faces</label>}
               <button type="button" className="btn" disabled={!assets?.media} onClick={()=>{
                 if (!assets) return;
-                const reviewed=reviewDesign(doc,size,assets);
+                let reviewed;
+                try { reviewed=reviewDesign(doc,size,assets); }
+                catch { say("Couldn’t review this image. Your design is unchanged."); return; }
                 change(()=>reviewed);
                 say("Reviewed placement and contrast for "+size+". Undo to restore your previous look.");
               }}>Review placement and contrast</button>
@@ -596,7 +598,8 @@ export function Editor({ item }: { item: Item }) {
                 </label>
               ))}
             </>}
-            <LogoControl editor value={{logo:doc.logo,logoColor:doc.logoColor,blendLogo:doc.blendLogo}} onChange={mark=>change(d=>({...d,...mark}))}/>
+            <LogoControl editor value={{logo:doc.logo,logoColor:doc.logoColor,blendLogo:doc.blendLogo}} onChange={mark=>change(d=>({...d,...mark,
+              art:d.art && {...d.art,logoPlate:d.logo===mark.logo ? d.art.logoPlate : undefined}}))}/>
             <div className="line">
               <button type="button" className="btn" onClick={() => { const id = newId(); change((d) => ({ ...d, texts: [...d.texts, { id, role: "extra", text: "Your text", color: d.layout === "overlay" ? "#ffffff" : undefined, align: "center" }] })); pick(id); }}>Add text</button>
 

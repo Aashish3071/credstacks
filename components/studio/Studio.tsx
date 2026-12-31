@@ -127,7 +127,7 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
               doc = reviewDesign(doc,item.size,{media,logo},ask.brief.art?.intent.style,recent.map(i=>place(i.doc.art!)));
             } catch {
               // A review failure must never turn a paid, completed image into a retry.
-              console.warn("Image saved without automatic design review.");
+              if(doc.art) doc={...doc,art:{...doc.art,reviewWarning:"Automatic review unavailable. Check text, logo and crop before export."}};
             }
           }
           await patch(id, { status: "ready", doc: { ...doc, media: { blob, kind: "image" } } });

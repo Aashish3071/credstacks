@@ -40,7 +40,7 @@ export type Crop = { x: number; y: number; zoom: number };
 export type Focus = { x: number; y: number; w: number; h: number };
 
 export type Doc = {
-  art?: Pick<import("./direction").Direction, "position" | "align" | "scale"> & { integrated?: boolean; autoReview?: boolean; protect?: string[]; regions?: Focus[]; guard?: boolean };
+  art?: Pick<import("./direction").Direction, "position" | "align" | "scale"> & { integrated?: boolean; autoReview?: boolean; protect?: string[]; regions?: Focus[]; guard?: boolean; logoRight?: boolean; logoGrouped?: boolean; logoPlate?: string; reviewWarning?: string };
   layout: Layout;
   font: Font;
   main: string;
@@ -186,7 +186,13 @@ function wrap(pen: Pen, text: string, max: number): string[] {
     }
     lines.push(line);
   }
-  return balance(pen, lines, max);
+  if(text.includes("\n")) return lines;
+  // Rebalance adjacent lines from the bottom up to avoid a stranded word.
+  for(let end=lines.length;end>1;end--) {
+    const pair=balance(pen,lines.slice(end-2,end),max);
+    lines.splice(end-2,2,...pair);
+  }
+  return lines;
 }
 
 // The caption on one shot of a product video: big, centred, above the bottom area that Stories and Reels cover.
@@ -268,7 +274,7 @@ export function plan(pen: Pen, doc: Doc, size: Size, logoShape: number | null, p
   const of = (role: Role) => doc.texts.find((t) => t.role === role && t.text.trim());
   // An offer the headline already says isn't shown twice.
   const says = (t: Text | undefined, part: Text | undefined) => !!t && !!part && t.text.toLowerCase().includes(part.text.toLowerCase());
-  const warnings: string[] = [];
+  const warnings: string[] = doc.art?.reviewWarning ? [doc.art.reviewWarning] : [];
 
   // Colours. The light ground is a pale version of the brand colour, so every design still looks like the brand.
   const main = doc.main;
@@ -320,6 +326,10 @@ export function plan(pen: Pen, doc: Doc, size: Size, logoShape: number | null, p
   };
   const headBase = (t: Text, scale: number) => {
     const f = t.font ?? doc.font;
+    if(doc.art?.integrated && doc.layout==="overlay") {
+      const display = hindi.test(t.text) ? 11 : f==="serif" ? 13 : f==="condensed" ? 14 : 11.5;
+      return display * scale * (t.text.length>36 ? .86 : t.text.length<16 ? 1.09 : 1);
+    }
     return (hindi.test(t.text) ? 12 : f === "serif" ? 16 : f === "condensed" ? 16.5 : 13) * scale;
   };
 
@@ -365,7 +375,7 @@ export function plan(pen: Pen, doc: Doc, size: Size, logoShape: number | null, p
       if (m) items.push([m, square ? 3 : 4]);
       if (badge && !opts.badgeBig && !says(headline, badge)) items.push([set(badge, 5.2 * k, r.w, 1, color, { font: "sans", weight: 650 }), 1.6]);
       if (headline) items.push([set(headline, headBase(headline, k), r.w, square ? 3 : 4, color), 2.6]);
-      if (detail) items.push([set(detail, 5 * Math.max(0.85, k), r.w, 2, color), 0]);
+      if (detail) items.push([set(detail, (doc.art?.integrated ? 4.3 : 5) * Math.max(0.85, k), r.w, 2, color), 0]);
       const total = items.reduce((s, [b, g]) => s + (b ? b.h + g : 0), 0);
       if (total <= room || k < 0.56) {
         warnings.length = sub;
@@ -447,7 +457,7 @@ export function plan(pen: Pen, doc: Doc, size: Size, logoShape: number | null, p
       const r = { x: PAD, w: wide, top: T, bottom: h - B };
       const m = mark(on, minimal ? 0.9 : 1);
       if (m) {
-        m.x = PAD;
+        m.x = m.id==="logo" && art?.logoRight ? 100-PAD-m.w : PAD;
         m.y = up ? h - B - m.h : T;
         if (m !== logo) boxes.push(m);
       }
@@ -475,6 +485,15 @@ export function plan(pen: Pen, doc: Doc, size: Size, logoShape: number | null, p
           for (const b of foot.boxes) b.x += shift;
         }
         if (!group.length) break;
+      }
+      if(art?.logoGrouped && m?.id==="logo") {
+        // Lock the mark to the headline grid. Keep price and CTA together.
+        const group=[...head.boxes,...foot.boxes];
+        m.x=art.align==="center" ? (100-m.w)/2 : art.align==="right" ? 100-PAD-m.w : PAD;
+        if(up) {
+          m.y=T;
+          for(const b of group) b.y+=m.h+3;
+        } else if(group.length) m.y=Math.min(...group.map(b=>b.y))-m.h-3;
       }
       boxes.push(...head.boxes, ...foot.boxes);
       if (art?.integrated) break; // New campaigns reserve contrast in the image itself.
@@ -678,9 +697,9 @@ export function plan(pen: Pen, doc: Doc, size: Size, logoShape: number | null, p
         // Keep a logo in its own corner if possible. Reserve a row next to
         // the copy when the whole photo must be shown separately.
         const badge=all.find(b=>b.id==="logo");
-        if(badge && regions.length) {
+        if(badge && !doc.art.logoGrouped && regions.length) {
           const initial=badge.x;
-          badge.x=100-PAD-badge.w;
+          badge.x=initial===PAD ? 100-PAD-badge.w : PAD;
           if(!obstructs(regions,image,photo,all))
             return {separatePhoto,h,aim,ground,shapes,photo,over,fades,logo,boxes,warnings:[...new Set(warnings)]};
           badge.x=initial;
@@ -690,7 +709,7 @@ export function plan(pen: Pen, doc: Doc, size: Size, logoShape: number | null, p
         const up=doc.art.position==="top";
         const previousY=badge?.y;
         if(badge && !boxes.length) badge.y=up ? T : h-B-badge.h;
-        if(badge && boxes.length) {
+        if(badge && boxes.length && !doc.art.logoGrouped) {
           badge.y=up ? Math.max(...boxes.map(b=>b.y+b.h))+2 : Math.min(...boxes.map(b=>b.y))-2-badge.h;
         }
         const edge=up ? Math.max(0,...all.map(b=>b.y+b.h))+3 : Math.min(h,...all.map(b=>b.y))-3;

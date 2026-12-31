@@ -117,7 +117,7 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
       if (detail) detail.text = direction.support ?? "";
       doc.logoColor=mark?.logoColor;
       doc.blendLogo=mark?.blendLogo;
-      doc.art = {position,align,scale,integrated:true,autoReview:auto && !clean};
+      doc.art = {position,align,scale,integrated:true,autoReview:auto && (!clean || !!mark?.logo)};
       await add({name:subject+" · "+direction.title,kind:"image",size,status:"working",doc,
         ask:{photo,brief:{kind:"image",subject,goal:d.goal ?? "intro",scene:"studio",motion:"reveal",
           color,business:"",hasPhoto:!!photo,art:{intent:briefIntent,direction,size}}}});

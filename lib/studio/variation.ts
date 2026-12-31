@@ -73,12 +73,19 @@ export function selectCampaign(ideas:Direction[], previous:Direction[], style:st
   while (remaining.length) {
     const history = [...result,...previous];
     const score = (d:Direction) => {
-      let penalty = 0;
+      const generic=/\b(?:power moves?|game changer|elevate|unleash|discover the|meet your new|say hello to|level up|like never before|redefine)\b/i;
+      const fragments=(s:string)=>/^[^.!?]{1,26}[.!]\s+[^.!?]{1,26}[.!]?$/.test(s);
+      let penalty=prefs.exact ? 0 :
+        Number(generic.test(d.headline))*25 + Number(fragments(d.headline))*6 +
+        Number(!!d.support && overlap(d.headline,d.support)>.7)*9 +
+        Number(d.headline.length>54)*5;
       for (const [i,p] of history.entries()) {
         if ((!prefs.exact && same(d.headline,p.headline)) ||
             (!prefs.exact && same(d.scene.slice(0,220),p.scene))) return Infinity;
         const repeatedOpening = same(words(d.headline).slice(0,2).join(" "),words(p.headline).slice(0,2).join(" "));
         const similar = overlap(d.scene,p.scene);
+        if(!prefs.exact && fragments(d.headline) && fragments(p.headline)) penalty+=10/(i+1);
+        if(!prefs.exact && similar>.85 && words(p.scene).length>7 && words(d.scene).length>7) return Infinity;
         penalty += (visualPenalty(d,p) + Number(repeatedOpening)*10 + overlap(d.headline,p.headline)*4 +
           similar*6 + Number(same(d.title,p.title))*5 + Number(place(d)===place(p))*2 + Number(p.font===d.font))/(1+i);
       }
