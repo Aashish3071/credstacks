@@ -1,10 +1,10 @@
 # Credstacks — development log
 
-**Updated 31 December 2026 · Merged to main through [PR #44](https://github.com/Aashish3071/credstacks/pull/44)**
+**Updated 31 December 2026 · Merged to main through [PR #45](https://github.com/Aashish3071/credstacks/pull/45)**
 
 Merged #37 (5eee3d9) into main, retargeted #38 to main and merged it (016eac6). Both Vercel previews passed.
 
-## 31 December 2026 · Model-only creative tools (PR)
+## 31 December 2026 · Model-only creative tools (merged #45 at 3c9e653)
 
 - Explore a different direction analyzes up to four recent finished model-only images in this account on request. The advertiser can edit or clear the pattern notes. Previous product images are excluded from the new image call.
 - Copy preferences expose audience, objective and language. The image model considers buyer motivation and the supplied facts while composing the complete ad.
