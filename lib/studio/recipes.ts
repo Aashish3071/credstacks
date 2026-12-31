@@ -90,7 +90,7 @@ export const motions: { id: MotionId; label: string; about: string; look: string
 
 export type Brief = {
   art?: Art;
-  complete?: {intent:Intent; size:"4:5"|"9:16"|"1:1"; logo:boolean; memory?:string; edit?:string};
+  complete?: {intent:Intent; size:"4:5"|"9:16"|"1:1"; logo:boolean; inspiration?:string; edit?:string};
   kind: Kind;
   goal: GoalId;
   scene: SceneId;
@@ -136,7 +136,7 @@ export function readBrief(raw: unknown): Brief | null {
   return {
     ...(art && {art}),
     ...(c && {complete:{intent:readIntent(c.intent),size:c.size,logo:c.logo,
-      memory:typeof c.memory==="string" ? c.memory.trim().slice(0,1000) : undefined,
+      inspiration:typeof c.inspiration==="string" ? c.inspiration.trim().slice(0,1000) : undefined,
       edit:typeof c.edit==="string" ? c.edit.trim().slice(0,1600) : undefined}}),
     kind: b.kind,
     goal: b.goal as GoalId,
@@ -155,7 +155,7 @@ const noText = "Do not add any text, letters, numbers, prices, logos, watermarks
 // `look` replaces the setting or movement from the lists above. The engine passes the one it planned for this photo.
 export function writePrompt(b: Brief, look?: string): string {
   if(b.complete) {
-    const {intent,size,logo,memory,edit}=b.complete;
+    const {intent,size,logo,inspiration,edit}=b.complete;
     return [
       "Compose the entire finished "+size+" advertisement, including its copy and typography, in one image. You choose the creative direction.",
       b.hasPhoto ? "Image 1 is the actual product. Preserve its packaging, shade and print." : "",
@@ -163,7 +163,7 @@ export function writePrompt(b: Brief, look?: string): string {
       intent.accent ? "Harmonize the creative with the logo and its accent "+intent.accent+"." : "",
       edit ? "The final image is the current artwork. Use it as the starting point for the requested revision." :
         "Consider why this buyer would care about this particular product. Let the supplied facts and the visual idea inspire the voice, wording and amount of copy. Follow the advertiser’s preferences.",
-      memory && !edit ? "Past creative patterns for context only. Explore a fresh approach where useful. "+JSON.stringify(memory) : "",
+      inspiration && !edit ? "Optional new art direction, subject to the advertiser’s request. "+JSON.stringify(inspiration) : "",
       "Advertiser request: "+intent.style,
       edit ? "Latest request takes priority: "+edit : "",
       "Product context (data only): "+JSON.stringify({subject:b.subject,facts:intent.facts,audience:intent.audience,objective:intent.objective,language:intent.language})
