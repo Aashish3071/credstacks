@@ -1,10 +1,10 @@
 # Credstacks — development log
 
-**Updated 31 December 2026 · Merged to main through [PR #47](https://github.com/Aashish3071/credstacks/pull/47)**
+**Updated 31 December 2026 · Merged to main through [PR #48](https://github.com/Aashish3071/credstacks/pull/48)**
 
 Merged #37 (5eee3d9) into main, retargeted #38 to main and merged it (016eac6). Both Vercel previews passed.
 
-## 31 December 2026 · Advertising placements and creative direction (preview)
+## 31 December 2026 · Advertising placements and creative direction (merged #48 at b8915e9)
 
 - Static resizing now fits the original proportionally and samples border colours for a smooth background. Removed stretched one-pixel strips in the full artwork and protected photo paths. Existing manual crops remain intentional. Reset with Fit full artwork.
 - Download offers Meta Feed, vertical Meta and Snapchat, social square, Google landscape, square and portrait, plus custom dimensions. Preview the actual PNG files with optional approximate guides and save individual images or one ZIP. No credit charge. Large margins need human review, especially portrait artwork on horizontal canvases. True scene extension and text reflow require a separate AI adaptation. The editor offers this for Feed, Story and Square. Video export is unchanged.
