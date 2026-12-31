@@ -842,3 +842,5 @@ body:has(.projectsDialog[open]) {overflow:hidden}
 .csComparison small {display:block}
 .studio .csVariants { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px }
 .studio .csVariants select {width:auto; max-width:100%; font-size:16px; min-height:44px}
+.studio .csFields > .csBrandMark {float:none}
+.studio .csFields > details.csRefine {clear:both}
