@@ -1,14 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { fitArtwork } from "@/lib/studio/doc";
 import { loadFonts } from "@/lib/studio/draw";
 import { stillAssets } from "@/lib/studio/media";
-import { placements, placementZip, renderPlacement } from "@/lib/studio/placements";
+import { type Placement, placements, placementZip, renderPlacement } from "@/lib/studio/placements";
 import { saveFile } from "@/lib/studio/save";
 import type { Item } from "@/lib/studio/store";
 import styles from "./PlacementSheet.module.css";
 
-type FilePreview={name:string;url:string;blob:Blob};
+type FilePreview={name:string;url:string;blob:Blob;small:boolean};
 
 export function PlacementSheet({item,onClose}:{item:Item;onClose:()=>void}) {
   const ref=useRef<HTMLDialogElement>(null);
@@ -22,7 +23,7 @@ export function PlacementSheet({item,onClose}:{item:Item;onClose:()=>void}) {
   const urls=useRef<string[]>([]);
   const revision=useRef(0);
   const stem=item.name.replace(/[^\p{L}\p{N}]+/gu,"-").slice(0,70)||"ad";
-  const choices=[...placements,{id:"custom",label:"Custom",width:custom[0],height:custom[1]}];
+  const choices:Placement[]=[...placements,{id:"custom",label:"Custom",width:custom[0],height:custom[1]}];
   const targets=choices.filter(p=>selected.includes(p.id));
   function reset() {
     revision.current++;
@@ -50,7 +51,10 @@ export function PlacementSheet({item,onClose}:{item:Item;onClose:()=>void}) {
         if(token!==revision.current) return;
         const url=URL.createObjectURL(blob);
         urls.current.push(url);
-        result.push({name:stem+"-"+target.id+"-"+target.width+"x"+target.height+".png",blob,url});
+        const ratio=assets.media ? assets.media.w/assets.media.h : 1;
+        const fraction=ratio*target.height/target.width;
+        const small=!!fitArtwork(item.doc,target.size??item.size) && Math.min(fraction,1/fraction)<0.6;
+        result.push({small,name:stem+"-"+target.id+"-"+target.width+"x"+target.height+".png",blob,url});
       }
       if(result.length>1) {
         const archive=await placementZip(result);
@@ -83,6 +87,8 @@ export function PlacementSheet({item,onClose}:{item:Item;onClose:()=>void}) {
           <img src={f.url} alt={targets[i].label+" preview"}/>
         </div>
         <figcaption>{targets[i].label}</figcaption>
+        {f.small&&<p>Large margins. Check the text at placement size before publishing.</p>}
+        {f.blob.size>5120*1024&&targets[i].label.startsWith("Google")&&<p>Over 5 MB. Compress this PNG before uploading.</p>}
         <button type="button" className="btn" onClick={()=>saveFile(f.blob,f.name)}>Save {targets[i].width} × {targets[i].height}</button>
       </figure>)}</div>
       {zip&&<button type="button" className="btn main" onClick={()=>saveFile(zip,stem+"-placements.zip")}>Save all {files.length} as ZIP</button>}
