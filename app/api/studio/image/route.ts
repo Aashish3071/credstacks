@@ -32,7 +32,7 @@ export async function POST(req: Request) {
       let regions = "[]";
       const made = await makeSingleImage(brief, photo, brief.art && photo ? value=>{
         regions=JSON.stringify(readRegions(value).map(r=>[r.x,r.y,r.w,r.h]));
-      } : undefined);
+      } : undefined,logo);
       // Streamed, because Vercel caps ordinary answers at 4.5 MB.
       return new Response(new Blob([new Uint8Array(made)]).stream(), { headers: { "X-Studio-Regions": regions, "Content-Type": "application/octet-stream", "Cache-Control": "no-store" } });
     } catch (err) {
