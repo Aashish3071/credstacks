@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { sizes } from "@/lib/studio/doc";
 import type { Item } from "@/lib/studio/store";
+import { Versions } from "./Versions";
 import { AdCanvas } from "./AdCanvas";
 import { Download } from "./Download";
 import { go, useStudio } from "./Studio";
@@ -51,7 +52,8 @@ export function Library() {
 }
 
 export function Card({ item, onDownload }: { item: Item; onDownload: () => void }) {
-  const { patch, add, remove, retry } = useStudio();
+  const [compare,setCompare]=useState(false);
+  const { items, patch, add, remove, retry } = useStudio();
   const [menu, setMenu] = useState(false);
   const [naming, setNaming] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -78,7 +80,7 @@ export function Card({ item, onDownload }: { item: Item; onDownload: () => void 
   };
   const copy = () => {
     const { id, created, updated, ...rest } = item;
-    return add({ ...rest, name: `${item.name} copy` });
+    return add({ ...rest, ...(item.ask?.brief.complete && {series:item.series??id,parentId:id}), name: `${item.name} copy` });
   };
   const choice = (label: string, act: () => void) => (
     <button type="button" role="menuitem" onClick={() => { setMenu(false); act(); }}>{label}</button>
@@ -137,6 +139,9 @@ export function Card({ item, onDownload }: { item: Item; onDownload: () => void 
         {status === "ready" && <><a href={"#edit-" + item.id}>Edit</a><button onClick={onDownload}>Download</button></>}
         {item.project && <a href={"#board-" + item.project}>Storyboard</a>}
       </div>
+      {status==="ready" && item.ask?.brief.complete && (item.from || items.some(i=>i.id!==item.id && i.status==="ready" && (i.series??i.id)===(item.series??item.id))) &&
+        <button type="button" className="link" style={{minHeight:44}} onClick={()=>setCompare(true)}>Compare versions</button>}
+      {compare && <Versions item={item} items={items} close={()=>setCompare(false)}/>}
       {item.note && status === "ready" && (
         <p className="note">{item.note} <button type="button" className="link" onClick={() => patch(item.id, { note: undefined })}>Looks fine</button></p>
       )}
