@@ -7,7 +7,7 @@ import type { Pack } from "@/lib/studio/recipes";
 import { reviewDesign } from "@/lib/studio/review";
 import { place } from "@/lib/studio/variation";
 import { loadFonts } from "@/lib/studio/draw";
-import { openPicture, forgetPictures, posterOf, shrink } from "@/lib/studio/media";
+import { pictureOf, openPicture, forgetPictures, posterOf, shrink } from "@/lib/studio/media";
 import { bringLocalWork, deleteItem, forgetCache, getBlob, getBrand, keepsWork, listItems, localWork, newId, openAccount, saveBlob, saveBrand, saveItem, thisBrowser, tidy, type Brand, type Item } from "@/lib/studio/store";
 import { AccountForm } from "@/components/AccountForm";
 import { Mark } from "@/components/Chrome";
@@ -121,10 +121,10 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
           }
           if (doc.art?.autoReview) {
             try {
-              const [media] = await Promise.all([openPicture(file),loadFonts()]);
+              const [media,logo] = await Promise.all([openPicture(file),pictureOf(doc.logo),loadFonts()]);
               const recent = [...live.current.values()].filter(i=>i.id!==id && i.doc.art && i.status!=="failed" &&
                 i.ask?.brief.subject===ask.brief.subject).sort((a,b)=>b.created-a.created).slice(0,5);
-              doc = reviewDesign(doc,item.size,{media,logo:null},ask.brief.art?.intent.style,recent.map(i=>place(i.doc.art!)));
+              doc = reviewDesign(doc,item.size,{media,logo},ask.brief.art?.intent.style,recent.map(i=>place(i.doc.art!)));
             } catch {
               // A review failure must never turn a paid, completed image into a retry.
               console.warn("Image saved without automatic design review.");
@@ -387,7 +387,7 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
             <a href="#studio" aria-current={page==="studio"?"page":undefined}>Studio</a>
             <a href="#library" aria-current={page==="library"?"page":undefined}>My ads</a>
           </nav>
-          <a href="#plan" className="csCredits" title="View plan"><SymbolIcon name="coins"/>{left ? <>{left.credit>=100000 ? "Unlimited" : left.credit}<span> {left.credit===1?"credit":"credits"}</span></> : "Plan"}</a>
+          <a href="#plan" className="csCredits" aria-label="View plan and credits" title="View plan"><SymbolIcon name="coins"/>{left ? <><span className="csBalance">{left.credit>=100000 ? "Unlimited" : left.credit}</span><span> {left.credit===1?"credit":"credits"}</span></> : "Plan"}</a>
           <a className="csAccount" aria-label="Account" href="#account">{person?.email?.charAt(0).toUpperCase() || "C"}</a>
         </header>}
         <main id="main" ref={main} tabIndex={-1}>

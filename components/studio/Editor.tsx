@@ -1,5 +1,6 @@
 "use client";
 
+import { LogoControl } from "./LogoControl";
 import { useEffect, useRef, useState, type PointerEvent as Press } from "react";
 import { asEndCard, captionAt, centred, hasSound, cropOf, endsWithCard, fontCss, fonts, heightOf, layouts, readableOn, roleNames, sizes, still, type Box, type Crop, type Doc, type Nudge, type Plan, type Size, type Text } from "@/lib/studio/doc";
 import { Refine } from "./Refine";
@@ -528,7 +529,7 @@ export function Editor({ item }: { item: Item }) {
             <Scale value={nudgeOf(doc, "logo").scale} set={(scale) => change(setNudge("logo", (n) => ({ ...n, scale })), "size-logo")} />
             <div className="line">
               <button type="button" className="btn" onClick={() => change(setNudge("logo", () => still))}>Reset position</button>
-              <button type="button" className="btn" onClick={() => { change((d) => ({ ...d, logo: null })); pick(null); }}>Show name instead</button>
+              <button type="button" className="btn" onClick={() => { change((d) => ({ ...d, logo: null })); pick(null); }}>Remove logo</button>
             </div>
           </>
         ) : (
@@ -595,9 +596,10 @@ export function Editor({ item }: { item: Item }) {
                 </label>
               ))}
             </>}
+            <LogoControl editor value={{logo:doc.logo,logoColor:doc.logoColor,blendLogo:doc.blendLogo}} onChange={mark=>change(d=>({...d,...mark}))}/>
             <div className="line">
               <button type="button" className="btn" onClick={() => { const id = newId(); change((d) => ({ ...d, texts: [...d.texts, { id, role: "extra", text: "Your text", color: d.layout === "overlay" ? "#ffffff" : undefined, align: "center" }] })); pick(id); }}>Add text</button>
-              {!doc.logo && brand.logo && <button type="button" className="btn" onClick={() => change((d) => ({ ...d, logo: brand.logo }))}>Use my logo</button>}
+
               {!video && <button type="button" className="btn" onClick={toVideo}>Make a video copy</button>}
             </div>
           </>

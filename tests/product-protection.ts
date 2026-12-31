@@ -71,3 +71,20 @@ test("refinement preserves the original, prices and offer and separates visual a
   }
   for(const bad of ["bad","{}",'{"visual":"false"}']) assert.equal(readRevision(bad),null);
 });
+
+test("an optional logo can match the CTA without recolouring the asset or masking the pack",()=>{
+  const doc=sample();
+  doc.logo="source-logo";
+  doc.logoColor="#c02056";
+  doc.blendLogo=true;
+  doc.art={integrated:true,guard:true,align:"left",position:"top",scale:.8,regions:readRegions([[0,0,100,100]])};
+  for(const size of ["4:5","1:1","9:16"] as const) {
+    const p=plan(pen,doc,size,3,.8);
+    assert.ok(p.logo && p.separatePhoto);
+    assert.ok(p.logo.y+p.logo.h<=p.photo.y);
+    assert.equal(p.boxes.find(b=>b.id==="cta")?.pill,doc.logoColor);
+  }
+  doc.blendLogo=false;
+  assert.notEqual(plan(pen,doc,"4:5",3,.8).boxes.find(b=>b.id==="cta")?.pill,doc.logoColor);
+  assert.equal(doc.logo,"source-logo");
+});

@@ -128,7 +128,17 @@ export function draw(pen: Pen, width: number, doc: Doc, size: Size, assets: Asse
     };
     if (p.logo && assets.logo) {
       const { x, y, w, h } = p.logo;
-      enter(0, () => pen.drawImage(assets.logo!.source, x, y, w, h));
+      enter(0, () => {
+        pen.save();
+        if(doc.blendLogo && doc.logoColor) {
+          // Keep the original pixels, including transparency. Tint only the halo.
+          pen.shadowColor=doc.logoColor+"88";
+          pen.shadowBlur=unit*.7;
+          pen.shadowOffsetY=unit*.16;
+        }
+        pen.drawImage(assets.logo!.source,x,y,w,h);
+        pen.restore();
+      });
     }
     p.boxes.forEach((b, i) => b.id !== hide && enter(i + (p.logo ? 1 : 0), () => {
       if (doc.layout==="overlay" && doc.art?.protect?.includes(b.id) && !b.pill) {

@@ -47,6 +47,8 @@ export type Doc = {
   on: string;
   media: { blob: string; kind: "image" | "video"; poster?: string } | null;
   logo: string | null;
+  logoColor?: string;
+  blendLogo?: boolean;
   texts: Text[];
   nudge: Partial<Record<Size, Record<string, Nudge>>>;
   crop: Partial<Record<Size, Crop>>;
@@ -325,7 +327,7 @@ export function plan(pen: Pen, doc: Doc, size: Size, logoShape: number | null, p
   let logo: Box | null = null;
   const mark = (color: string, scale = 1): Box | null => {
     if (doc.logo && logoShape) {
-      const hgt = Math.min(9, Math.sqrt(80 / logoShape)) * nudge("logo").scale * scale;
+      const hgt = Math.min(9, 32/logoShape, Math.sqrt(80 / logoShape)) * nudge("logo").scale * scale;
       logo = { id: "logo", x: 0, y: 0, w: hgt * logoShape, h: hgt, px: 0, lead: 0, lines: [], font: "sans", weight: 0, color: "", align: "left" };
       return logo;
     }
@@ -420,7 +422,8 @@ export function plan(pen: Pen, doc: Doc, size: Size, logoShape: number | null, p
   const over: Shape[] = [];
   const fades: Plan["fades"] = [];
   const boxes: Box[] = [];
-  const btnMain = { fill: on, text: main };
+  const accent = doc.logo && doc.blendLogo && doc.logoColor;
+  const btnMain = accent ? {fill:accent,text:readableOn(accent)} : { fill: on, text: main };
   const btnInk = { fill: lightInk, text: light };
   // Where the subject is, in the ad, once the photo covers a frame. Used to keep words off it.
   let aim: Plan["aim"];
@@ -671,17 +674,35 @@ export function plan(pen: Pen, doc: Doc, size: Size, logoShape: number | null, p
   if (L==="overlay" && regions && photoShape && doc.media?.kind!=="video") {
     const image=coverOf(photo,photoShape,doc.crop[size],doc.focus,aim);
     if (!regions.length || obstructs(regions,image,photo,all)) {
-      if (doc.art?.guard && !doc.crop[size] && !doc.nudge[size] && !logo && !of("extra")) {
+      if (doc.art?.guard && !doc.crop[size] && !doc.nudge[size] && !of("extra")) {
+        // Keep a logo in its own corner if possible. Reserve a row next to
+        // the copy when the whole photo must be shown separately.
+        const badge=all.find(b=>b.id==="logo");
+        if(badge && regions.length) {
+          const initial=badge.x;
+          badge.x=100-PAD-badge.w;
+          if(!obstructs(regions,image,photo,all))
+            return {separatePhoto,h,aim,ground,shapes,photo,over,fades,logo,boxes,warnings:[...new Set(warnings)]};
+          badge.x=initial;
+        }
         // When no overlay fits, reserve a separate image area. Contain the
         // entire product rather than shrinking or masking the label with copy.
         const up=doc.art.position==="top";
+        const previousY=badge?.y;
+        if(badge && !boxes.length) badge.y=up ? T : h-B-badge.h;
+        if(badge && boxes.length) {
+          badge.y=up ? Math.max(...boxes.map(b=>b.y+b.h))+2 : Math.min(...boxes.map(b=>b.y))-2-badge.h;
+        }
         const edge=up ? Math.max(0,...all.map(b=>b.y+b.h))+3 : Math.min(h,...all.map(b=>b.y))-3;
         const room=up ? h-edge : edge;
         if (room>=h*.23) {
           separatePhoto=true;
           photo={x:0,y:up ? edge : 0,w:100,h:room};
           if(!regions.length) warnings.push("Product bounds unavailable. Check the full photo before export.");
-        } else warnings.push("Too much copy to protect the product. Shorten the text.");
+        } else {
+          if(badge && previousY!==undefined) badge.y=previousY;
+          warnings.push("Too much copy to protect the product. Shorten the text.");
+        }
       } else warnings.push("Check the product and face before export. The crop or text may cover them.");
     }
   }

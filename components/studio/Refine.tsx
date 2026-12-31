@@ -32,6 +32,7 @@ export function Refine({item,doc,size,assets}:{item:Item;doc:Doc;size:Size;asset
   const photoId=doc.media.blob;
   const currentAsk=ask;
   const original=art;
+  const intent={...original.intent,accent:doc.logo && doc.blendLogo ? doc.logoColor : undefined};
   const text=(role:string)=>doc.texts.find(t=>t.role===role)?.text??"";
 
   async function run(save:boolean) {
@@ -46,7 +47,7 @@ export function Refine({item,doc,size,assets}:{item:Item;doc:Doc;size:Size;asset
         if(!file) throw Error("The current image is unavailable.");
         const body=new FormData();
         body.set("subject",currentAsk.brief.subject);
-        body.set("intent",JSON.stringify(original.intent));
+        body.set("intent",JSON.stringify(intent));
         body.set("change",request);
         body.set("current",JSON.stringify({...original.direction,font:doc.font,color:doc.main,
           position:doc.art?.position,align:doc.art?.align,scale:doc.art?.scale,
@@ -69,7 +70,7 @@ export function Refine({item,doc,size,assets}:{item:Item;doc:Doc;size:Size;asset
       const copy=await add({kind:"image",status:visual?"working":"ready",size,doc:next,
         name:currentAsk.brief.subject+" · "+direction.title,
         ask:{photo,brief:{...currentAsk.brief,hasPhoto:true,color:direction.color,
-          art:{size,direction,intent:{...original.intent,style:request}}}}});
+          art:{size,direction,intent:{...intent,style:request}}}}});
       go(visual?"library":"edit-"+copy.id);
     } catch(e) { setError(e instanceof Error?e.message:"Couldn’t save the revision."); }
     finally {lock.current=false;setBusy(false);}

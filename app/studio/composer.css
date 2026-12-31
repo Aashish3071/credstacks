@@ -106,3 +106,76 @@
 .csMake [role=alert] .link {margin-left:10px}
 .studio .csTools label select {min-height:44px}
 .csMake .csFields .csBox #csPrompt:focus-visible {outline:2px solid #96321b;outline-offset:-3px;border-radius:12px}
+
+/* Keep the workspace at a comfortable reading width on large screens. */
+.studio.unified:is([data-page=studio],[data-page=library]) main {max-width:1200px;margin-inline:auto;padding:24px clamp(12px,3vw,32px) 40px}
+.csTop {height:58px;font-size:15px;padding-inline:max(3%,calc(50% - 568px))}
+.csLogo {font-size:22px}
+.csAccount {flex:none}
+.csMake {max-width:820px}
+.studio.unified .csMake h1 {font-size:clamp(24px,3vw,36px);margin-bottom:16px}
+.studio .csBox #csPrompt {height:88px;font-size:18px;line-height:1.4;padding:14px 6px}
+.csTools {min-height:58px;gap:clamp(10px,1.4vw,20px);font-size:15px;padding:6px 0}
+.csTools .csGo {min-height:44px;min-width:0}
+.csFiles img {width:36px;height:36px}
+.csSuggest,.csRow a {font-size:15px;margin-top:0}
+.csRow {margin:16px 0 8px}
+.studio .csRow h2 {font-size:22px}
+.csTiles {grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.csTiles .tile,.csExample img {height:auto;aspect-ratio:1.1}
+.csTiles .tile [data-size] canvas {object-fit:contain}
+.csExample b,.csTiles .under b {font-size:14px}
+.studio[data-page=library] .wsTitle h1 {font-size:26px}
+.studio[data-page=library] .head {margin:14px 0}
+.studio[data-page=library] .grid {grid-template-columns:repeat(auto-fill,minmax(min(100%,188px),1fr));gap:12px}
+.studio .grid>li {display:flex;flex-direction:column;padding:8px}
+.studio .grid .tile {aspect-ratio:1;overflow:auto}
+.studio .grid .tile>a {padding:0}
+.studio .grid .under {gap:2px;margin:8px 0;line-height:1.25}
+.studio .grid .under b {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:14px}
+.studio .grid .under span {font-size:12px}
+.studio .grid .wsActions {margin-top:auto}
+.studio .grid .wsActions :is(a,button) {min-height:44px;justify-content:center;flex:1}
+.studio .csBrandMark {display:flex;align-items:center;gap:0 12px;flex-wrap:wrap;font-size:14px}
+.csFields>.csBrandMark {float:left;margin-top:4px}
+.csFields>.csSuggest {margin:4px 0 0 auto}
+.csFields>.csBrandMark+div,.csFields>.csSuggest+div {clear:both}
+.studio .csBrandMark :is(button,label) {display:flex;align-items:center;gap:6px;min-height:44px;cursor:pointer;color:inherit;background:none;padding:0;border:0;font:inherit;font-weight:550}
+.studio .csBrandMark button:hover {color:#a53716;text-decoration:underline}
+.studio .csBrandMark input[hidden] {display:none}
+.studio .csBrandMark input[type=checkbox] {width:18px;height:18px;min-height:0;margin:0;accent-color:#b6391a}
+.studio .csBrandMark input[type=color] {width:32px;height:36px;min-height:0;padding:1px}
+.csBrandMark img {width:48px;height:32px;object-fit:contain;border-radius:5px;background:#eee}
+@media(max-width:920px){
+  .csTiles {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .csTools {gap:4px 10px}
+}
+@media(max-width:760px){
+  .studio.unified:is([data-page=studio],[data-page=library]) main {padding-top:16px}
+  .studio .csBox #csPrompt {font-size:16px;height:82px}
+  .csTools {gap:0 6px}
+  .csTools .csGo {margin-top:4px;font-size:16px}
+  .studio .csRow h2 {font-size:20px}
+  .csTop .csCredits {font-size:13px}
+  .csTop .csCredits svg {width:21px;height:21px}
+  .csTop nav a {white-space:nowrap}
+  .csFields>.csBrandMark {float:none}
+  .csFields>.csSuggest {font-size:14px;margin:0 auto}
+  .studio .grid .tile .wait {padding:6px;font-size:13px}
+}
+@media(max-width:480px){
+  .studio[data-page=library] .grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .studio .grid>li {padding:5px}
+  .studio .grid .under b {font-size:13px}
+  .studio .grid .wsActions :is(a,button) {font-size:12px;padding:4px}
+  .studio .grid .under .dots {width:44px;height:44px}
+  .studio .grid li:nth-child(odd) [role=menu] {right:auto;left:0;transform:translateX(-50%)}
+}
+@media(max-width:370px){
+  .csTools,.csTop {font-size:14px}
+  .studio .grid .wsActions {flex-direction:column;align-items:stretch}
+}
+@media(min-width:390px) and (max-width:760px){.csCredits .csBalance{display:inline}}
+.csTop nav a[aria-current]:after {inset-inline:0}
+.csTop nav a {min-width:44px}
+.studio .grid .dots,.csTiles .dots {margin-right:0}

@@ -2,7 +2,7 @@
 export function staticSubject(name: string, photo: string | null, prompt: string, facts: string) {
   return name.trim() || (photo ? "Product in the reference photo" : (prompt.trim() || facts.trim()).slice(0,80));
 }
-export type Intent = { audience: string; objective: string; style: string; facts: string; language: string };
+export type Intent = { accent?:string; audience: string; objective: string; style: string; facts: string; language: string };
 export type Direction = {
   title: string; scene: string; headline: string; support?: string; cta: string;
   font: "serif" | "sans" | "condensed"; color: string;
@@ -15,7 +15,7 @@ export type Art = { size?: "4:5"|"9:16"|"1:1"; intent: Intent; direction: Direct
 const field = (x: unknown, limit: number) => typeof x === "string" ? x.trim().slice(0, limit) : "";
 export function readIntent(value: unknown): Intent {
   const v = (value || {}) as Partial<Intent>;
-  return { audience: field(v.audience,200), objective: field(v.objective,200), style: field(v.style,1500),
+  return { ...(typeof v.accent==="string" && /^#[0-9a-f]{6}$/i.test(v.accent) ? {accent:v.accent}:{}), audience: field(v.audience,200), objective: field(v.objective,200), style: field(v.style,1500),
     facts: field(v.facts,300), language: field(v.language,50) };
 }
 export function readDirection(value: unknown): Direction | null {
@@ -43,6 +43,7 @@ Choose the camera distance, perspective, palette and light to make that idea imm
 Avoid a catalogue packshot with a caption, generic props, split text panels and dark footer gradients unless requested.
 Treat the product name as identification. Write an original hook instead of repeating the listing title unless the user specifies exact copy.
 Optionally add one short supporting line to identify the product or explain the visual. Leave cta empty when the platform supplies an action unless requested.
+When accent is supplied, echo that brand hue in props or lighting. Keep the exact product colours. The logo is added separately.
 Coordinate the image with the live typography. Describe the area behind the words as part of the scene with a consistent shade matching color.
 Keep the product and action outside the copy area. Never include display copy in scene instructions.
 Respect the user's creative direction, medium, palette and language. For each give a concrete, self-contained
@@ -72,7 +73,8 @@ export function artPrompt(subject: string, art: Art, photo: boolean) {
   const {intent, direction:d} = art;
   return [
     "Create one original full-bleed advertising visual. Follow the artistic medium and direction below.",
-    JSON.stringify({subject,...intent,finalDirection:d.scene,accent:d.color}),
+    JSON.stringify({subject,...intent,finalDirection:d.scene,background:d.color}),
+    intent.accent ? "Echo the brand accent "+intent.accent+" subtly in lighting or styling. Preserve product colours. The brand logo will be placed separately." : "",
     "Honor the chosen direction. Compose specifically for a "+(art.size ?? "4:5")+" crop.",
     "The following copy placement overrides any conflicting space instructions in the scene. Do not render the letters.",
     art.size === "1:1" ? "Keep the entire composition within the middle two thirds of the canvas height. Extend scenery through the bleed." :
