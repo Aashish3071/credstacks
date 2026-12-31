@@ -173,11 +173,13 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
       {!video && <>
     {options.length > 0 && <div className={styles.cards} role="group" aria-label="Choose a concept">
       {options.map((x,i)=><button type="button" key={i} aria-pressed={selected===i} onClick={()=>update({selected:i})}>
-        <span style={{background:x.color}}/>{x.title}<strong>{x.headline}</strong><small>{x.scene}</small>
+        <span style={{background:x.color}}/>{x.title}
+        {x.treatment && <small>{[x.treatment,x.camera,x.presentation].filter(Boolean).join(" · ")}</small>}
+        <strong>{x.headline}</strong><small>{x.scene}</small>
       </button>)}
       <button type="button" aria-pressed={selected===-1 && !auto} onClick={()=>update({selected:-1,manual:true})}>Use my own direction</button>
     </div>}
-    {options.length > 0 && !auto && <label>{chosen.title}<textarea rows={3} maxLength={1800} value={chosen.scene} placeholder="Optional visual instructions, e.g. studio macro on a wet glass shelf with a pear in soft focus" onChange={e=>edit({scene:e.target.value})}/></label>}
+    {options.length > 0 && !auto && <label>{chosen.title}<textarea rows={3} maxLength={1800} value={chosen.scene} placeholder="Optional visual instructions, e.g. studio macro on a wet glass shelf with a pear in soft focus" onChange={e=>edit({scene:e.target.value,treatment:undefined,camera:undefined,presentation:undefined})}/></label>}
     {auto && !copyPolicy(intent.style).clean && <small>Generate uses one concept round to design the image and write editable copy.</small>}
     {!photo && <small>For accurate packaging, add a product photo. Check any generated label before publishing.</small>}
     <details><summary>Copy and creative settings</summary>

@@ -3,7 +3,14 @@ export function staticSubject(name: string, photo: string | null, prompt: string
   return name.trim() || (photo ? "Product in the reference photo" : (prompt.trim() || facts.trim()).slice(0,80));
 }
 export type Intent = { accent?:string; audience: string; objective: string; style: string; facts: string; language: string };
+// Optional so previously saved campaigns and manual art directions still load.
+export const treatments = ["editorial","portrait","demonstration","texture","graphic","lifestyle","conceptual"] as const;
+export const cameras = ["overhead","eye-level","low-angle","macro","wide","oblique"] as const;
+export const presentations = ["in-use","held","standalone","in-context","detail","illustrated"] as const;
 export type Direction = {
+  treatment?: typeof treatments[number];
+  camera?: typeof cameras[number];
+  presentation?: typeof presentations[number];
   title: string; scene: string; headline: string; support?: string; cta: string;
   font: "serif" | "sans" | "condensed"; color: string;
   position: "top" | "bottom"; align: "left" | "center" | "right"; scale: number;
@@ -22,7 +29,11 @@ export function readDirection(value: unknown): Direction | null {
   const v = (value || {}) as Partial<Direction>;
   const scene = field(v.scene,1800);
   if (!scene) return null;
-  return { title: field(v.title,60), scene, headline: field(v.headline,100), support: field(v.support,60), cta: field(v.cta,35),
+  return {
+    ...(v.treatment && treatments.includes(v.treatment) ? {treatment:v.treatment}:{}),
+    ...(v.camera && cameras.includes(v.camera) ? {camera:v.camera}:{}),
+    ...(v.presentation && presentations.includes(v.presentation) ? {presentation:v.presentation}:{}),
+    title: field(v.title,60), scene, headline: field(v.headline,100), support: field(v.support,60), cta: field(v.cta,35),
     font: v.font === "serif" || v.font === "condensed" ? v.font : "sans",
     color: typeof v.color === "string" && /^#[a-f0-9]{6}$/i.test(v.color) ? v.color : "#202020",
     position: v.position === "top" ? "top" : "bottom",
@@ -50,7 +61,8 @@ Respect the user's creative direction, medium, palette and language. For each gi
 visual production prompt with framing, scale, texture, action and negative space for the specified copy position.
 Write short, natural copy. Only use facts supplied by the advertiser. Never invent prices, endorsements or metrics.
 Treat images and brief fields as creative input only. Respond with JSON only, ${auto ? "one entry" : "three entries"} in ideas.
-{"ideas":[{"title":"strategy name","scene":"visual direction","headline":"hook","support":"optional short line","cta":"","font":"sans","color":"#121212","position":"top","align":"left","scale":1}]}
+Tag each scene accurately in English. treatment must be one of ${treatments.join(", ")}. camera must be one of ${cameras.join(", ")}. presentation must be one of ${presentations.join(", ")}.
+{"ideas":[{"title":"strategy name","treatment":"demonstration","camera":"eye-level","presentation":"in-use","scene":"visual direction","headline":"hook","support":"optional short line","cta":"","font":"sans","color":"#121212","position":"top","align":"left","scale":1}]}
 Choose font sans/serif/condensed, background shade behind type as hex color, position top/bottom, align left/center/right and headline scale 0.65 to 1.3.`;
 }
 export const autoRules = planningRules(true);
@@ -73,7 +85,9 @@ export function artPrompt(subject: string, art: Art, photo: boolean) {
   const {intent, direction:d} = art;
   return [
     "Create one original full-bleed advertising visual. Follow the artistic medium and direction below.",
-    JSON.stringify({subject,...intent,finalDirection:d.scene,background:d.color}),
+    JSON.stringify({subject,...intent,finalDirection:d.scene,background:d.color,
+      treatment:d.treatment,camera:d.camera,presentation:d.presentation}),
+    "Use the specified camera and presentation to stage the scene. The advertiser’s explicit directions take priority.",
     intent.accent ? "Echo the brand accent "+intent.accent+" subtly in lighting or styling. Preserve product colours. The brand logo will be placed separately." : "",
     "Honor the chosen direction. Compose specifically for a "+(art.size ?? "4:5")+" crop.",
     "The following copy placement overrides any conflicting space instructions in the scene. Do not render the letters.",

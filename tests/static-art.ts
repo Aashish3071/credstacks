@@ -1,4 +1,4 @@
-import { selectCampaign, place, preferences } from "../lib/studio/variation";
+import { campaignBrief, recentDirections, selectCampaign, place, preferences } from "../lib/studio/variation";
 import { assess } from "../lib/studio/review";
 import { contrast, layouts } from "../lib/studio/doc";
 
@@ -155,4 +155,22 @@ test("recent opening phrases lose to new hooks, explicit custom type and placeme
   const fixed=selectCampaign([recent],[recent],'Headline: "Full coverage. Zero tools." bottom left sans')[0];
   assert.equal(place(fixed),place(recent));
   assert.equal(fixed.font,recent.font);
+});
+
+test("Auto prefers new camera and product use over another reworded packshot",()=>{
+  const options=readIdeas(JSON.stringify({ideas:[
+    {title:"Hero",headline:"Carry less",scene:"Oblique still life on velvet",treatment:"editorial",camera:"oblique",presentation:"standalone"},
+    {title:"Ritual",headline:"A morning shortcut",scene:"Model applying the stick in a mirror",treatment:"demonstration",camera:"eye-level",presentation:"in-use"},
+    {title:"Texture",headline:"Feel the finish",scene:"Foundation swatch",treatment:"texture",camera:"macro",presentation:"detail"}
+  ]}));
+  const old=recentDirections([{...options[0],headline:"Ready",scene:"Diagonal studio packshot",treatment:null,camera:null,presentation:null}]);
+  assert.equal(campaignBrief(old).explore.includes("editorial"),false);
+  const selected=selectCampaign(options,old,"Generate an Instagram ad")[0];
+  assert.equal(selected.presentation,"in-use");
+  assert.equal(selectCampaign(options,[selected,...old],"Generate an Instagram ad")[0].camera,"macro");
+  const brief=readBrief({...input,art:{direction:selected,intent:{accent:"#e63614"}}});
+  assert.ok(brief);
+  assert.match(writePrompt(brief),/eye-level/);
+  assert.match(writePrompt(brief),/#e63614/);
+  assert.equal(recentDirections([{...selected,camera:"invalid"}])[0].camera,undefined);
 });

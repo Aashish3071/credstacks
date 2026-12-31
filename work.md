@@ -4,6 +4,14 @@
 
 Merged #37 (5eee3d9) into main, retargeted #38 to main and merged it (016eac6). Both Vercel previews passed.
 
+## 31 December 2026 · Creative diversity (in review)
+
+PR #40 merged to main at [61ebc90](https://github.com/Aashish3071/credstacks/commit/61ebc90a07e45ec327d04effb2382ab130737ace) following a successful Vercel preview.
+
+- Static Auto and suggested ideas ask for different creative treatments, camera angles and product presentations. Recent ads for the product inform both the Gateway brief and local ranking. Older descriptions supply best-effort cues.
+- Suggested concepts show their direction. Manual scene changes clear stale camera and presentation tags. The existing planning request carries the extra context, with no additional model requests.
+- 23 tests passed plus simulated API and composer checks. Live output diversity remains unverified. Compare three same-prompt SUGAR exports with the original set before claiming a quality improvement.
+
 ## 31 December 2026 · Compact Studio, logos, product protection and AI refinement
 
 - Reduced dashboard type, composer height and card sizes. My ads uses two columns on phones and keeps the complete design visible. Tested CSS fixtures from 320 to 1920 px and editor interactions at 390 and 1366 px with mocked storage and media.

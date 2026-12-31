@@ -1,4 +1,4 @@
-import { readDirection, type Direction } from "./direction";
+import { treatments, readDirection, type Direction } from "./direction";
 
 const words = (s:string) => s.toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
 const same = (a:string,b:string) => words(a).join(" ") === words(b).join(" ");
@@ -7,13 +7,47 @@ function overlap(a:string,b:string) {
   return [...x].filter(t=>y.has(t)).length / Math.max(1,Math.min(x.size,y.size));
 }
 
+// Older ads have only prose. Recover obvious visual cues for repeat detection.
+export function visualProfile(d:Direction) {
+  const scene=d.scene.toLowerCase();
+  const treatment=d.treatment ?? (
+    /\b(applying|applies|demonstrat\w*|in use|blending on)\b/.test(scene) ? "demonstration" :
+    /\b(portrait|model|woman|man)\b/.test(scene) ? "portrait" :
+    /\b(macro|texture|swatch|smear)\b/.test(scene) ? "texture" :
+    /\b(illustrat\w*|graphic|collage)\b/.test(scene) ? "graphic" :
+    /\b(lifestyle|routine|bathroom|handbag)\b/.test(scene) ? "lifestyle" :
+    /\b(pack ?shot|still life|pedestal|studio)\b/.test(scene) ? "editorial" : undefined);
+  const camera=d.camera ?? (/overhead|flat[ -]?lay|top.down/.test(scene) ? "overhead" :
+    /macro|extreme close/.test(scene) ? "macro" : /low.angle|from below/.test(scene) ? "low-angle" :
+    /diagonal|angled|oblique/.test(scene) ? "oblique" : undefined);
+  const presentation=d.presentation ?? (treatment==="demonstration" ? "in-use" :
+    /holding|in hand|gripping/.test(scene) ? "held" :
+    /standalone|pack ?shot|pedestal|isolated/.test(scene) ? "standalone" : undefined);
+  return {treatment,camera,presentation};
+}
+
+export function campaignBrief(previous:Direction[]) {
+  const history=previous.map(visualProfile);
+  return {
+    explore:treatments.filter(t=>!history.slice(0,4).some(p=>p.treatment===t)),
+    recentVisuals:history.slice(0,4)
+  };
+}
+
+function visualPenalty(d:Direction,p:Direction) {
+  const a=visualProfile(d),b=visualProfile(p);
+  return (a.treatment && a.treatment===b.treatment ? 18:0)
+    + (a.camera && a.camera===b.camera ? 7:0)
+    + (a.presentation && a.presentation===b.presentation ? 13:0);
+}
+
 // Send only a short record of the last few campaigns for this product.
 export function recentDirections(raw: unknown): Direction[] {
   if (!Array.isArray(raw)) return [];
   return raw.slice(0,6).flatMap(v=>{
     const d = readDirection(v);
     if (!d) return [];
-    return [{...d, scene:d.scene.slice(0,220), support:"", cta:""}];
+    return [{...d,...visualProfile(d), scene:d.scene.slice(0,220), support:"", cta:""}];
   });
 }
 
@@ -45,7 +79,7 @@ export function selectCampaign(ideas:Direction[], previous:Direction[], style:st
             (!prefs.exact && same(d.scene.slice(0,220),p.scene))) return Infinity;
         const repeatedOpening = same(words(d.headline).slice(0,2).join(" "),words(p.headline).slice(0,2).join(" "));
         const similar = overlap(d.scene,p.scene);
-        penalty += (Number(repeatedOpening)*10 + overlap(d.headline,p.headline)*4 +
+        penalty += (visualPenalty(d,p) + Number(repeatedOpening)*10 + overlap(d.headline,p.headline)*4 +
           similar*6 + Number(same(d.title,p.title))*5 + Number(place(d)===place(p))*2 + Number(p.font===d.font))/(1+i);
       }
       return penalty;
