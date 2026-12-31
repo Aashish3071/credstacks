@@ -12,7 +12,14 @@ PR #40 merged to main at [61ebc90](https://github.com/Aashish3071/credstacks/com
 
 - Static Auto and suggested ideas ask for different creative treatments, camera angles and product presentations. Recent ads for the product inform both the Gateway brief and local ranking. Older descriptions supply best-effort cues.
 - Suggested concepts show their direction. Manual scene changes clear stale camera and presentation tags. The existing planning request carries the extra context, with no additional model requests.
-- 23 tests passed plus simulated API and composer checks. Live acceptance test pending. Compare five unedited 4:5 Instagram exports with identical copy instructions and logo blending enabled. Check product accuracy, logo contrast, composition and repeated hooks.
+- 23 tests passed plus simulated API and composer checks. Live Studio test completed with five one-credit submissions. All five exported unedited 1080 × 1350 PNGs. No retries.
+
+### SUGAR Matte As Hell Crayon Lipstick, shade 16
+
+- Four runs used [the same listing](https://www.sugarcosmetics.com/products/matte-as-hell-crayon-lipstick-16-claire-underwood), “Generate an ad for Instagram ads.” and the saved white SUGAR logo with blending enabled. The default accent was #222222.
+- Weatherproof Defiance had a low-contrast white logo. It and Heat Defiance left large margins around reduced photos. Zero Crack Swatch used the frame best but overstated chip resistance. Sculpted Editorial showed application clearly with a hard inset edge.
+- The fifth run used only “Generate an Instagram ad for SUGAR Matte As Hell Crayon Lipstick, shade 16 Claire Underwood.” Executive Edge produced a full-frame portrait, but the orange-red colour and gold packaging type differed from the linked examples.
+- Next check logo contrast against final pixels, preserve photo scale, flag unsupported absolute claims and distinguish prompt-only concepts from product-verified renders.
 
 ## 31 December 2026 · Compact Studio, logos, product protection and AI refinement
 
