@@ -229,3 +229,24 @@ test("finished artwork fits all nine size pairs and explicit crops stay editable
   doc.fullArtwork=false;
   assert.ok(!fitArtwork(doc,"1:1"));
 });
+
+import { draw } from "../lib/studio/draw";
+test("feed art keeps all edges in the Story and Square export renderer",()=>{
+  const doc=newDoc({layout:"overlay",font:"sans",main:"#ffffff",on:"#111111",logo:null,media:{kind:"image",blob:"feed"},name:"",headline:"",detail:"",cta:""});
+  doc.fullArtwork=true;
+  doc.art={integrated:true,position:"bottom",align:"left",scale:1,regions:[]};
+  const source={} as CanvasImageSource;
+  const calls:number[][]=[];
+  const ctx=new Proxy({drawImage:(_:unknown,...args:number[])=>calls.push(args),measureText:()=>({width:0})},
+    {get:(target,key)=>Reflect.get(target,key)??(()=>{})}) as unknown as Pen;
+  for(const size of ["4:5","9:16","1:1"] as const) {
+    calls.length=0;
+    const result=draw(ctx,1080,doc,size,{media:{source,w:1080,h:1350},logo:null});
+    const full=calls.filter(c=>c.length===4);
+    assert.equal(full.length,1);
+    const [x,y,w,h]=full[0];
+    assert.ok(x>=0 && y>=0 && x+w<=100 && y+h<=result.h);
+    assert.ok(Math.abs(w/h-0.8)<0.0001);
+    assert.equal(result.warnings.length,0);
+  }
+});
