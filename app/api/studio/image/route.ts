@@ -33,8 +33,10 @@ export async function POST(req: Request) {
       const made = await makeSingleImage(brief, photo, brief.art && photo ? value=>{
         regions=JSON.stringify(readRegions(value).map(r=>[r.x,r.y,r.w,r.h]));
       } : undefined,logo);
+      // Preserve the original bytes and send an image type accepted by private storage.
+      const contentType=made[0]===0x89 && made[1]===0x50 ? "image/png" : "image/jpeg";
       // Streamed, because Vercel caps ordinary answers at 4.5 MB.
-      return new Response(new Blob([new Uint8Array(made)]).stream(), { headers: { "X-Studio-Regions": regions, "Content-Type": "application/octet-stream", "Cache-Control": "no-store" } });
+      return new Response(new Blob([new Uint8Array(made)]).stream(), { headers: { "X-Studio-Regions": regions, "Content-Type": contentType, "Cache-Control": "no-store" } });
     } catch (err) {
       await giveBackOne(user, ref);
       throw err;
