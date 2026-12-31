@@ -1,7 +1,9 @@
 "use client";
 
+import { LogoControl } from "./LogoControl";
 import { useEffect, useRef, useState, type PointerEvent as Press } from "react";
 import { asEndCard, captionAt, centred, hasSound, cropOf, endsWithCard, fontCss, fonts, heightOf, layouts, readableOn, roleNames, sizes, still, type Box, type Crop, type Doc, type Nudge, type Plan, type Size, type Text } from "@/lib/studio/doc";
+import { Refine } from "./Refine";
 import { reviewDesign } from "@/lib/studio/review";
 import { draw, END_SECONDS, loadFonts, MOTION_SECONDS, type Assets } from "@/lib/studio/draw";
 import { drawEnding, mixSound, shrink, stillAssets, timeline } from "@/lib/studio/media";
@@ -372,7 +374,7 @@ export function Editor({ item }: { item: Item }) {
     if (!source) return;
     try {
       const blob = typeof source === "string" ? source : await saveBlob(await shrink(source));
-      change((d) => ({ ...d, media: { blob, kind: "image" }, crop: {} }));
+      change((d) => ({ ...d, media: { blob, kind: "image" }, art:d.art && {...d.art,regions:undefined,guard:false,protect:[]}, crop: {} }));
     } catch (err) {
       say(err instanceof Error ? err.message : "That photo didn't open.");
     }
@@ -527,11 +529,12 @@ export function Editor({ item }: { item: Item }) {
             <Scale value={nudgeOf(doc, "logo").scale} set={(scale) => change(setNudge("logo", (n) => ({ ...n, scale })), "size-logo")} />
             <div className="line">
               <button type="button" className="btn" onClick={() => change(setNudge("logo", () => still))}>Reset position</button>
-              <button type="button" className="btn" onClick={() => { change((d) => ({ ...d, logo: null })); pick(null); }}>Show name instead</button>
+              <button type="button" className="btn" onClick={() => { change((d) => ({ ...d, logo: null })); pick(null); }}>Remove logo</button>
             </div>
           </>
         ) : (
           <>
+            {!video && <Refine key={item.id} item={item} doc={doc} size={size} assets={assets}/> }
             <p>Tap anything on the ad to change it. Drag it to move it.</p>
             <div className="switch" role="group" aria-label="What to change">
               <button type="button" aria-pressed={!looks} onClick={() => setLooks(false)}>Words</button>
@@ -554,6 +557,10 @@ export function Editor({ item }: { item: Item }) {
               </div>
             )}
             {doc.art?.integrated && doc.layout==="overlay" && item.kind==="image" && <>
+              {doc.art.regions && <label><input type="checkbox" checked={!!doc.art.guard} onChange={e=>{
+                const guard=e.target.checked;
+                change(d=>({...d,art:d.art && {...d.art,guard}}));
+              }}/> Protect product and faces</label>}
               <button type="button" className="btn" disabled={!assets?.media} onClick={()=>{
                 if (!assets) return;
                 const reviewed=reviewDesign(doc,size,assets);
@@ -589,9 +596,10 @@ export function Editor({ item }: { item: Item }) {
                 </label>
               ))}
             </>}
+            <LogoControl editor value={{logo:doc.logo,logoColor:doc.logoColor,blendLogo:doc.blendLogo}} onChange={mark=>change(d=>({...d,...mark}))}/>
             <div className="line">
               <button type="button" className="btn" onClick={() => { const id = newId(); change((d) => ({ ...d, texts: [...d.texts, { id, role: "extra", text: "Your text", color: d.layout === "overlay" ? "#ffffff" : undefined, align: "center" }] })); pick(id); }}>Add text</button>
-              {!doc.logo && brand.logo && <button type="button" className="btn" onClick={() => change((d) => ({ ...d, logo: brand.logo }))}>Use my logo</button>}
+
               {!video && <button type="button" className="btn" onClick={toVideo}>Make a video copy</button>}
             </div>
           </>

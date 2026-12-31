@@ -51,7 +51,7 @@ export function reviewDesign(doc:Doc,size:Size,assets:Assets,style="",avoid:stri
     const slot={position,align};
     const distance=Number(position!==original.position)*5+Number(align!==original.align)*2;
     const repeat=avoid.indexOf(place(slot));
-    for(const scale of [original.scale,Math.max(.65,original.scale*.82)]) {
+    for(const scale of new Set([original.scale,Math.max(.65,original.scale*.82),Math.min(.65,original.scale)])) {
       const art={...original,...slot,scale,protect:[] as string[]};
       const candidate={...doc,art};
       const p=draw(ctx,canvas.width,candidate,size,assets,{layer:"base"});
@@ -59,7 +59,7 @@ export function reviewDesign(doc:Doc,size:Size,assets:Assets,style="",avoid:stri
       for(const on of pref.ink ? [pref.ink] : [doc.on,"#161616","#000000","#ffffff"]) {
         const boxes=p.boxes.map(b=>b.color===doc.on ? {...b,color:on} : b);
         const {worst,protect}=assess(data,canvas.width,boxes,on);
-        const cost=worst+distance+(repeat<0 ? 0 : 18/(1+repeat))+
+        const cost=(p.separatePhoto ? 400 : 0)+worst+distance+(repeat<0 ? 0 : 18/(1+repeat))+
           p.warnings.length*60+protect.length*15+(original.scale-scale)*12;
         if(cost<best) {
           best=cost;

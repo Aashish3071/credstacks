@@ -1,8 +1,20 @@
 # Credstacks — development log
 
-**Updated 30 December 2026 · Merged to main through [PR #39](https://github.com/Aashish3071/credstacks/pull/39)**
+**Updated 31 December 2026 · Merged to main through [PR #40](https://github.com/Aashish3071/credstacks/pull/40)**
 
 Merged #37 (5eee3d9) into main, retargeted #38 to main and merged it (016eac6). Both Vercel previews passed.
+
+## 31 December 2026 · Compact Studio, logos, product protection and AI refinement
+
+- Reduced dashboard type, composer height and card sizes. My ads uses two columns on phones and keeps the complete design visible. Tested CSS fixtures from 320 to 1920 px and editor interactions at 390 and 1366 px with mocked storage and media.
+- Static creation and the editor support PNG, JPEG and WebP logos, reuse, removal and optional colour blending. A logo stays an editable layer. The selected accent guides new image lighting and CTA colours. Video logos use the editor’s existing end card. No additional generation tests or credits used.
+- Added logo placement and accent coverage for all three aspect ratios (22 tests total).
+
+Ran three live Auto feed generations with [SUGAR Ace of Face Foundation Stick](https://www.sugarcosmetics.com/products/ace-of-face-foundation-stick) and the same prompt each time, “Generate an ad for Instagram ads.” Used three image credits and associated Gateway checks. All three projects survived reload and exported unedited at 1080 × 1350. The first layout covered the label, the second kept the pack clear, and the third obscured the brush. The hooks and type changed more than the photography.
+
+- The existing static reference check now requests product, accessory and face bounds. Auto review tests placement against the crop and editable layers, with an uncropped photo and separate copy area when needed. Manual edits can trigger a warning. The editor has a protection toggle.
+- Refine with AI uses a Gateway concept round to propose edits. Copy and layout previews reuse the photo. A new visual needs explicit confirmation for one image credit. Revisions save separately.
+- 21 local tests passed, plus mocked API and composer checks. No paid refinement run. The live exports above predate these changes. Next verify actual region detection, label visibility, brush clearance and refinement previews on mobile and desktop before release.
 
 ## 30 December 2026 · Visual review for static ads ([PR #39 merged](https://github.com/Aashish3071/credstacks/commit/2952bcd939410a6f06d9f4cca30e1613010905c9))
 

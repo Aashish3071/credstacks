@@ -128,7 +128,17 @@ export function draw(pen: Pen, width: number, doc: Doc, size: Size, assets: Asse
     };
     if (p.logo && assets.logo) {
       const { x, y, w, h } = p.logo;
-      enter(0, () => pen.drawImage(assets.logo!.source, x, y, w, h));
+      enter(0, () => {
+        pen.save();
+        if(doc.blendLogo && doc.logoColor) {
+          // Keep the original pixels, including transparency. Tint only the halo.
+          pen.shadowColor=doc.logoColor+"88";
+          pen.shadowBlur=unit*.7;
+          pen.shadowOffsetY=unit*.16;
+        }
+        pen.drawImage(assets.logo!.source,x,y,w,h);
+        pen.restore();
+      });
     }
     p.boxes.forEach((b, i) => b.id !== hide && enter(i + (p.logo ? 1 : 0), () => {
       if (doc.layout==="overlay" && doc.art?.protect?.includes(b.id) && !b.pill) {
@@ -153,7 +163,11 @@ function base(pen: Pen, p: Plan, doc: Doc, size: Size, media: Picture | null, ti
     pen.save();
     shape(pen, p.photo);
     pen.clip();
-    if (media && ((doc.productOverlay && doc.layout === "end") || (doc.protectPack && !doc.crop[size] && ["frame","panel","card","split","poster","end"].includes(doc.layout)))) {
+    if (media && p.separatePhoto) {
+      const fit=Math.min(p.photo.w/media.w,p.photo.h/media.h);
+      const w=media.w*fit,h=media.h*fit;
+      pen.drawImage(media.source,p.photo.x+(p.photo.w-w)/2,p.photo.y+(p.photo.h-h)/2,w,h);
+    } else if (media && ((doc.productOverlay && doc.layout === "end") || (doc.protectPack && !doc.crop[size] && ["frame","panel","card","split","poster","end"].includes(doc.layout)))) {
       const inset = zoom && time !== undefined ? 3 * (1 - ease(time/2)) : 0;
       productPhoto(pen, media, {x:p.photo.x+inset,y:p.photo.y+inset,w:p.photo.w-2*inset,h:p.photo.h-2*inset});
     } else if (media) {

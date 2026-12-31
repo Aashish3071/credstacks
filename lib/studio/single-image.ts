@@ -9,7 +9,7 @@ async function preview(bytes: ArrayBuffer | Uint8Array): Promise<Photo> {
 }
 
 // One picture, compared with the person's photo. A picture that changed the product is made once more, at our cost.
-export async function makeSingleImage(brief: Brief, photo: Photo | null): Promise<Uint8Array> {
+export async function makeSingleImage(brief: Brief, photo: Photo | null, locate?: (regions:unknown)=>void): Promise<Uint8Array> {
   const prompt = writePrompt({ ...brief, hasPhoto: !!photo });
   const signal = AbortSignal.timeout(205_000);
   if (!photo) return image(prompt, [], signal);
@@ -17,7 +17,7 @@ export async function makeSingleImage(brief: Brief, photo: Photo | null): Promis
   let request = prompt;
   for (let attempt = 0; attempt < 2; attempt++) {
     const made = await image(request, [photo], signal);
-    const check = await findFault(original, await preview(made), think);
+    const check = await findFault(original, await preview(made), think, locate);
     if (check === "passed") return made;
     if (check === "unchecked") break;
     request = prompt + " " + fixes[check];

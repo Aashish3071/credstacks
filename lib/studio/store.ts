@@ -52,6 +52,7 @@ export type Brand = {
   on: string;
   font: Font;
   logo: string | null;
+  logoColor?: string;
   photos: string[];
 };
 

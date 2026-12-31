@@ -1,5 +1,6 @@
 "use client";
 
+import { LogoControl } from "./LogoControl";
 import { useRef } from "react";
 import { projects } from "./Conversation";
 import { SymbolIcon } from "./Symbol";
@@ -79,6 +80,9 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
         return;
       }
       const { clean, noButton } = copyPolicy(intent.style);
+      const mark=d.mark;
+      const accent=mark?.logo && mark.blendLogo ? mark.logoColor : undefined;
+      const briefIntent=accent ? {...intent,accent} : intent;
       let concept = chosen;
       if (plan || (auto && !clean)) {
         const body = new FormData();
@@ -90,7 +94,7 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
           .map(i=>({...i.ask!.brief.art!.direction,...i.doc.art,font:i.doc.font}));
         body.set("recent",JSON.stringify(recentDirections([...options,...recent])));
         if (!plan) body.set("mode","auto");
-        body.set("intent",JSON.stringify(intent));
+        body.set("intent",JSON.stringify(briefIntent));
         if (reference) body.set("photo",await shrink(reference,1024),"photo.jpg");
         const res = await fetch("/api/studio/directions",{method:"POST",body});
         const result = await res.json();
@@ -107,14 +111,16 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
         "Design an original campaign visual tailored to the brief and the product."};
       const {color, font, headline, cta, position, align, scale} = direction;
       const doc = newDoc({layout:"overlay",font,main:color,on:readableOn(color),
-        logo:null, name:"",
+        logo:mark?.logo??null, name:"",
         media:null, headline, detail:"", cta});
       const detail = doc.texts.find(t=>t.id==="detail");
       if (detail) detail.text = direction.support ?? "";
+      doc.logoColor=mark?.logoColor;
+      doc.blendLogo=mark?.blendLogo;
       doc.art = {position,align,scale,integrated:true,autoReview:auto && !clean};
       await add({name:subject+" · "+direction.title,kind:"image",size,status:"working",doc,
         ask:{photo,brief:{kind:"image",subject,goal:d.goal ?? "intro",scene:"studio",motion:"reveal",
-          color,business:"",hasPhoto:!!photo,art:{intent,direction,size}}}});
+          color,business:"",hasPhoto:!!photo,art:{intent:briefIntent,direction,size}}}});
       go("library");
     } catch (e) { fail(e instanceof Error ? e.message : "Please try again."); }
     finally { lock.current = false; setBusy(false); }
@@ -148,6 +154,7 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
         </button>
       </div>
     </div>
+    {!video && <LogoControl value={d.mark??{logo:null}} onBusy={setBusy} onChange={mark=>set({mark})}/>}
     {!video && !url && <button className="csSuggest" disabled={pendingLink} onClick={()=>run(true)}><SymbolIcon name="bulb"/>{options.length?"Suggest 3 more ideas":"Suggest 3 ideas"}</button>}
     {(video || d.source || photo || intent.style || options.length>0 || d.subject) && <div className={styles.panel}>
       {ugc && <div className="ugcPrefs">

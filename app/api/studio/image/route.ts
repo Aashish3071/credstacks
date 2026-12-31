@@ -1,3 +1,4 @@
+import { readRegions } from "@/lib/studio/protection";
 import { makeSingleImage } from "@/lib/studio/single-image";
 import { giveBackOne, newRef, spendOne } from "@/lib/studio/engine";
 import { answerError, readPhoto, Shown } from "@/lib/studio/providers";
@@ -18,9 +19,12 @@ export async function POST(req: Request) {
     const ref = newRef();
     await spendOne(user, "image", ref);
     try {
-      const made = await makeSingleImage(brief, photo);
+      let regions = "[]";
+      const made = await makeSingleImage(brief, photo, brief.art && photo ? value=>{
+        regions=JSON.stringify(readRegions(value).map(r=>[r.x,r.y,r.w,r.h]));
+      } : undefined);
       // Streamed, because Vercel caps ordinary answers at 4.5 MB.
-      return new Response(new Blob([new Uint8Array(made)]).stream(), { headers: { "Content-Type": "application/octet-stream", "Cache-Control": "no-store" } });
+      return new Response(new Blob([new Uint8Array(made)]).stream(), { headers: { "X-Studio-Regions": regions, "Content-Type": "application/octet-stream", "Cache-Control": "no-store" } });
     } catch (err) {
       await giveBackOne(user, ref);
       throw err;

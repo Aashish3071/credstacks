@@ -1,5 +1,6 @@
 // The design of one ad. Words, colours and photo are shared by every size. Each size keeps its own
 // positions, stored as distances from where the layout would put things, so text still flows after edits.
+import { obstructs } from "./protection";
 import type { Lang } from "./recipes";
 
 export type Size = "4:5" | "9:16" | "1:1";
@@ -39,13 +40,15 @@ export type Crop = { x: number; y: number; zoom: number };
 export type Focus = { x: number; y: number; w: number; h: number };
 
 export type Doc = {
-  art?: Pick<import("./direction").Direction, "position" | "align" | "scale"> & { integrated?: boolean; autoReview?: boolean; protect?: string[] };
+  art?: Pick<import("./direction").Direction, "position" | "align" | "scale"> & { integrated?: boolean; autoReview?: boolean; protect?: string[]; regions?: Focus[]; guard?: boolean };
   layout: Layout;
   font: Font;
   main: string;
   on: string;
   media: { blob: string; kind: "image" | "video"; poster?: string } | null;
   logo: string | null;
+  logoColor?: string;
+  blendLogo?: boolean;
   texts: Text[];
   nudge: Partial<Record<Size, Record<string, Nudge>>>;
   crop: Partial<Record<Size, Crop>>;
@@ -148,6 +151,7 @@ export type Box = {
 };
 export type Shape = { x: number; y: number; w: number; h: number; fill: string; r?: number };
 export type Plan = {
+  separatePhoto?: boolean;
   h: number;
   // Where in the photo's frame the subject should sit, from 0 to 1.
   aim?: { x: number; y: number };
@@ -323,7 +327,7 @@ export function plan(pen: Pen, doc: Doc, size: Size, logoShape: number | null, p
   let logo: Box | null = null;
   const mark = (color: string, scale = 1): Box | null => {
     if (doc.logo && logoShape) {
-      const hgt = Math.min(9, Math.sqrt(80 / logoShape)) * nudge("logo").scale * scale;
+      const hgt = Math.min(9, 32/logoShape, Math.sqrt(80 / logoShape)) * nudge("logo").scale * scale;
       logo = { id: "logo", x: 0, y: 0, w: hgt * logoShape, h: hgt, px: 0, lead: 0, lines: [], font: "sans", weight: 0, color: "", align: "left" };
       return logo;
     }
@@ -418,7 +422,8 @@ export function plan(pen: Pen, doc: Doc, size: Size, logoShape: number | null, p
   const over: Shape[] = [];
   const fades: Plan["fades"] = [];
   const boxes: Box[] = [];
-  const btnMain = { fill: on, text: main };
+  const accent = doc.logo && doc.blendLogo && doc.logoColor;
+  const btnMain = accent ? {fill:accent,text:readableOn(accent)} : { fill: on, text: main };
   const btnInk = { fill: lightInk, text: light };
   // Where the subject is, in the ad, once the photo covers a frame. Used to keep words off it.
   let aim: Plan["aim"];
@@ -664,7 +669,44 @@ export function plan(pen: Pen, doc: Doc, size: Size, logoShape: number | null, p
   if (s && all.some((b) => !b.pill && b.x < s.x + s.w * 0.8 && s.x + s.w * 0.2 < b.x + b.w && b.y < s.y + s.h * 0.75 && s.y + s.h * 0.25 < b.y + b.h))
     warnings.push("Words cover part of the product. Move the photo or the words.");
 
-  return { h, aim, ground, shapes, photo: { ...photo, h: Math.max(photo.h, 0) }, over, fades, logo, boxes, warnings: [...new Set(warnings)] };
+  let separatePhoto=false;
+  const regions=doc.art?.regions;
+  if (L==="overlay" && regions && photoShape && doc.media?.kind!=="video") {
+    const image=coverOf(photo,photoShape,doc.crop[size],doc.focus,aim);
+    if (!regions.length || obstructs(regions,image,photo,all)) {
+      if (doc.art?.guard && !doc.crop[size] && !doc.nudge[size] && !of("extra")) {
+        // Keep a logo in its own corner if possible. Reserve a row next to
+        // the copy when the whole photo must be shown separately.
+        const badge=all.find(b=>b.id==="logo");
+        if(badge && regions.length) {
+          const initial=badge.x;
+          badge.x=100-PAD-badge.w;
+          if(!obstructs(regions,image,photo,all))
+            return {separatePhoto,h,aim,ground,shapes,photo,over,fades,logo,boxes,warnings:[...new Set(warnings)]};
+          badge.x=initial;
+        }
+        // When no overlay fits, reserve a separate image area. Contain the
+        // entire product rather than shrinking or masking the label with copy.
+        const up=doc.art.position==="top";
+        const previousY=badge?.y;
+        if(badge && !boxes.length) badge.y=up ? T : h-B-badge.h;
+        if(badge && boxes.length) {
+          badge.y=up ? Math.max(...boxes.map(b=>b.y+b.h))+2 : Math.min(...boxes.map(b=>b.y))-2-badge.h;
+        }
+        const edge=up ? Math.max(0,...all.map(b=>b.y+b.h))+3 : Math.min(h,...all.map(b=>b.y))-3;
+        const room=up ? h-edge : edge;
+        if (room>=h*.23) {
+          separatePhoto=true;
+          photo={x:0,y:up ? edge : 0,w:100,h:room};
+          if(!regions.length) warnings.push("Product bounds unavailable. Check the full photo before export.");
+        } else {
+          if(badge && previousY!==undefined) badge.y=previousY;
+          warnings.push("Too much copy to protect the product. Shorten the text.");
+        }
+      } else warnings.push("Check the product and face before export. The crop or text may cover them.");
+    }
+  }
+  return { separatePhoto, h, aim, ground, shapes, photo: { ...photo, h: Math.max(photo.h, 0) }, over, fades, logo, boxes, warnings: [...new Set(warnings)] };
 }
 
 // ---- Facts the person typed

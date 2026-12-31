@@ -17,6 +17,7 @@ export function usePhotos() {
 }
 
 export type Draft = {
+  mark?: import("./LogoControl").LogoChoice;
   subject: string;
   detail: string;
   photo?: string | null;
@@ -60,7 +61,7 @@ export function Create({route,sample}:{route:string; sample?:Pick<Draft,"format"
     setProblem("");
     setDraft(was => {
       const next = {...was,...change};
-      if (was.creative && (next.photo !== was.photo || next.subject !== was.subject || next.detail !== was.detail || next.prompt !== was.prompt || next.format !== was.format || next.size !== was.size)) {
+      if (was.creative && (next.mark !== was.mark || next.photo !== was.photo || next.subject !== was.subject || next.detail !== was.detail || next.prompt !== was.prompt || next.format !== was.format || next.size !== was.size)) {
         const c = was.creative;
         next.creative = {...c, options:[], selected:-1, intent:{...c.intent,facts:next.detail,style:next.prompt ?? ""},
           custom:{...c.custom, scene:""}};
