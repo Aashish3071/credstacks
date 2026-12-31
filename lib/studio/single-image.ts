@@ -22,7 +22,16 @@ export async function makeSingleImage(brief: Brief, photo: Photo | null, locate?
       refs.push(artwork);
     }
     const size=brief.complete.size;
-    return image(prompt,refs,signal,size==="4:5"?"1024x1280":size==="9:16"?"864x1536":"1024x1024");
+    // 1712:896 is within 0.01% of Google's 1200:628. Remove only the
+    // fractional overscan, never stretch the artwork or add margins.
+    const output=await image(prompt,refs,signal,size==="1.91:1"?"1712x896":size==="4:5"?"1024x1280":size==="9:16"?"864x1536":"1024x1024");
+    if(!brief.complete.adaptation && size!=="1.91:1") return output;
+    const [w,h]=size==="1.91:1"?[1200,628]:size==="9:16"?[1080,1920]:size==="4:5"?[1080,1350]:[1080,1080];
+    const img=sharp(output);
+    const meta=await img.metadata();
+    if(!meta.width || !meta.height || Math.abs(meta.width*h/(meta.height*w)-1)>.015)
+      throw new Shown("The model returned the wrong shape. Your image credit was returned.");
+    return img.resize(w,h,{fit:"cover"}).jpeg({quality:96,chromaSubsampling:"4:4:4"}).toBuffer();
   }
   if (!photo) return image(prompt, [], signal);
   const original = await preview(photo.bytes);
