@@ -1,7 +1,7 @@
 import { protectedFrame } from "./protection";
 // Draws an ad on a canvas. The editor, the library and the downloaded files all use this one function,
 // so what people see is what they get.
-import { asEndCard, captionBox, contrast, coverOf, fontCss, plan, type Box, type Doc, type Pen, type Plan, type Shape, type Size } from "./doc";
+import { fitArtwork, artworkBounds, asEndCard, captionBox, contrast, coverOf, fontCss, plan, type Box, type Doc, type Pen, type Plan, type Shape, type Size } from "./doc";
 
 export type Picture = { source: CanvasImageSource; w: number; h: number };
 export type Assets = { inserts?: (Picture | null)[]; product?: Picture | null; media: Picture | null; logo: Picture | null };
@@ -171,7 +171,20 @@ function base(pen: Pen, p: Plan, doc: Doc, size: Size, media: Picture | null, ti
       shape(pen,p.photo);
       pen.clip();
     }
-    if (media && p.separatePhoto) {
+    if (media && fitArtwork(doc,size)) {
+      const {x,y,w,h}=artworkBounds(100,p.h,media.w/media.h);
+      // Extend only the outermost pixels. The original stays legible at its
+      // native proportions, including when the saved size changes.
+      if (y>0.001) {
+        pen.drawImage(media.source,0,0,media.w,1,0,0,100,y+.05);
+        pen.drawImage(media.source,0,media.h-1,media.w,1,0,y+h-.05,100,y+.05);
+      }
+      if (x>0.001) {
+        pen.drawImage(media.source,0,0,1,media.h,0,0,x+.05,p.h);
+        pen.drawImage(media.source,media.w-1,0,1,media.h,x+w-.05,0,x+.05,p.h);
+      }
+      pen.drawImage(media.source,x,y,w,h);
+    } else if (media && p.separatePhoto) {
       const clear={x:3,y:p.photo.y+3,w:94,h:p.photo.h-6};
       const {x,y,w,h}=protectedFrame(clear,doc.art?.regions ?? [],media.w/media.h,p.h);
       // Continue the atmosphere through the bleed without duplicating a
