@@ -486,6 +486,11 @@ export function Editor({ item }: { item: Item }) {
         {picked === "photo" ? (
           <>
             <Head title="Photo" onDone={() => pick(null)} />
+            {item.ask?.brief.complete && <button type="button" className="btn" onClick={()=>change(d=>{
+              const crop={...d.crop};
+              delete crop[size];
+              return {...d,layout:"overlay",crop};
+            })}>Fit full artwork</button>}
             <p>Drag the photo to move it inside the ad.</p>
             <label className="field"><span>Zoom</span>
               <input type="range" min="1" max="3" step="0.02" value={cropNow(doc).zoom} onChange={(e) => { const zoom = +e.target.value; change(setCrop((c) => ({ ...c, zoom })), "zoom"); }} />
