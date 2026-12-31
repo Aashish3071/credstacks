@@ -39,7 +39,7 @@ export function Refine({item,doc,size,assets}:{item:Item;doc:Doc;size:Size;asset
   const risks=claimRisks(doc.texts.map(t=>t.text).join(". "),ask.brief.subject+" "+intent.facts);
   const review="Review this finished ad for purchase appeal, product accuracy and how well the logo and typography fit the scene. Suggest the smallest useful improvement.";
   async function run(save:boolean, instruction=request) {
-    if(lock.current || !assets?.media || !instruction.trim()) return;
+    if(size==="1.91:1" || lock.current || !assets?.media || !instruction.trim()) return;
     lock.current=true;
     setBusy(true);
     setError("");

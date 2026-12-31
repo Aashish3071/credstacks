@@ -3,7 +3,7 @@
 import { obstructs } from "./protection";
 import type { Lang } from "./recipes";
 
-export type Size = "4:5" | "9:16" | "1:1";
+export type Size = "4:5" | "9:16" | "1:1" | "1.91:1";
 // The design families. Every one works in all three sizes, and the words, colours and photo carry between them.
 export type Layout = "overlay" | "panel" | "frame" | "split" | "poster" | "card" | "offer" | "minimal" | "end";
 export type Font = "sans" | "serif" | "condensed";
@@ -13,6 +13,9 @@ export const sizes: { id: Size; label: string; use: string; h: number }[] = [
   { id: "4:5", label: "Feed", use: "Instagram and Facebook feed", h: 125 },
   { id: "9:16", label: "Story or Reel", use: "Stories, Reels and Shorts", h: 1600 / 9 },
   { id: "1:1", label: "Square", use: "Marketplaces and WhatsApp", h: 100 },
+];
+export const imageSizes: typeof sizes = [
+  ...sizes, {id:"1.91:1",label:"Landscape",use:"Google landscape",h:100*628/1200}
 ];
 export const layouts: { id: Layout; label: string }[] = [
   { id: "overlay", label: "Full photo" },
@@ -114,7 +117,7 @@ export const roleNames: Record<Role, string> = {
 };
 export const still: Nudge = { dx: 0, dy: 0, scale: 1 };
 export const centred: Crop = { x: 50, y: 50, zoom: 1 };
-export const heightOf = (size: Size) => sizes.find((s) => s.id === size)!.h;
+export const heightOf = (size: Size) => imageSizes.find((s) => s.id === size)!.h;
 
 const channel = (hex: string, i: number) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
 export function lightness(hex: string) {

@@ -2,7 +2,7 @@
 
 import { LogoControl } from "./LogoControl";
 import { useEffect, useRef, useState, type PointerEvent as Press } from "react";
-import { asEndCard, captionAt, centred, hasSound, cropOf, endsWithCard, fontCss, fonts, heightOf, layouts, readableOn, roleNames, sizes, still, type Box, type Crop, type Doc, type Nudge, type Plan, type Size, type Text } from "@/lib/studio/doc";
+import { asEndCard, captionAt, centred, hasSound, cropOf, endsWithCard, fontCss, fonts, heightOf, layouts, readableOn, roleNames, imageSizes, sizes, still, type Box, type Crop, type Doc, type Nudge, type Plan, type Size, type Text } from "@/lib/studio/doc";
 import { ModelTools } from "./ModelTools";
 import { Refine } from "./Refine";
 import { reviewDesign } from "@/lib/studio/review";
@@ -410,9 +410,11 @@ export function Editor({ item }: { item: Item }) {
       </div>
 
       <div className="desk" onPointerDown={(e) => e.target === e.currentTarget && pick(null)}>
-        <div className="pills" role="group" aria-label="Size">
-          {sizes.map((s) => <button key={s.id} type="button" aria-pressed={size === s.id} onClick={() => setSize(s.id)}>{s.label} <span className="wsRatio">{s.id}</span></button>)}
+        <div className="pills" style={{flexWrap:"wrap",justifyContent:"center"}} role="group" aria-label="Size">
+          {(item.kind==="image" && item.ask?.brief.complete ? imageSizes : sizes).map((s) => <button key={s.id} type="button" aria-pressed={size === s.id} onClick={() => setSize(s.id)}>{s.label} <span className="wsRatio">{s.id}</span></button>)}
         </div>
+        {item.ask?.brief.complete && size!==item.ask.brief.complete.size && !doc.crop[size] &&
+          <small>Fit preview · Use AI resize for an edge-to-edge layout.</small>}
         <div className="artboard" ref={stage} data-size={size} style={{ aspectRatio: `100 / ${heightOf(size)}` }}>
           <canvas ref={canvas} aria-hidden="true" />
           {clipId && <video ref={clip} muted playsInline preload="auto" />}

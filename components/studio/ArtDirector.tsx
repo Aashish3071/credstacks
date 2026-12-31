@@ -52,7 +52,7 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
     : update({options:options.map((x,i) => i === selected ? {...x,...patch} : x)});
   const format = d.format ?? "image";
   const video = format !== "image";
-  const size = d.size ?? "4:5";
+  const size = d.size==="1.91:1" ? "4:5" : d.size ?? "4:5";
   const count=direct && !video && (state.variants===2 || state.variants===3) ? state.variants : 1;
   const cost = format==="ugc" ? UGC_CREDITS : video ? PRODUCT_VIDEO_CREDITS : IMAGE_CREDITS*count;
   const ugc=format==="ugc";

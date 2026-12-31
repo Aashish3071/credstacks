@@ -6,7 +6,7 @@ export const placements:Placement[] = [
   {id:"feed",label:"Meta Feed",width:1080,height:1350,size:"4:5"},
   {id:"story",label:"Meta Stories / Reels · Snapchat",width:1080,height:1920,size:"9:16"},
   {id:"square",label:"Meta Square",width:1080,height:1080,size:"1:1"},
-  {id:"landscape",label:"Google landscape",width:1200,height:628},
+  {id:"landscape",label:"Google landscape",width:1200,height:628,size:"1.91:1"},
   {id:"google-square",label:"Google square",width:1200,height:1200,size:"1:1"},
   {id:"portrait",label:"Google portrait",width:960,height:1200,size:"4:5"},
 ];
@@ -23,7 +23,7 @@ export function renderPlacement(doc:Doc, assets:Assets, original:Size, target:Pl
   if(!ctx) throw Error("Canvas unavailable.");
   ctx.imageSmoothingQuality="high";
   const native=size??placements.find(p=>p.size&&width*p.height===height*p.width)?.size;
-  if(native) {
+  if(native && (native!=="1.91:1" || original==="1.91:1")) {
     draw(ctx,width,doc,native,assets);
   } else {
     // Fit the original once, including any layers the advertiser added.

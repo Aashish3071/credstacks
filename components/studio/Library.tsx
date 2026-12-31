@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { sizes } from "@/lib/studio/doc";
+import { imageSizes as sizes } from "@/lib/studio/doc";
 import type { Item } from "@/lib/studio/store";
 import { Versions } from "./Versions";
 import { AdCanvas } from "./AdCanvas";
