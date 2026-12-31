@@ -1,5 +1,6 @@
 // The design of one ad. Words, colours and photo are shared by every size. Each size keeps its own
 // positions, stored as distances from where the layout would put things, so text still flows after edits.
+import { obstructs } from "./protection";
 import type { Lang } from "./recipes";
 
 export type Size = "4:5" | "9:16" | "1:1";
@@ -39,7 +40,7 @@ export type Crop = { x: number; y: number; zoom: number };
 export type Focus = { x: number; y: number; w: number; h: number };
 
 export type Doc = {
-  art?: Pick<import("./direction").Direction, "position" | "align" | "scale"> & { integrated?: boolean; autoReview?: boolean; protect?: string[] };
+  art?: Pick<import("./direction").Direction, "position" | "align" | "scale"> & { integrated?: boolean; autoReview?: boolean; protect?: string[]; regions?: Focus[]; guard?: boolean };
   layout: Layout;
   font: Font;
   main: string;
@@ -148,6 +149,7 @@ export type Box = {
 };
 export type Shape = { x: number; y: number; w: number; h: number; fill: string; r?: number };
 export type Plan = {
+  separatePhoto?: boolean;
   h: number;
   // Where in the photo's frame the subject should sit, from 0 to 1.
   aim?: { x: number; y: number };
@@ -664,7 +666,26 @@ export function plan(pen: Pen, doc: Doc, size: Size, logoShape: number | null, p
   if (s && all.some((b) => !b.pill && b.x < s.x + s.w * 0.8 && s.x + s.w * 0.2 < b.x + b.w && b.y < s.y + s.h * 0.75 && s.y + s.h * 0.25 < b.y + b.h))
     warnings.push("Words cover part of the product. Move the photo or the words.");
 
-  return { h, aim, ground, shapes, photo: { ...photo, h: Math.max(photo.h, 0) }, over, fades, logo, boxes, warnings: [...new Set(warnings)] };
+  let separatePhoto=false;
+  const regions=doc.art?.regions;
+  if (L==="overlay" && regions && photoShape && doc.media?.kind!=="video") {
+    const image=coverOf(photo,photoShape,doc.crop[size],doc.focus,aim);
+    if (!regions.length || obstructs(regions,image,photo,all)) {
+      if (doc.art?.guard && !doc.crop[size] && !doc.nudge[size] && !logo && !of("extra")) {
+        // When no overlay fits, reserve a separate image area. Contain the
+        // entire product rather than shrinking or masking the label with copy.
+        const up=doc.art.position==="top";
+        const edge=up ? Math.max(0,...all.map(b=>b.y+b.h))+3 : Math.min(h,...all.map(b=>b.y))-3;
+        const room=up ? h-edge : edge;
+        if (room>=h*.23) {
+          separatePhoto=true;
+          photo={x:0,y:up ? edge : 0,w:100,h:room};
+          if(!regions.length) warnings.push("Product bounds unavailable. Check the full photo before export.");
+        } else warnings.push("Too much copy to protect the product. Shorten the text.");
+      } else warnings.push("Check the product and face before export. The crop or text may cover them.");
+    }
+  }
+  return { separatePhoto, h, aim, ground, shapes, photo: { ...photo, h: Math.max(photo.h, 0) }, over, fades, logo, boxes, warnings: [...new Set(warnings)] };
 }
 
 // ---- Facts the person typed

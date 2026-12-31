@@ -1,4 +1,5 @@
 // The studio's calls to our own server.
+import { readRegions } from "./protection";
 import type { Brief, Pack } from "./recipes";
 import type { Concept } from "./story";
 import type { Item } from "./store";
@@ -23,8 +24,13 @@ function form(brief: Brief, photo: Blob | null) {
 }
 
 // Every AI ad is paid from the account's credits (see packNews' left).
-export const makeImage = async (brief: Brief, photo: Blob | null): Promise<Blob> =>
-  (await reach("/api/studio/image", { method: "POST", body: form(brief, photo) })).blob();
+export async function makeImage(brief:Brief,photo:Blob|null) {
+  const response=await reach("/api/studio/image",{method:"POST",body:form(brief,photo)});
+  let boxes:unknown;
+  try { boxes=JSON.parse(response.headers.get("X-Studio-Regions") || "[]"); }
+  catch { boxes=[]; }
+  return {file:await response.blob(),regions:readRegions(boxes)};
+}
 
 // main is the brand colour the clip's last frame ends on.
 export const startVideo = async (brief: Brief, photo: Blob, main: string): Promise<string> => {

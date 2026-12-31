@@ -827,3 +827,10 @@ body:has(.projectsDialog[open]) {overflow:hidden}
  .studio .grid .tile {aspect-ratio:1;max-height:345px}
  .wsActions :is(a,button) {min-height:44px}
 }
+.csRefine { min-width:0; border-block:1px solid var(--line); padding:8px 0; overflow-wrap:anywhere; }
+.csRefine summary { cursor:pointer; font-weight:650; padding:12px 0; min-height:44px; }
+.csRefine[open] > :not(summary) { display:block; margin:10px 0; }
+.csRefine textarea, .csRefine .btn { width:100%; min-height:44px; }
+.csRefine textarea { font:inherit; font-size:16px; resize:vertical; padding:10px; border:1px solid var(--line); border-radius:10px; }
+.csRefine canvas { width:100%; max-height:38vh; object-fit:contain; }
+.csRefine small { color:var(--soft); }

@@ -1,8 +1,16 @@
 # Credstacks — development log
 
-**Updated 30 December 2026 · Merged to main through [PR #39](https://github.com/Aashish3071/credstacks/pull/39)**
+**Updated 31 December 2026 · Merged to main through [PR #39](https://github.com/Aashish3071/credstacks/pull/39)**
 
 Merged #37 (5eee3d9) into main, retargeted #38 to main and merged it (016eac6). Both Vercel previews passed.
+
+## 31 December 2026 · Product protection and AI refinement (pending review)
+
+Ran three live Auto feed generations with [SUGAR Ace of Face Foundation Stick](https://www.sugarcosmetics.com/products/ace-of-face-foundation-stick) and the same prompt each time, “Generate an ad for Instagram ads.” Used three image credits and associated Gateway checks. All three projects survived reload and exported unedited at 1080 × 1350. The first layout covered the label, the second kept the pack clear, and the third obscured the brush. The hooks and type changed more than the photography.
+
+- The existing static reference check now requests product, accessory and face bounds. Auto review tests placement against the crop and editable layers, with an uncropped photo and separate copy area when needed. Manual edits can trigger a warning. The editor has a protection toggle.
+- Refine with AI uses a Gateway concept round to propose edits. Copy and layout previews reuse the photo. A new visual needs explicit confirmation for one image credit. Revisions save separately.
+- 21 local tests passed, plus mocked API and composer checks. No paid refinement run. The live exports above predate these changes. Next verify actual region detection, label visibility, brush clearance and refinement previews on mobile and desktop before release.
 
 ## 30 December 2026 · Visual review for static ads ([PR #39 merged](https://github.com/Aashish3071/credstacks/commit/2952bcd939410a6f06d9f4cca30e1613010905c9))
 

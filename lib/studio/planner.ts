@@ -106,8 +106,13 @@ export const warnings: Record<Fault | "unchecked", string> = {
   hands: "Check this one. There may be an extra hand.",
 };
 
-export async function findFault(original: Photo, made: Photo, think: Think): Promise<Check> {
-  const said = await think(CHECK_RULES, "Compare the two pictures.", [original, made]).then(readJson, () => null);
+export async function findFault(original: Photo, made: Photo, think: Think, locate?: (regions:unknown)=>void): Promise<Check> {
+  const rules = locate ? CHECK_RULES + `
+Also return "regions" as an array of [x,y,width,height] in percentages (0–100) measured from the upper left of the SECOND image.
+First include the full product, including label, cap, applicator and brush. Then each visible face or additional product, up to six boxes total.
+Use tight bounds. If unsure return an empty array. Keep the other checks independent.` : CHECK_RULES;
+  const said = await think(rules, "Compare the two pictures.", [original, made]).then(readJson, () => null);
+  locate?.(said?.regions);
   if (said?.same_subject === false) return "subject";
   if (said?.stray_text === true) return "text";
   if (said?.extra_hands === true) return "hands";

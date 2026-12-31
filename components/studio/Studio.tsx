@@ -112,10 +112,13 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
           if (ask.photo && !photo) throw new Error("The reference photo is missing. Add it again before generating.");
           const made = await api.makeImage(ask.brief, photo ? await shrink(photo, 1600) : null);
           if (!current()) return;
-          const file = await shrink(made);
+          const file = await shrink(made.file);
           const blob = await saveBlob(file);
           if (!current()) return;
           let doc = item.doc;
+          if (photo && doc.art?.integrated) {
+            doc={...doc,art:{...doc.art,regions:made.regions,guard:doc.art.autoReview}};
+          }
           if (doc.art?.autoReview) {
             try {
               const [media] = await Promise.all([openPicture(file),loadFonts()]);
