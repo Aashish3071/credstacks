@@ -4,6 +4,15 @@
 
 Merged #37 (5eee3d9) into main, retargeted #38 to main and merged it (016eac6). Both Vercel previews passed.
 
+## 31 December 2026 · Five-category production test and Studio follow-up (PR)
+
+Five 1080 × 1350 exports from the same “Generate an Instagram ad” prompt covered a Homesick candle, Blue Tokai coffee, SUGAR foundation, boAt headphones and Allbirds shoes. Only SUGAR used the saved logo. Five memory analyses recognized recurring patterns. All outputs repeated the warm split composition, serif headlines and small feature icons. The first two reviews completed. The footwear review flagged the wordmark. Studio exhausted the separate monthly concept allowance on the third review.
+
+- Removed the model-only checkbox and recent-ad analysis from the composer. Single ads use the current product and brief without feeding descriptions of older designs back to the generator. Optional settings include editable layers, reference-ad analysis and two or three variations with the cost shown before generation.
+- Model-only images, including older saved items, fit the selected canvas without clipping. Preview and download share proportional fitting with edge extension. A separately confirmed AI revision can recompose the artwork. Existing manual crops remain until reset.
+- Added original snapshots and version comparison in My ads. Reference-ad analysis can also supply inspiration for product video and UGC planning. No new video render or speech provider.
+- 33 local tests passed, including nine aspect-ratio combinations and the export drawing path. Mocked checks cover reference analysis, chat, review, direct edits, default single generation and variation grouping. Live validation of the new branch, batch diversity and video results remains outstanding.
+
 ## 31 December 2026 · Model-only creative tools (merged #45 at 3c9e653)
 
 - Explore a different direction analyzes up to four recent finished model-only images in this account on request. The advertiser can edit or clear the pattern notes. Previous product images are excluded from the new image call.
