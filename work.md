@@ -1,8 +1,14 @@
 # Credstacks — development log
 
-**Updated 31 December 2026 · Merged to main through [PR #48](https://github.com/Aashish3071/credstacks/pull/48)**
+**Updated 31 December 2026 · Merged to main through [PR #49](https://github.com/Aashish3071/credstacks/pull/49)**
 
 Merged #37 (5eee3d9) into main, retargeted #38 to main and merged it (016eac6). Both Vercel previews passed.
+
+## 31 December 2026 · Native AI placement resizing (merged #49 at 654b1ee)
+
+- AI resize takes the original composition, product and available logo into a single Gateway request per new shape. Meta Stories and Snapchat share 1080 × 1920. Google landscape exports 1200 × 628. Same-shape exports reuse the artwork. Download offers saved versions and an optional free fit with margins. Check saved copies after editing an original.
+- Model output with an incompatible ratio is rejected. Exact wording, product fidelity and full bleed still need visual review.
+- Vercel preview passed. 37 local tests passed. Chromium with simulated generation verified that Story and Google landscape used the Feed source, duplicate square sizes shared a cost, and free fit spent nothing. Tested widths 320, 390, 768 and 1440.
 
 ## 31 December 2026 · Advertising placements and creative direction (merged #48 at b8915e9)
 
