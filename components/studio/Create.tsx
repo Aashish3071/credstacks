@@ -63,7 +63,7 @@ export function Create({route,sample}:{route:string; sample?:Pick<Draft,"format"
       const next = {...was,...change};
       if (was.creative && (next.mark !== was.mark || next.photo !== was.photo || next.subject !== was.subject || next.detail !== was.detail || next.prompt !== was.prompt || next.format !== was.format || next.size !== was.size)) {
         const c = was.creative;
-        next.creative = {...c, options:[], selected:-1, intent:{...c.intent,facts:next.detail,style:next.prompt ?? ""},
+        next.creative = {...c, inspiration:next.photo!==was.photo || next.format!==was.format ? undefined : c.inspiration, options:[], selected:-1, intent:{...c.intent,facts:next.detail,style:next.prompt ?? ""},
           custom:{...c.custom, scene:""}};
       }
       return next;

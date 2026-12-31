@@ -8,6 +8,18 @@ import { shrink } from "@/lib/studio/media";
 import { getBlob, saveBlob, type Item } from "@/lib/studio/store";
 import { go, useStudio } from "./Studio";
 
+export async function planVariations(subject:string,intent:unknown,direction:string|undefined,photo:Blob|null,size:Size,count:number):Promise<string[]> {
+  const body=new FormData();
+  body.set("task","variations");
+  body.set("count",String(count));
+  body.set("brief",JSON.stringify({subject,intent,direction,size}));
+  if(photo) body.set("photo",await shrink(photo,768),"product.jpg");
+  const response=await fetch("/api/studio/feedback",{method:"POST",body});
+  const data=await response.json();
+  if(!response.ok || data.directions?.length!==count) throw Error(data.error || "Couldn’t prepare the set.");
+  return data.directions;
+}
+
 type Turn = {message:string; answer:string; proposal:string};
 
 async function feedback(body:FormData):Promise<Pick<Turn,"answer"|"proposal">> {
@@ -17,42 +29,35 @@ async function feedback(body:FormData):Promise<Pick<Turn,"answer"|"proposal">> {
   return data;
 }
 
-export function CreativeMemory({value,change,busy,fail}:{
-  value:string; change:(value:string)=>void; busy:(on:boolean)=>void; fail:(message:string)=>void
+export function StyleReference({value,change,busy,fail,brief}:{
+  brief:string; value:string; change:(value:string)=>void; busy:(on:boolean)=>void; fail:(message:string)=>void
 }) {
-  const {items}=useStudio();
-  const lock=useRef(false);
-  const recent=Array.from(new Set(items.filter(i=>i.status==="ready" && i.kind==="image" && i.ask?.brief.complete)
-    .sort((a,b)=>b.created-a.created).map(i=>i.doc.media?.blob).filter((id):id is string=>!!id))).slice(0,4);
-  if(!recent.length && !value) return null;
 
-  async function analyze() {
+  const lock=useRef(false);
+  const [reference,setReference]=useState<File|null>(null);
+
+  async function analyze(inspiration:File) {
     if(lock.current) return;
     lock.current=true;
     busy(true);
     fail("");
     try {
       const body=new FormData();
-      body.set("task","memory");
-      for(const [index,id] of recent.entries()) {
-        const file=await getBlob(id);
-        if(file) body.set("recent"+index,await shrink(file,640),"recent.jpg");
-      }
-      if(!recent.some((_,index)=>body.has("recent"+index))) throw Error("No recent artwork available.");
+      body.set("message",brief);
+      body.set("task","inspiration");
+      body.set("inspiration",await shrink(inspiration,1024),"inspiration.jpg");
       change((await feedback(body)).answer.slice(0,1000));
-    } catch(e) {fail(e instanceof Error ? e.message : "Recent ads unavailable.");}
+    } catch(e) {fail(e instanceof Error ? e.message : "Reference unavailable.");}
     finally {busy(false);lock.current=false;}
   }
 
-  return <details className="csRefine">
-    <summary>Explore a different direction</summary>
-    <small>Analyze up to four recent model-only images from My ads. Only the editable notes below go into the new image request.</small>
-    {!!recent.length && <button type="button" className="btn" onClick={analyze}>Analyze recent ads · 1 concept round</button>}
-    <label className="field"><span>Past creative patterns</span>
-      <textarea rows={4} value={value} maxLength={1000} onChange={e=>change(e.target.value)}/>
+  return <div>
+    <label className="field"><span>Reference ad for inspiration</span>
+      <input type="file" accept="image/png,image/jpeg,image/webp" style={{maxWidth:"100%"}} onChange={e=>setReference(e.target.files?.[0]??null)}/>
     </label>
-    {value && <button type="button" className="link" onClick={()=>change("")}>Clear notes</button>}
-  </details>;
+    {reference && <button type="button" className="btn" onClick={()=>analyze(reference)}>Analyze reference · 1 concept round</button>}
+    {value && <p>{value} <button type="button" className="link" onClick={()=>change("")}>Remove inspiration</button></p>}
+  </div>;
 }
 
 async function snapshot(doc:Doc,size:Size,assets:Assets) {
@@ -91,9 +96,10 @@ export function ModelTools({item,doc,size,assets}:{item:Item;doc:Doc;size:Size;a
         const from=await saveBlob(artwork);
         const blank=newDoc({layout:"overlay",font:"sans",main:"#ffffff",on:"#111111",
           logo:null,media:null,name:"",headline:"",detail:"",cta:""});
+        blank.fullArtwork=true;
         blank.art={integrated:true,position:"bottom",align:"left",scale:1};
-        await add({kind:"image",size,status:"working",from,doc:blank,
-          name:ask.brief.subject+" · Model-only revision",
+        await add({kind:"image",size,status:"working",from,doc:blank,parentId:item.id,series:item.series??item.id,
+          name:ask.brief.subject+" · Revision",
           ask:{...ask,logo,brief:{...ask.brief,complete:{size,intent:complete.intent,logo:!!logo,edit:proposal.trim()}}}});
         go("library");
         return;
@@ -121,8 +127,19 @@ export function ModelTools({item,doc,size,assets}:{item:Item;doc:Doc;size:Size;a
   }
 
   return <section className="csRefine" aria-label="Review and refine" style={{display:"grid",gap:10,gridTemplateColumns:"minmax(0,1fr)",overflowWrap:"anywhere"}}>
-    <strong>Review and refine</strong>
-    <small>Each review or message uses one concept round. Keep one image credit available. Feedback is optional. Your original stays in My ads.</small>
+    {size!==complete?.size && !doc.crop[size] && doc.layout==="overlay" && <div>
+      <p>Fit keeps the whole design visible by extending the edges. For a new layout, ask AI to adapt the artwork.</p>
+      <button className="btn" type="button" disabled={busy} onClick={()=>setProposal("Recompose this ad for "+size+" using the full canvas. Adapt the placement and proportions of the existing elements. Keep every word, product, logo and brand detail intact.")}>Draft a {size} adaptation</button>
+    </div>}
+    <strong>Edit with AI</strong>
+    <label className="field"><span>What should change?</span>
+      <textarea rows={3} disabled={busy} value={proposal} maxLength={1600} onChange={e=>setProposal(e.target.value)} placeholder="Describe your changes…"/>
+    </label>
+    <button type="button" className="btn main" disabled={busy || !proposal.trim() || !assets?.media} onClick={()=>run("render")}>Generate a copy · {IMAGE_CREDITS} credit</button>
+    <small>Your original stays in My ads.</small>
+    <details>
+      <summary>Review or discuss this ad</summary>
+      <small>Each message or review uses one concept round. Keep one image credit available.</small>
     <button type="button" className="btn" disabled={busy || !assets?.media} onClick={()=>run("review")}>Check product, logo and claims</button>
     <div role="log" style={{maxHeight:"32vh",overflowY:"auto",whiteSpace:"pre-wrap"}} ref={history}>
       {turns.map((turn,i)=><div key={i}><strong>{turn.message}</strong><p>{turn.answer}</p></div>)}
@@ -131,10 +148,7 @@ export function ModelTools({item,doc,size,assets}:{item:Item;doc:Doc;size:Size;a
       <textarea rows={2} disabled={busy} value={message} maxLength={1200} onChange={e=>setMessage(e.target.value)} placeholder="What would make this more persuasive?"/>
     </label>
     <button type="button" className="btn" disabled={busy || !message.trim() || !assets?.media} onClick={()=>run("chat")}>Send message</button>
-    <label className="field"><span>Changes to apply</span>
-      <textarea rows={3} disabled={busy} value={proposal} maxLength={1600} onChange={e=>setProposal(e.target.value)} placeholder="Write your own edit or adapt a suggestion"/>
-    </label>
-    <button type="button" className="btn main" disabled={busy || !proposal.trim() || !assets?.media} onClick={()=>run("render")}>Generate a copy · {IMAGE_CREDITS} credit</button>
+    </details>
     {busy && <small role="status">Working…</small>}
     {error && <p role="alert">{error}</p>}
   </section>;

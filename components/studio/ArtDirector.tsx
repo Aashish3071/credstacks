@@ -1,6 +1,6 @@
 "use client";
 
-import { CreativeMemory } from "./ModelTools";
+import { StyleReference, planVariations } from "./ModelTools";
 import { LogoControl } from "./LogoControl";
 import { useRef } from "react";
 import { projects } from "./Conversation";
@@ -24,7 +24,8 @@ export type CreativeState = {
   custom: Direction;
   manual?: boolean;
   modelOnly?: boolean;
-  memory?: string;
+  inspiration?: string;
+  variants?: number;
 
 };
 export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, takePhoto, addLink, importProduct }: {
@@ -42,7 +43,7 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
   };
   const { intent, options, selected, custom } = state;
   const auto = !state.manual && selected < 0;
-  const direct=!!state.modelOnly;
+  const direct=state.modelOnly!==false;
   const chosen = options[selected] ?? custom;
   const update = (change: Partial<CreativeState>) => set({ creative: {...state,...change} });
   const changeIntent = (change: Partial<Intent>) => update({intent:{...intent,...change}, options:[], selected:-1, custom:{...custom,scene:""}});
@@ -51,7 +52,8 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
   const format = d.format ?? "image";
   const video = format !== "image";
   const size = d.size ?? "4:5";
-  const cost = format==="ugc" ? UGC_CREDITS : video ? PRODUCT_VIDEO_CREDITS : IMAGE_CREDITS;
+  const count=direct && !video && (state.variants===2 || state.variants===3) ? state.variants : 1;
+  const cost = format==="ugc" ? UGC_CREDITS : video ? PRODUCT_VIDEO_CREDITS : IMAGE_CREDITS*count;
   const ugc=format==="ugc";
   const url = productLink(intent.style);
   const upload = useRef<HTMLInputElement>(null);
@@ -75,6 +77,7 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
         const pack:Pack = {adType:format, subject:d.subject.trim().slice(0,60), detail:d.detail.slice(0,300),
           photo, goal:d.goal ?? "intro", lang:d.lang, clip:false};
         const messages = [[intent.style.trim() || "Show three advertising concepts for "+pack.subject, d.detail].filter(Boolean).join("\n")];
+        if(state.inspiration) messages[0]+="\nOptional creative direction: "+state.inspiration;
         const ideas = await concepts(pack,messages[0],d.reuseStyle,format==="ugc");
         if (ideas.length !== 3) throw Error("Couldn’t plan three storyboards. Try another brief.");
         const id = newId();
@@ -92,10 +95,15 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
         // without a second logo, type, adaptive placement or editorial fade.
         const doc=newDoc({layout:"overlay",font:"sans",main:"#ffffff",on:"#111111",
           logo:null,media:null,name:"",headline:"",detail:"",cta:""});
+        doc.fullArtwork=true;
         doc.art={integrated:true,position:"bottom",align:"left",scale:1};
-        await add({name:subject+" · Model-only",kind:"image",size,status:"working",doc,
+        const variants=count>1 ? await planVariations(subject,briefIntent,state.inspiration,reference??null,size,count) : [state.inspiration];
+        const series=count>1 ? newId() : undefined;
+        for(const [index,inspiration] of variants.entries()) {
+          await add({name:subject+(series?" · "+(index+1):""),kind:"image",size,status:"working",doc,series,
           ask:{photo,logo:mark?.logo,brief:{kind:"image",subject,goal:d.goal??"intro",scene:"studio",motion:"reveal",
-            business:"",color:"#ffffff",hasPhoto:!!photo,complete:{intent:{...briefIntent,facts:d.detail},memory:state.memory,size,logo:!!mark?.logo}}}});
+            business:"",color:"#ffffff",hasPhoto:!!photo,complete:{intent:{...briefIntent,facts:d.detail},inspiration,size,logo:!!mark?.logo}}}});
+        }
         go("library");
         return;
       }
@@ -166,17 +174,35 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
           </select>
         </label>}
         <button className="csGo" disabled={pendingLink} onClick={()=>run(false)}>
-          {busy?"Working…":url?"Import product":video?"Preview 3 concepts":<>Generate <span><SymbolIcon name="coins"/>{cost}<span className="unseen"> credit</span></span></>}
+          {busy?"Working…":url?"Import product":video?"Preview 3 concepts":<>Generate{count>1?" "+count:""} <span><SymbolIcon name="coins"/>{cost}<span className="unseen"> {cost===1?"credit":"credits"}</span></span></>}
         </button>
       </div>
     </div>
     {!video && <LogoControl value={d.mark??{logo:null}} onBusy={setBusy} onChange={mark=>set({mark})}/>}
-    {!video && <label style={{display:"flex",alignItems:"center",gap:8,minHeight:44,flexWrap:"wrap"}}>
-      <input type="checkbox" checked={direct} onChange={e=>update({modelOnly:e.target.checked})}/>
-      Model-only
-      {direct && <small>One image with text and logo built in. Check spelling and packaging before use.</small>}
+    <details className="csRefine">
+      <summary>More options{!video && !direct?" · Editable text":""}{state.inspiration?" · Reference applied":""}</summary>
+      {!video && <label className="csVariants">Text and logo
+        <select value={direct?"built":"layers"} onChange={e=>update({modelOnly:e.target.value==="built"})}>
+          <option value="built">Design together with AI</option>
+          <option value="layers">Keep as editable layers</option>
+        </select>
+      </label>}
+    {!video && direct && <label className="csVariants">Ads per brief
+      <select value={count} onChange={e=>update({variants:Number(e.target.value)})}>
+        <option value={1}>1 ad · 1 credit</option>
+        <option value={2}>2 ads · 2 credits + 1 concept round</option>
+        <option value={3}>3 ads · 3 credits + 1 concept round</option>
+      </select>
     </label>}
-    {!video && direct && <CreativeMemory value={state.memory??""} change={memory=>update({memory})} busy={setBusy} fail={fail}/>}
+    {(video || direct) && <StyleReference brief={[format,subject,intent.style,intent.facts].join(" · ")} value={state.inspiration??""} change={inspiration=>update({inspiration})} busy={setBusy} fail={fail}/>}
+      {!video && direct && <div className={styles.panel}>
+    <div className={styles.row}>
+      <label>Audience<input maxLength={200} value={intent.audience} placeholder="Who should see this?" onChange={e=>changeIntent({audience:e.target.value})}/></label>
+      <label>Campaign objective<input maxLength={200} value={intent.objective} placeholder="Drive first orders" onChange={e=>changeIntent({objective:e.target.value})}/></label>
+      <label>Copy language<input maxLength={50} value={intent.language} onChange={e=>changeIntent({language:e.target.value})}/></label>
+    </div>
+      </div>}
+    </details>
     {!video && !direct && !url && <button className="csSuggest" disabled={pendingLink} onClick={()=>run(true)}><SymbolIcon name="bulb"/>{options.length?"Suggest 3 more ideas":"Suggest 3 ideas"}</button>}
     {(video || d.source || photo || intent.style || options.length>0 || d.subject) && <div className={styles.panel}>
       {ugc && <div className="ugcPrefs">
@@ -192,13 +218,6 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
           <label>Language<select value={d.lang} onChange={e=>set({lang:e.target.value as Draft["lang"]})}>{langs.map(l=><option key={l.id} value={l.id}>{l.label}</option>)}</select></label>
         </>}
       </div>}
-      {!video && direct && <details><summary>Copy preferences</summary>
-    <div className={styles.row}>
-      <label>Audience<input maxLength={200} value={intent.audience} placeholder="Who should see this?" onChange={e=>changeIntent({audience:e.target.value})}/></label>
-      <label>Campaign objective<input maxLength={200} value={intent.objective} placeholder="Drive first orders" onChange={e=>changeIntent({objective:e.target.value})}/></label>
-      <label>Copy language<input maxLength={50} value={intent.language} onChange={e=>changeIntent({language:e.target.value})}/></label>
-    </div>
-      </details>}
       {!video && !direct && <>
     {options.length > 0 && <div className={styles.cards} role="group" aria-label="Choose a concept">
       {options.map((x,i)=><button type="button" key={i} aria-pressed={selected===i} onClick={()=>update({selected:i})}>

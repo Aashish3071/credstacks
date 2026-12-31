@@ -190,11 +190,12 @@ test("model-only sends the product and logo in order without a layout or a secon
   assert.equal(readBrief({...input,art:{direction:{scene:"test"}}}),null);
 });
 
-test("model-only uses optional creative memory and buyer context without layout presets",()=>{
-  const complete={size:"1:1",logo:false,intent,memory:"Repeated centred headline and benefit icons"};
+test("model-only uses optional inspiration and buyer context without layout presets",()=>{
+  const complete={size:"1:1",logo:false,intent,memory:"prior summary",inspiration:"Product in motion"};
   const brief=readBrief({...input,complete})!;
   const prompt=writePrompt(brief);
-  assert.match(prompt,/Repeated centred headline/);
+  assert.match(prompt,/Product in motion/);
+  assert.doesNotMatch(prompt,/prior summary/);
   assert.match(prompt,/Runners/);
   assert.match(prompt,/First orders/);
   assert.match(prompt,/Cut paper/);
@@ -210,4 +211,42 @@ test("model-only edits keep reference roles and prioritize the current instructi
   assert.match(prompt,/Replace “Find Your Shade” with “Shop now”/);
   assert.doesNotMatch(prompt,/old ideas/);
   assert.doesNotMatch(writePrompt(readBrief({...input,complete:{...complete,edit:"  "}})!),/current artwork/);
+});
+
+import { fitArtwork, artworkBounds } from "../lib/studio/doc";
+test("finished artwork fits all nine size pairs and explicit crops stay editable",()=>{
+  const doc=newDoc({layout:"overlay",font:"sans",main:"#fff",on:"#111",logo:null,media:{kind:"image",blob:"a"},name:"",headline:"",detail:"",cta:""});
+  doc.fullArtwork=true;
+        doc.art={integrated:true,position:"bottom",align:"left",scale:1,regions:[]};
+  for(const ratio of [4/5,9/16,1]) for(const height of [1350,1920,1080]){
+    const b=artworkBounds(1080,height,ratio);
+    assert.ok(b.x>=0 && b.y>=0 && b.x+b.w<=1080 && b.y+b.h<=height);
+    assert.ok(Math.abs(b.w/b.h-ratio)<.00001);
+  }
+  assert.ok(fitArtwork(doc,"9:16"));
+  doc.crop["9:16"]={x:0,y:0,zoom:1};
+  assert.ok(!fitArtwork(doc,"9:16"));
+  doc.fullArtwork=false;
+  assert.ok(!fitArtwork(doc,"1:1"));
+});
+
+import { draw } from "../lib/studio/draw";
+test("feed art keeps all edges in the Story and Square export renderer",()=>{
+  const doc=newDoc({layout:"overlay",font:"sans",main:"#ffffff",on:"#111111",logo:null,media:{kind:"image",blob:"feed"},name:"",headline:"",detail:"",cta:""});
+  doc.fullArtwork=true;
+  doc.art={integrated:true,position:"bottom",align:"left",scale:1,regions:[]};
+  const source={} as CanvasImageSource;
+  const calls:number[][]=[];
+  const ctx=new Proxy({drawImage:(_:unknown,...args:number[])=>calls.push(args),measureText:()=>({width:0})},
+    {get:(target,key)=>Reflect.get(target,key)??(()=>{})}) as unknown as Pen;
+  for(const size of ["4:5","9:16","1:1"] as const) {
+    calls.length=0;
+    const result=draw(ctx,1080,doc,size,{media:{source,w:1080,h:1350},logo:null});
+    const full=calls.filter(c=>c.length===4);
+    assert.equal(full.length,1);
+    const [x,y,w,h]=full[0];
+    assert.ok(x>=0 && y>=0 && x+w<=100 && y+h<=result.h);
+    assert.ok(Math.abs(w/h-0.8)<0.0001);
+    assert.equal(result.warnings.length,0);
+  }
 });

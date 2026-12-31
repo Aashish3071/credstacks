@@ -188,12 +188,19 @@ export function metadata(html: string, product = false, candidates?: Set<string>
     .map(src=>clean(src??"")).filter(Boolean) : [];
   for(const src of sources) candidates?.add(src);
   const image=sources[0];
+  const excerpt=(text:string,limit:number)=>{
+    if(text.length<=limit) return text;
+    const prefix=text.slice(0,limit);
+    const end=Math.max(prefix.lastIndexOf(". "),prefix.lastIndexOf("! "),prefix.lastIndexOf("? "));
+    if(end>=limit*.5) return prefix.slice(0,end+1);
+    return prefix.replace(/\s+\S*$/,"").trim();
+  };
   return {
     ...(image && { image }),
-    name: clean(
+    name: excerpt(clean(
       (product ? listing?.name || visible?.name || fields.get("og:title") || fields.get("twitter:title") : fields.get("og:site_name")) || html.match(/<title[^>]*>([^<]{1,1000})</i)?.[1] || fields.get("og:title") || "",
-    ).slice(0, product ? 60 : 40),
-    description: clean((listing?.description || fields.get("og:description") || fields.get("description") || fields.get("twitter:description") || "").replace(/<[^>]{1,512}>/g, " ")).slice(0, 320),
+    ), product ? 60 : 40),
+    description: excerpt(clean((listing?.description || fields.get("og:description") || fields.get("description") || fields.get("twitter:description") || "").replace(/<[^>]{1,512}>/g, " ")), product ? 300 : 320),
   };
 }
 
