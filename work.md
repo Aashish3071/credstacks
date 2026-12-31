@@ -1,10 +1,12 @@
 # Credstacks — development log
 
-**Updated 31 December 2026 · Merged to main through [PR #41](https://github.com/Aashish3071/credstacks/pull/41)**
+**Updated 31 December 2026 · Merged to main through [PR #42](https://github.com/Aashish3071/credstacks/pull/42)**
 
 Merged #37 (5eee3d9) into main, retargeted #38 to main and merged it (016eac6). Both Vercel previews passed.
 
-## 31 December 2026 · Static ad art direction and quality review (PR branch)
+## 31 December 2026 · Static ad art direction and quality review (merged)
+
+PR #42 merged to main at [0d1fa9e](https://github.com/Aashish3071/credstacks/commit/0d1fa9e779a7e1382b228ec3dcc690f92ce66213) after the Vercel preview passed. The production test uses five products with the same prompt “Generate an Instagram ad” and one submission each.
 
 Goal — Each brief should lead to an original purchase idea, with the actual product, logo and editable copy composed together. No prior ad is a template.
 
