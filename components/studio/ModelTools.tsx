@@ -127,12 +127,19 @@ export function ModelTools({item,doc,size,assets}:{item:Item;doc:Doc;size:Size;a
   }
 
   return <section className="csRefine" aria-label="Review and refine" style={{display:"grid",gap:10,gridTemplateColumns:"minmax(0,1fr)",overflowWrap:"anywhere"}}>
-    {size!==complete?.size && <div>
+    {size!==complete?.size && !doc.crop[size] && doc.layout==="overlay" && <div>
       <p>Fit keeps the whole design visible by extending the edges. For a new layout, ask AI to adapt the artwork.</p>
       <button className="btn" type="button" disabled={busy} onClick={()=>setProposal("Recompose this ad for "+size+" using the full canvas. Adapt the placement and proportions of the existing elements. Keep every word, product, logo and brand detail intact.")}>Draft a {size} adaptation</button>
     </div>}
-    <strong>Review and refine</strong>
-    <small>Each review or message uses one concept round. Keep one image credit available. Feedback is optional. Your original stays in My ads.</small>
+    <strong>Edit with AI</strong>
+    <label className="field"><span>What should change?</span>
+      <textarea rows={3} disabled={busy} value={proposal} maxLength={1600} onChange={e=>setProposal(e.target.value)} placeholder="Describe your changes…"/>
+    </label>
+    <button type="button" className="btn main" disabled={busy || !proposal.trim() || !assets?.media} onClick={()=>run("render")}>Generate a copy · {IMAGE_CREDITS} credit</button>
+    <small>Your original stays in My ads.</small>
+    <details>
+      <summary>Review or discuss this ad</summary>
+      <small>Each message or review uses one concept round. Keep one image credit available.</small>
     <button type="button" className="btn" disabled={busy || !assets?.media} onClick={()=>run("review")}>Check product, logo and claims</button>
     <div role="log" style={{maxHeight:"32vh",overflowY:"auto",whiteSpace:"pre-wrap"}} ref={history}>
       {turns.map((turn,i)=><div key={i}><strong>{turn.message}</strong><p>{turn.answer}</p></div>)}
@@ -141,10 +148,7 @@ export function ModelTools({item,doc,size,assets}:{item:Item;doc:Doc;size:Size;a
       <textarea rows={2} disabled={busy} value={message} maxLength={1200} onChange={e=>setMessage(e.target.value)} placeholder="What would make this more persuasive?"/>
     </label>
     <button type="button" className="btn" disabled={busy || !message.trim() || !assets?.media} onClick={()=>run("chat")}>Send message</button>
-    <label className="field"><span>Changes to apply</span>
-      <textarea rows={3} disabled={busy} value={proposal} maxLength={1600} onChange={e=>setProposal(e.target.value)} placeholder="Write your own edit or adapt a suggestion"/>
-    </label>
-    <button type="button" className="btn main" disabled={busy || !proposal.trim() || !assets?.media} onClick={()=>run("render")}>Generate a copy · {IMAGE_CREDITS} credit</button>
+    </details>
     {busy && <small role="status">Working…</small>}
     {error && <p role="alert">{error}</p>}
   </section>;
