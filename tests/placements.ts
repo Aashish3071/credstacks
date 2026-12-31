@@ -33,3 +33,26 @@ test("ZIP preserves PNG bytes and Unicode names and records the entry count", as
   assert.equal(view.getUint32(view.getUint32(data.byteLength-6,true),true),0x02014b50);
   await assert.rejects(placementZip([]));
 });
+
+import { adaptation, linkedSizes } from "../lib/studio/adaptation";
+import { readBrief, writePrompt } from "../lib/studio/recipes";
+import type { Item } from "../lib/studio/store";
+
+test("AI placement reuses product, logo and original artwork and skips failed sizes",()=>{
+  const brief=readBrief({kind:"image",subject:"Candle",goal:"intro",scene:"studio",motion:"reveal",hasPhoto:true,
+    complete:{size:"4:5",intent:{style:"Feed only"},logo:true}})!;
+  const parent={id:"feed",kind:"image",doc:{logo:null},ask:{brief,photo:"photo",logo:"logo"}} as Item;
+  assert.throws(()=>adaptation(parent,"4:5","source"));
+  for(const size of ["9:16","1.91:1","1:1"] as const){
+    const job=adaptation(parent,size,"source");
+    assert.deepEqual([job.from,job.ask?.photo,job.ask?.logo],["source","photo","logo"]);
+    const checked=readBrief(job.ask!.brief)!;
+    assert.equal(checked.complete?.adaptation,true);
+    assert.equal(checked.complete?.size,size);
+    assert.match(writePrompt(checked),/all four edges/);
+    assert.doesNotMatch(writePrompt(checked),/Feed only/);
+    const child={...job,id:"variant",created:1,updated:1} as Item;
+    assert.equal(linkedSizes([child],parent).get(size)?.id,"variant");
+    assert.equal(linkedSizes([{...child,status:"failed"},{...child,parentId:"other"}],parent).size,0);
+  }
+});
