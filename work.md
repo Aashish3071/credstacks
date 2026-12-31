@@ -4,6 +4,13 @@
 
 Merged #37 (5eee3d9) into main, retargeted #38 to main and merged it (016eac6). Both Vercel previews passed.
 
+## 31 December 2026 · Production verification after #46
+
+- Submitted “Generate an Instagram ad” once each for Homesick New York, Allbirds Wool Runner NZ, boAt Rockerz 450, Blue Tokai Vienna Roast and SUGAR Ace Of Face. Used the saved logo with blending for SUGAR only. Five image credits, no creative memory or paid adaptations.
+- Exported all five in Feed (1080 × 1350), Story (1080 × 1920) and Square (1080 × 1080). All 15 dimensions passed. Fit preserves the full ad but stretches edge pixels into visible bands. Full placement-specific recomposition remains untested. Google landscape support is outstanding.
+- More variety in the product scenes and type, especially boAt. Recurring feature icons, dense copy and similar warm palettes remain. Check Blue Tokai sourcing language against the blend before use.
+- Mobile report tracked in #47. Opening More options exposed an unbounded file input over other controls. The preview uses a dedicated reference button. Desktop Chrome confirmed zero-area hidden file inputs and working Story, Square and Add link controls. Physical iOS Safari verification pending.
+
 ## 31 December 2026 · Five-category production test and Studio follow-up (merged #46 at 8636d02)
 
 Five 1080 × 1350 exports from the same “Generate an Instagram ad” prompt covered a Homesick candle, Blue Tokai coffee, SUGAR foundation, boAt headphones and Allbirds shoes. Only SUGAR used the saved logo. Five memory analyses recognized recurring patterns. All outputs repeated the warm split composition, serif headlines and small feature icons. The first two reviews completed. The footwear review flagged the wordmark. Studio exhausted the separate monthly concept allowance on the third review.
@@ -11,7 +18,7 @@ Five 1080 × 1350 exports from the same “Generate an Instagram ad” prompt co
 - Removed the model-only checkbox and recent-ad analysis from the composer. Single ads use the current product and brief without feeding descriptions of older designs back to the generator. Optional settings include editable layers, reference-ad analysis and two or three variations with the cost shown before generation.
 - Model-only images, including older saved items, fit the selected canvas without clipping. Preview and download share proportional fitting with edge extension. A separately confirmed AI revision can recompose the artwork. Existing manual crops remain until reset.
 - Added original snapshots and version comparison in My ads. Reference-ad analysis can also supply inspiration for product video and UGC planning. No new video render or speech provider.
-- 33 local tests passed, including nine aspect-ratio combinations and the export drawing path. Mocked checks cover reference analysis, chat, review, direct edits, default single generation and variation grouping. Live validation of the new branch, batch diversity and video results remains outstanding.
+- 33 local tests passed, including nine aspect-ratio combinations and the export drawing path. Mocked checks cover reference analysis, chat, review, direct edits, default single generation and variation grouping. Batch diversity and video results remain unverified.
 
 ## 31 December 2026 · Model-only creative tools (merged #45 at 3c9e653)
 
