@@ -1,8 +1,12 @@
 # Credstacks — development log
 
-**Updated 31 December 2026 · Merged to main through [PR #43](https://github.com/Aashish3071/credstacks/pull/43)**
+**Updated 31 December 2026 · Merged to main through [PR #44](https://github.com/Aashish3071/credstacks/pull/44)**
 
 Merged #37 (5eee3d9) into main, retargeted #38 to main and merged it (016eac6). Both Vercel previews passed.
+
+## 31 December 2026 · Save original model output (merged)
+
+PR #44 merged at [4932855](https://github.com/Aashish3071/credstacks/commit/493285514966e0d3277cd4a78e249d20289d12f8). The first live compact submission produced an image but failed to save. Studio forwarded a generic binary content type to image storage. The route now streams JPEG or PNG with its corresponding MIME type. The mocked direct route assertion and 29 tests passed. Count the failed save toward the submission cap.
 
 ## 31 December 2026 · Model-only static ads (merged)
 
