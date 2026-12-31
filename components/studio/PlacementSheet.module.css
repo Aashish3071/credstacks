@@ -1,0 +1,21 @@
+.sheet{width:min(740px,94vw);max-height:90dvh;padding:clamp(14px,3vw,26px);border:0;border-radius:18px;color:inherit;background:var(--card);overflow:auto;overscroll-behavior:contain}
+.sheet::backdrop{background:#16131380}
+.sheet header,.sheet label{display:flex;align-items:center;gap:10px}
+.sheet header{justify-content:space-between}
+.sheet h2{font-size:22px;line-height:1.15}
+.sheet p{margin:14px 0;font-size:14px;color:var(--soft)}
+.sheet fieldset{border:0;padding:0;min-width:0}
+.sheet legend{font-weight:650}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:10px;margin:12px 0 18px}
+.sheet label{min-height:44px;cursor:pointer;font-size:14px}
+.grid label{border:1px solid var(--line);padding:8px;border-radius:10px}
+.grid label:has(:checked){background:#fff4ee;border-color:#d05534;color:#422016}
+.sheet label input[type=checkbox]{width:18px;height:18px;min-height:0;flex:none;accent-color:#bd3819}
+.sheet input[type=number]{min-width:0}
+.sheet small{display:block}
+.grid figure{margin:0;align-self:end}
+.grid img{display:block;width:100%;height:auto}
+.grid figcaption{font-size:14px;margin:6px 0}
+.guide{position:relative}
+.guide:after{content:"";position:absolute;inset:5%;border:1px dashed white;outline:1px solid #0007;}
+.guide[data-story=true]:after{inset:14% 8% 20%}

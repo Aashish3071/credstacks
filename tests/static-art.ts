@@ -242,6 +242,7 @@ test("feed art keeps all edges in the Story and Square export renderer",()=>{
   for(const size of ["4:5","9:16","1:1"] as const) {
     calls.length=0;
     const result=draw(ctx,1080,doc,size,{media:{source,w:1080,h:1350},logo:null});
+    assert.equal(calls.length,1,"Never stretch an edge strip into the margins");
     const full=calls.filter(c=>c.length===4);
     assert.equal(full.length,1);
     const [x,y,w,h]=full[0];

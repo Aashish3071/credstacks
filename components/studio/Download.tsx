@@ -1,4 +1,5 @@
 "use client";
+import { PlacementSheet } from "./PlacementSheet";
 
 import { useEffect, useRef, useState } from "react";
 import { sizes, type Size } from "@/lib/studio/doc";
@@ -9,7 +10,11 @@ import type { Item } from "@/lib/studio/store";
 type State = { at: number } | { blob: Blob } | { error: string } | undefined;
 
 // Making a file and saving it are two taps, because phones only open the share sheet straight after a tap.
-export function Download({ item, onClose }: { item: Item; onClose: () => void }) {
+export function Download(props:{item:Item;onClose:()=>void}) {
+  return props.item.kind==="image" ? <PlacementSheet {...props}/> : <VideoDownload {...props}/>;
+}
+
+function VideoDownload({ item, onClose }: { item: Item; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [files, setFiles] = useState<Partial<Record<Size, State>>>({});
   const busy = Object.values(files).some((f) => f && "at" in f);

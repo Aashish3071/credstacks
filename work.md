@@ -4,6 +4,14 @@
 
 Merged #37 (5eee3d9) into main, retargeted #38 to main and merged it (016eac6). Both Vercel previews passed.
 
+## 31 December 2026 · Advertising placements and creative direction (preview)
+
+- Static resizing now fits the original proportionally and samples border colours for a smooth background. Removed stretched one-pixel strips in the full artwork and protected photo paths. Existing manual crops remain intentional. Reset with Fit full artwork.
+- Download offers Meta Feed, vertical Meta and Snapchat, social square, Google landscape, square and portrait, plus custom dimensions. Preview the actual PNG files with optional approximate guides and save individual images or one ZIP. No credit charge. Large margins need human review, especially portrait artwork on horizontal canvases. True scene extension and text reflow require a separate AI adaptation. The editor offers this for Feed, Story and Square. Video export is unchanged.
+- Single generation uses the current brief, buyer motivation and evidence for claims. No automatic history inspection. More options supports analysis of an uploaded ad or one deliberately selected campaign image. Review and edit the resulting direction. Sets can explore distinct ideas or carry one campaign identity across different executions. Claim review asks for supported, contradicted and unverified wording separately. These are model instructions, not a guarantee of accuracy.
+- Validation used five existing production Feed PNGs. All 35 local Chromium renders (six presets plus a custom size each) retained the original pixels within one channel level of a proportional reference. All five ZIPs unzipped successfully. The download sheet with a local test fixture passed at widths 320, 390, 768 and 1440, including an actual four-file ZIP download and invalid size handling.
+- 36 local tests passed. Mocked API checks covered reference analysis, duplicate pitches, campaign and independent variants, and factual review. The partial local source checkout cannot fully typecheck unrelated provider and video dependencies. Use the Vercel build for the complete project. No new paid generation. Live model quality, physical iPhone and advertising platform uploads remain unverified.
+
 ## 31 December 2026 · Mobile upload fix (#47, 8aabce8)
 
 Moved reference selection to a dedicated button and confined invisible file inputs to their own upload controls. Verified Story, Square and Add link in the preview. Physical iPhone check pending.

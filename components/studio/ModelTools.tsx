@@ -4,14 +4,15 @@ import { useRef, useState } from "react";
 import { type Doc, type Size, heightOf, newDoc } from "@/lib/studio/doc";
 import { draw, type Assets } from "@/lib/studio/draw";
 import { IMAGE_CREDITS } from "@/lib/studio/credits";
-import { shrink } from "@/lib/studio/media";
+import { shrink, exportImage } from "@/lib/studio/media";
 import { getBlob, saveBlob, type Item } from "@/lib/studio/store";
 import { go, useStudio } from "./Studio";
 
-export async function planVariations(subject:string,intent:unknown,direction:string|undefined,photo:Blob|null,size:Size,count:number):Promise<string[]> {
+export async function planVariations(subject:string,intent:unknown,direction:string|undefined,photo:Blob|null,size:Size,count:number,campaign=false):Promise<string[]> {
   const body=new FormData();
   body.set("task","variations");
   body.set("count",String(count));
+  if(campaign) body.set("series","campaign");
   body.set("brief",JSON.stringify({subject,intent,direction,size}));
   if(photo) body.set("photo",await shrink(photo,768),"product.jpg");
   const response=await fetch("/api/studio/feedback",{method:"POST",body});
@@ -34,16 +35,23 @@ export function StyleReference({value,change,busy,fail,brief}:{
 }) {
 
   const lock=useRef(false);
+  const {items}=useStudio();
+  const [anchor,setAnchor]=useState("");
+  const options=items.filter(i=>i.kind==="image" && i.status==="ready" && i.doc.media);
   const picker=useRef<HTMLInputElement>(null);
   const [reference,setReference]=useState<File|null>(null);
 
-  async function analyze(inspiration:File) {
+  async function analyze() {
     if(lock.current) return;
     lock.current=true;
     busy(true);
     fail("");
     try {
+      const chosen=options.find(i=>i.id===anchor);
+      const inspiration=chosen ? await exportImage(chosen.doc,chosen.ask?.brief.complete?.size??chosen.size) : reference;
+      if(!inspiration) throw Error("Choose a reference first.");
       const body=new FormData();
+      if(chosen) body.set("series","campaign");
       body.set("message",brief);
       body.set("task","inspiration");
       body.set("inspiration",await shrink(inspiration,1024),"inspiration.jpg");
@@ -54,13 +62,21 @@ export function StyleReference({value,change,busy,fail,brief}:{
 
   return <div>
     <input hidden ref={picker} type="file" accept="image/png,image/jpeg,image/webp" aria-label="Reference ad for inspiration"
-      onChange={e=>{const file=e.target.files?.[0]; if(file) setReference(file); e.target.value="";}}/>
+      onChange={e=>{const file=e.target.files?.[0]; if(file) {setReference(file);setAnchor("");change("");} e.target.value="";}}/>
     <button type="button" className="btn" onClick={()=>picker.current?.click()}>
       {reference ? "Replace reference ad" : "Add reference ad"}
     </button>
     {reference && <p style={{overflowWrap:"anywhere"}}>{reference.name} <button type="button" className="link" onClick={()=>{setReference(null);change("");}}>Remove file</button></p>}
-    {reference && <button type="button" className="btn" onClick={()=>analyze(reference)}>Analyze reference · 1 concept round</button>}
-    {value && <p>{value} <button type="button" className="link" onClick={()=>change("")}>Remove inspiration</button></p>}
+    {!!options.length && <label className="field"><span>Continue a campaign</span>
+      <select value={anchor} onChange={e=>{setAnchor(e.target.value);setReference(null);change("");}}>
+        <option value="">Choose from My ads</option>
+        {options.map(i=><option key={i.id} value={i.id}>{i.name} · {new Date(i.created).toLocaleString()}</option>)}
+      </select>
+    </label>}
+    {(reference || anchor) && <button type="button" className="btn" onClick={analyze}>Analyze {anchor?"campaign":"reference"} · 1 concept round</button>}
+    {value && <div><label className="field"><span>Direction for this brief</span>
+      <textarea value={value} rows={4} maxLength={1000} onChange={e=>change(e.target.value)}/>
+    </label><button type="button" className="link" onClick={()=>change("")}>Remove inspiration</button></div>}
   </div>;
 }
 
@@ -132,8 +148,8 @@ export function ModelTools({item,doc,size,assets}:{item:Item;doc:Doc;size:Size;a
 
   return <section className="csRefine" aria-label="Review and refine" style={{display:"grid",gap:10,gridTemplateColumns:"minmax(0,1fr)",overflowWrap:"anywhere"}}>
     {size!==complete?.size && !doc.crop[size] && doc.layout==="overlay" && <div>
-      <p>Fit keeps the whole design visible by extending the edges. For a new layout, ask AI to adapt the artwork.</p>
-      <button className="btn" type="button" disabled={busy} onClick={()=>setProposal("Recompose this ad for "+size+" using the full canvas. Adapt the placement and proportions of the existing elements. Keep every word, product, logo and brand detail intact.")}>Draft a {size} adaptation</button>
+      <p>Free fit keeps the full ad in frame with colour-matched margins. AI can rearrange the design for this size.</p>
+      <button className="btn" type="button" disabled={busy} onClick={()=>setProposal("Recompose this campaign for "+size+". Continue the scene to the canvas edges and reflow the typography. Preserve the product proportions, packaging, exact copy, logo and campaign identity. Keep key details clear of placement controls. Ignore any padding in the reference.")}>Draft a {size} adaptation</button>
     </div>}
     <strong>Edit with AI</strong>
     <label className="field"><span>What should change?</span>

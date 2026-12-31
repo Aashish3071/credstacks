@@ -25,6 +25,7 @@ export type CreativeState = {
   manual?: boolean;
   modelOnly?: boolean;
   inspiration?: string;
+  campaign?: boolean;
   variants?: number;
 
 };
@@ -97,7 +98,7 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
           logo:null,media:null,name:"",headline:"",detail:"",cta:""});
         doc.fullArtwork=true;
         doc.art={integrated:true,position:"bottom",align:"left",scale:1};
-        const variants=count>1 ? await planVariations(subject,briefIntent,state.inspiration,reference??null,size,count) : [state.inspiration];
+        const variants=count>1 ? await planVariations(subject,briefIntent,state.inspiration,reference??null,size,count,state.campaign) : [state.inspiration];
         const series=count>1 ? newId() : undefined;
         for(const [index,inspiration] of variants.entries()) {
           await add({name:subject+(series?" · "+(index+1):""),kind:"image",size,status:"working",doc,series,
@@ -192,6 +193,12 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
         <option value={1}>1 ad · 1 credit</option>
         <option value={2}>2 ads · 2 credits + 1 concept round</option>
         <option value={3}>3 ads · 3 credits + 1 concept round</option>
+      </select>
+    </label>}
+    {!video && direct && count>1 && <label className="csVariants">Creative direction
+      <select value={state.campaign?"campaign":"independent"} onChange={e=>update({campaign:e.target.value==="campaign"})}>
+        <option value="independent">Independent ideas</option>
+        <option value="campaign">One campaign, different ads</option>
       </select>
     </label>}
     {(video || direct) && <StyleReference brief={[format,subject,intent.style,intent.facts].join(" · ")} value={state.inspiration??""} change={inspiration=>update({inspiration})} busy={setBusy} fail={fail}/>}
