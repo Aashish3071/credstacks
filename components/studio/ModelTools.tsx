@@ -34,6 +34,7 @@ export function StyleReference({value,change,busy,fail,brief}:{
 }) {
 
   const lock=useRef(false);
+  const picker=useRef<HTMLInputElement>(null);
   const [reference,setReference]=useState<File|null>(null);
 
   async function analyze(inspiration:File) {
@@ -52,9 +53,12 @@ export function StyleReference({value,change,busy,fail,brief}:{
   }
 
   return <div>
-    <label className="field"><span>Reference ad for inspiration</span>
-      <input type="file" accept="image/png,image/jpeg,image/webp" style={{maxWidth:"100%"}} onChange={e=>setReference(e.target.files?.[0]??null)}/>
-    </label>
+    <input hidden ref={picker} type="file" accept="image/png,image/jpeg,image/webp" aria-label="Reference ad for inspiration"
+      onChange={e=>{const file=e.target.files?.[0]; if(file) setReference(file); e.target.value="";}}/>
+    <button type="button" className="btn" onClick={()=>picker.current?.click()}>
+      {reference ? "Replace reference ad" : "Add reference ad"}
+    </button>
+    {reference && <p style={{overflowWrap:"anywhere"}}>{reference.name} <button type="button" className="link" onClick={()=>{setReference(null);change("");}}>Remove file</button></p>}
     {reference && <button type="button" className="btn" onClick={()=>analyze(reference)}>Analyze reference · 1 concept round</button>}
     {value && <p>{value} <button type="button" className="link" onClick={()=>change("")}>Remove inspiration</button></p>}
   </div>;
