@@ -160,6 +160,37 @@ export function draw(pen: Pen, width: number, doc: Doc, size: Size, assets: Asse
 }
 
 // The ground, shapes, photo and fades: everything under the words.
+// Sample colours only. Never copy a strip of the photo into the margins.
+const palettes = new WeakMap<CanvasImageSource,string[]>();
+export function paintMatte(ctx:Pen, pic:Picture, width:number, height:number) {
+  ctx.fillStyle="#f4f3f1";
+  ctx.fillRect(0,0,width,height);
+  if(typeof document==="undefined") return;
+  const vertical=height*pic.w>width*pic.h;
+  let palette=palettes.get(pic.source);
+  if(!palette) {
+    const swatch=document.createElement("canvas");
+    swatch.width=swatch.height=12;
+    const sample=swatch.getContext("2d");
+    if(!sample) return;
+    sample.fillStyle="#ffffff";
+    sample.fillRect(0,0,12,12);
+    sample.drawImage(pic.source,0,0,12,12);
+    const pixels=sample.getImageData(0,0,12,12).data;
+    // Median border colours are robust to small text and marks.
+    palette=[0,1,2,3].map(side=>{
+      const row=Array.from({length:12},(_,i)=>4*[i,132+i,12*i,12*i+11][side]);
+      return "rgb("+[0,1,2].map(c=>row.map(i=>pixels[i+c]).sort((a,b)=>a-b)[6]).join(",")+")";
+    });
+    palettes.set(pic.source,palette);
+  }
+  const gradient=ctx.createLinearGradient(0,0,vertical?0:width,vertical?height:0);
+  gradient.addColorStop(0,palette[vertical?0:2]);
+  gradient.addColorStop(1,palette[vertical?1:3]);
+  ctx.fillStyle=gradient;
+  ctx.fillRect(0,0,width,height);
+}
+
 function base(pen: Pen, p: Plan, doc: Doc, size: Size, media: Picture | null, time: number | undefined, zoom: boolean | undefined) {
   pen.fillStyle = p.ground;
   pen.fillRect(0, 0, 100, p.h + 1);
@@ -173,46 +204,14 @@ function base(pen: Pen, p: Plan, doc: Doc, size: Size, media: Picture | null, ti
     }
     if (media && fitArtwork(doc,size)) {
       const {x,y,w,h}=artworkBounds(100,p.h,media.w/media.h);
-      // Extend only the outermost pixels. The original stays legible at its
-      // native proportions, including when the saved size changes.
-      if (y>0.001) {
-        pen.drawImage(media.source,0,0,media.w,1,0,0,100,y+.05);
-        pen.drawImage(media.source,0,media.h-1,media.w,1,0,y+h-.05,100,y+.05);
-      }
-      if (x>0.001) {
-        pen.drawImage(media.source,0,0,1,media.h,0,0,x+.05,p.h);
-        pen.drawImage(media.source,media.w-1,0,1,media.h,x+w-.05,0,x+.05,p.h);
-      }
+      if (x>0.001 || y>0.001) paintMatte(pen,media,100,p.h);
       pen.drawImage(media.source,x,y,w,h);
     } else if (media && p.separatePhoto) {
       const clear={x:3,y:p.photo.y+3,w:94,h:p.photo.h-6};
       const {x,y,w,h}=protectedFrame(clear,doc.art?.regions ?? [],media.w/media.h,p.h);
-      // Continue the atmosphere through the bleed without duplicating a
-      // product or distorting its print. Fade the edges into the art colour.
-      const bleed=(vertical:boolean,start:number,end:number)=>{
-        if(end<=start) return;
-        const extent=end-start;
-        const fade=pen.createLinearGradient(0,0,vertical?0:extent,vertical?extent:0);
-        fade.addColorStop(0,withAlpha(p.ground,.12));
-        fade.addColorStop(1,withAlpha(p.ground,.96));
-        pen.save();
-        if(vertical) pen.translate(x,start);
-        else pen.translate(start,0);
-        const last=start>0;
-        if(!last) {
-          pen.translate(vertical?0:end-start,vertical?end-start:0);
-          pen.scale(vertical?1:-1,vertical?-1:1);
-        }
-        if(vertical) pen.drawImage(media.source,0,last?media.h-1:0,media.w,1,0,0,w,end-start);
-        else pen.drawImage(media.source,last?media.w-1:0,0,1,media.h,0,y,end-start,h);
-        pen.fillStyle=fade;
-        pen.fillRect(0,0,vertical?w:end-start,vertical?end-start:p.h);
-        pen.restore();
-      };
-      bleed(true,0,y);
-      bleed(true,y+h,p.h);
-      bleed(false,0,x);
-      bleed(false,x+w,100);
+      // Keep the protected photo on the design's own ground.
+      pen.fillStyle=p.ground;
+      pen.fillRect(0,0,100,p.h);
       pen.drawImage(media.source,x,y,w,h);
     } else if (media && ((doc.productOverlay && doc.layout === "end") || (doc.protectPack && !doc.crop[size] && ["frame","panel","card","split","poster","end"].includes(doc.layout)))) {
       const inset = zoom && time !== undefined ? 3 * (1 - ease(time/2)) : 0;
