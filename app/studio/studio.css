@@ -59,8 +59,10 @@ body:has(.studio) { background: #f7f7f8; }
 .field textarea { display: block; resize: vertical; }
 .studio select:focus-visible, .field textarea:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .studio input[type="range"] { width: 100%; height: 32px; accent-color: var(--ink); }
-.studio input[type="file"] { position: absolute; inset: 0; opacity: 0; font-size: 0; cursor: pointer; }
-.file, .add { position: relative; overflow: hidden; }
+.studio input[type="file"][hidden] { display: none; }
+.studio input[type="file"]:not([hidden]) { max-width: 100%; min-width: 0; }
+.studio :is(.file, .add, .chatPicker label) > input[type="file"]:not([hidden]) { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 0; cursor: pointer; }
+.file, .add, .chatPicker label { position: relative; overflow: hidden; }
 .file:focus-within, .add:focus-within { outline: 3px solid var(--ink); outline-offset: 3px; }
 .line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
 .swatch { display: flex; align-items: center; gap: 10px; font-weight: 500; }
