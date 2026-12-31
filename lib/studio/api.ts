@@ -24,8 +24,9 @@ function form(brief: Brief, photo: Blob | null) {
 }
 
 // Every AI ad is paid from the account's credits (see packNews' left).
-export async function makeImage(brief:Brief,photo:Blob|null,logo?:Blob|null) {
+export async function makeImage(brief:Brief,photo:Blob|null,logo?:Blob|null,artwork?:Blob|null) {
   const body=form(brief,photo);
+  if(artwork) body.set("artwork",artwork,"artwork.jpg");
   if(logo) body.set("logo",logo,"logo.png");
   const response=await reach("/api/studio/image",{method:"POST",body});
   let boxes:unknown;
