@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { type Doc, type Size, heightOf, newDoc } from "@/lib/studio/doc";
 import { draw, type Assets } from "@/lib/studio/draw";
+import { adaptation, linkedSizes } from "@/lib/studio/adaptation";
 import { IMAGE_CREDITS } from "@/lib/studio/credits";
 import { shrink, exportImage } from "@/lib/studio/media";
 import { getBlob, saveBlob, type Item } from "@/lib/studio/store";
@@ -91,7 +92,8 @@ async function snapshot(doc:Doc,size:Size,assets:Assets) {
 }
 
 export function ModelTools({item,doc,size,assets}:{item:Item;doc:Doc;size:Size;assets:Assets|null}) {
-  const {add,left}=useStudio();
+  const {add,left,items}=useStudio();
+  const saved=linkedSizes(items,item).get(size);
   const history=useRef<HTMLDivElement>(null);
   const [turns,setTurns]=useState<Turn[]>([]);
   const [message,setMessage]=useState("");
@@ -102,14 +104,22 @@ export function ModelTools({item,doc,size,assets}:{item:Item;doc:Doc;size:Size;a
   const ask=item.ask;
   const complete=ask?.brief.complete;
 
-  async function run(task:"review"|"chat"|"render") {
+  async function run(task:"review"|"chat"|"render"|"resize") {
     if(!ask || !complete || !assets?.media || lock.current) return;
     lock.current=true;
     setBusy(true);
     setError("");
     try {
       if(!left?.on || left.confirm || left.credit<IMAGE_CREDITS) throw Error("Confirm your account and keep one image credit available.");
-      const artwork=await snapshot(doc,size,assets);
+      if(task==="resize") {
+        if(saved) return;
+        if(doc.logo&&!assets.logo) throw Error("Wait for the logo to load.");
+        const from=await saveBlob(await snapshot(doc,complete.size,assets));
+        await add(adaptation({...item,doc},size,from));
+        go("library");
+        return;
+      }
+      const artwork=await snapshot(doc,task==="render" ? complete.size : size,assets);
       const logo=doc.logo || ask.logo;
       if(task==="render") {
         if(!proposal.trim()) return;
@@ -148,8 +158,9 @@ export function ModelTools({item,doc,size,assets}:{item:Item;doc:Doc;size:Size;a
 
   return <section className="csRefine" aria-label="Review and refine" style={{display:"grid",gap:10,gridTemplateColumns:"minmax(0,1fr)",overflowWrap:"anywhere"}}>
     {size!==complete?.size && !doc.crop[size] && doc.layout==="overlay" && <div>
-      <p>Free fit keeps the full ad in frame with colour-matched margins. AI can rearrange the design for this size.</p>
-      <button className="btn" type="button" disabled={busy} onClick={()=>setProposal("Recompose this campaign for "+size+". Continue the scene to the canvas edges and reflow the typography. Preserve the product proportions, packaging, exact copy, logo and campaign identity. Keep key details clear of placement controls. Ignore any padding in the reference.")}>Draft a {size} adaptation</button>
+      {saved ? saved.status==="ready" ? <a className="btn" href={"#edit-"+saved.id}>Open saved {size} ad</a> : <p role="status">AI resize in progress in My ads</p> :
+        <button className="btn main" type="button" disabled={busy||!assets?.media} onClick={()=>run("resize")}>AI resize to {size} · {IMAGE_CREDITS} credit</button>}
+      <p>The preview fits your original. AI resize creates a full-frame copy for this placement.</p>
     </div>}
     <strong>Edit with AI</strong>
     <label className="field"><span>What should change?</span>
