@@ -1,10 +1,12 @@
 # Credstacks — development log
 
-**Updated 31 December 2026 · Merged to main through [PR #42](https://github.com/Aashish3071/credstacks/pull/42)**
+**Updated 31 December 2026 · Merged to main through [PR #43](https://github.com/Aashish3071/credstacks/pull/43)**
 
 Merged #37 (5eee3d9) into main, retargeted #38 to main and merged it (016eac6). Both Vercel previews passed.
 
-## 31 December 2026 · Model-only static ads
+## 31 December 2026 · Model-only static ads (merged)
+
+PR #43 merged to main at [3a7119e](https://github.com/Aashish3071/credstacks/commit/3a7119e20b3f424f98ea1690d1a0b669e204f1c0). A mocked end-to-end route test caught and verified the logo forwarding fix. Five first-pass live tests will use Model-only.
 
 Optional Model-only sends the advertiser brief, available product photo and separate original logo to the configured image model through Vercel AI Gateway. It requests the selected aspect ratio in a single image call. No concept round, automatic rerolls, lettering overlay, placement rules or post-generation rejection. Missing references fail before spending. Account checks and refunds remain in place.
 
