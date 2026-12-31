@@ -15,7 +15,17 @@ export async function POST(req: Request) {
     const photo = await readPhoto(form);
     const brief = readBrief(JSON.parse(String(form.get("brief"))));
     if (!brief || brief.kind !== "image") throw new Shown("Some choices are missing. Please check the form.", 400);
-    if (brief.art && brief.hasPhoto && !photo) throw new Shown("Add the reference photo again.", 400);
+    if ((brief.art || brief.complete) && brief.hasPhoto && !photo) throw new Shown("Add the reference photo again.", 400);
+    let logo=null;
+    if(brief.complete?.logo) {
+      const file=form.get("logo");
+      if(file instanceof File) {
+        const mark=new FormData();
+        mark.set("photo",file);
+        logo=await readPhoto(mark);
+      }
+      if(!logo) throw new Shown("Add your logo again.",400);
+    }
     const ref = newRef();
     await spendOne(user, "image", ref);
     try {

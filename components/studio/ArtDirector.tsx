@@ -22,6 +22,7 @@ export type CreativeState = {
   selected: number;
   custom: Direction;
   manual?: boolean;
+  modelOnly?: boolean;
 
 };
 export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, takePhoto, addLink, importProduct }: {
@@ -39,6 +40,7 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
   };
   const { intent, options, selected, custom } = state;
   const auto = !state.manual && selected < 0;
+  const direct=!!state.modelOnly;
   const chosen = options[selected] ?? custom;
   const update = (change: Partial<CreativeState>) => set({ creative: {...state,...change} });
   const changeIntent = (change: Partial<Intent>) => update({intent:{...intent,...change}, options:[], selected:-1, custom:{...custom,scene:""}});
@@ -83,6 +85,18 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
       const mark=d.mark;
       const accent=mark?.logo && mark.blendLogo ? mark.logoColor : undefined;
       const briefIntent=accent ? {...intent,accent} : intent;
+      if(direct && !plan) {
+        // Empty, integrated overlay means the canvas shows the original pixels
+        // without a second logo, type, adaptive placement or editorial fade.
+        const doc=newDoc({layout:"overlay",font:"sans",main:"#ffffff",on:"#111111",
+          logo:null,media:null,name:"",headline:"",detail:"",cta:""});
+        doc.art={integrated:true,position:"bottom",align:"left",scale:1};
+        await add({name:subject+" · Model-only",kind:"image",size,status:"working",doc,
+          ask:{photo,logo:mark?.logo,brief:{kind:"image",subject,goal:d.goal??"intro",scene:"studio",motion:"reveal",
+            business:"",color:"#ffffff",hasPhoto:!!photo,complete:{intent:briefIntent,size,logo:!!mark?.logo}}}});
+        go("library");
+        return;
+      }
       let concept = chosen;
       if (plan || (auto && !clean)) {
         const body = new FormData();
@@ -155,7 +169,12 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
       </div>
     </div>
     {!video && <LogoControl value={d.mark??{logo:null}} onBusy={setBusy} onChange={mark=>set({mark})}/>}
-    {!video && !url && <button className="csSuggest" disabled={pendingLink} onClick={()=>run(true)}><SymbolIcon name="bulb"/>{options.length?"Suggest 3 more ideas":"Suggest 3 ideas"}</button>}
+    {!video && <label style={{display:"flex",alignItems:"center",gap:8,minHeight:44,flexWrap:"wrap"}}>
+      <input type="checkbox" checked={direct} onChange={e=>update({modelOnly:e.target.checked})}/>
+      Model-only
+      {direct && <small>One image with text and logo built in. Check spelling and packaging before use.</small>}
+    </label>}
+    {!video && !direct && !url && <button className="csSuggest" disabled={pendingLink} onClick={()=>run(true)}><SymbolIcon name="bulb"/>{options.length?"Suggest 3 more ideas":"Suggest 3 ideas"}</button>}
     {(video || d.source || photo || intent.style || options.length>0 || d.subject) && <div className={styles.panel}>
       {ugc && <div className="ugcPrefs">
         <small>{d.mode==="custom"?"Choose your creator and direct each shot after planning.":"We’ll recommend a creator and shots. You can change anything before filming."}</small>
@@ -170,7 +189,7 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
           <label>Language<select value={d.lang} onChange={e=>set({lang:e.target.value as Draft["lang"]})}>{langs.map(l=><option key={l.id} value={l.id}>{l.label}</option>)}</select></label>
         </>}
       </div>}
-      {!video && <>
+      {!video && !direct && <>
     {options.length > 0 && <div className={styles.cards} role="group" aria-label="Choose a concept">
       {options.map((x,i)=><button type="button" key={i} aria-pressed={selected===i} onClick={()=>update({selected:i})}>
         <span style={{background:x.color}}/>{x.title}

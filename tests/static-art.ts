@@ -174,3 +174,18 @@ test("Auto prefers new camera and product use over another reworded packshot",()
   assert.match(writePrompt(brief),/#e63614/);
   assert.equal(recentDirections([{...selected,camera:"invalid"}])[0].camera,undefined);
 });
+
+test("model-only sends the product and logo in order without a layout or a second text layer",()=>{
+  const complete={size:"4:5",logo:true,intent:{style:"Generate an Instagram ad",facts:"Matte finish"}};
+  const input={kind:"image",goal:"intro",scene:"studio",motion:"reveal",subject:"Crayon",hasPhoto:true,complete};
+  const brief=readBrief(input)!;
+  const prompt=writePrompt(brief);
+  assert.match(prompt,/Image 1 is the actual product/);
+  assert.match(prompt,/image 2 as the brand logo/);
+  assert.match(prompt,/Generate an Instagram ad/);
+  assert.doesNotMatch(prompt,/editable|low-detail|footer|no added text/i);
+  assert.match(writePrompt(readBrief({...input,hasPhoto:false})!),/image 1 as the brand logo/);
+  assert.equal(readBrief({...input,kind:"video"}),null);
+  assert.equal(readBrief({...input,complete:{...complete,size:"invalid"}}),null);
+  assert.equal(readBrief({...input,art:{direction:{scene:"test"}}}),null);
+});

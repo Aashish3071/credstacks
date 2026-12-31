@@ -110,9 +110,11 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
         const photo = ask.photo ? await getBlob(ask.photo) : null;
         if (item.kind === "image") {
           if (ask.photo && !photo) throw new Error("The reference photo is missing. Add it again before generating.");
-          const made = await api.makeImage(ask.brief, photo ? await shrink(photo, 1600) : null);
+          const logo=ask.logo ? await getBlob(ask.logo) : null;
+          if(ask.brief.complete?.logo && !logo) throw new Error("Your logo is missing. Add it again before generating.");
+          const made = await api.makeImage(ask.brief, photo ? await shrink(photo, 1600) : null,logo);
           if (!current()) return;
-          const file = await shrink(made.file);
+          const file = ask.brief.complete ? made.file : await shrink(made.file);
           const blob = await saveBlob(file);
           if (!current()) return;
           let doc = item.doc;
