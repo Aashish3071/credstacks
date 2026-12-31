@@ -1,16 +1,18 @@
 # Credstacks — development log
 
-**Updated 31 December 2026 · Merged to main through [PR #40](https://github.com/Aashish3071/credstacks/pull/40)**
+**Updated 31 December 2026 · Merged to main through [PR #41](https://github.com/Aashish3071/credstacks/pull/41)**
 
 Merged #37 (5eee3d9) into main, retargeted #38 to main and merged it (016eac6). Both Vercel previews passed.
 
-## 31 December 2026 · Creative diversity (in review)
+## 31 December 2026 · Creative diversity (merged)
+
+PR #41 merged into main at [6637e87](https://github.com/Aashish3071/credstacks/commit/6637e87badb409f466b0fcc7701e293cf0f09031). Vercel reported a successful production deployment.
 
 PR #40 merged to main at [61ebc90](https://github.com/Aashish3071/credstacks/commit/61ebc90a07e45ec327d04effb2382ab130737ace) following a successful Vercel preview.
 
 - Static Auto and suggested ideas ask for different creative treatments, camera angles and product presentations. Recent ads for the product inform both the Gateway brief and local ranking. Older descriptions supply best-effort cues.
 - Suggested concepts show their direction. Manual scene changes clear stale camera and presentation tags. The existing planning request carries the extra context, with no additional model requests.
-- 23 tests passed plus simulated API and composer checks. Live output diversity remains unverified. Compare three same-prompt SUGAR exports with the original set before claiming a quality improvement.
+- 23 tests passed plus simulated API and composer checks. Live acceptance test pending. Compare five unedited 4:5 Instagram exports with identical copy instructions and logo blending enabled. Check product accuracy, logo contrast, composition and repeated hooks.
 
 ## 31 December 2026 · Compact Studio, logos, product protection and AI refinement
 
