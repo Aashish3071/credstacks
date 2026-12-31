@@ -22,6 +22,8 @@ export type Item = {
   project?: string;
   costs?: number[]; failedShots?: number[];
   from?: string;
+  series?: string;
+  parentId?: string;
   // Something the person should look at before using the ad.
   note?: string;
   // Which AI service made it, and what the automatic check found.
@@ -183,7 +185,9 @@ export const forgetCache = () => cache.clear();
 
 export const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, "0")).join("");
 export const keepsWork = () => place.keeps();
-export const listItems = () => place.items();
+export const listItems = async () => (await place.items()).map(item=>
+  item.ask?.brief.complete && item.kind==="image" && item.doc.fullArtwork===undefined
+    ? {...item,doc:{...item.doc,fullArtwork:true}} : item);
 export const saveItem = (item: Item) => place.saveItem(item);
 export const deleteItem = (id: string) => place.deleteItem(id);
 export const getBrand = () => place.brand();
