@@ -1,10 +1,10 @@
 # Credstacks — development log
 
-**Updated 31 December 2026 · Merged to main through [PR #45](https://github.com/Aashish3071/credstacks/pull/45)**
+**Updated 31 December 2026 · Merged to main through [PR #46](https://github.com/Aashish3071/credstacks/pull/46)**
 
 Merged #37 (5eee3d9) into main, retargeted #38 to main and merged it (016eac6). Both Vercel previews passed.
 
-## 31 December 2026 · Five-category production test and Studio follow-up (PR)
+## 31 December 2026 · Five-category production test and Studio follow-up (merged #46 at 8636d02)
 
 Five 1080 × 1350 exports from the same “Generate an Instagram ad” prompt covered a Homesick candle, Blue Tokai coffee, SUGAR foundation, boAt headphones and Allbirds shoes. Only SUGAR used the saved logo. Five memory analyses recognized recurring patterns. All outputs repeated the warm split composition, serif headlines and small feature icons. The first two reviews completed. The footwear review flagged the wordmark. Studio exhausted the separate monthly concept allowance on the third review.
 
