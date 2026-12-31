@@ -40,6 +40,7 @@ export type Crop = { x: number; y: number; zoom: number };
 export type Focus = { x: number; y: number; w: number; h: number };
 
 export type Doc = {
+  fullArtwork?: boolean;
   art?: Pick<import("./direction").Direction, "position" | "align" | "scale"> & { integrated?: boolean; autoReview?: boolean; protect?: string[]; regions?: Focus[]; guard?: boolean; logoRight?: boolean; logoGrouped?: boolean; logoPlate?: string; reviewWarning?: string };
   layout: Layout;
   font: Font;
@@ -248,6 +249,17 @@ export function cropOf(frame: { w: number; h: number }, shape: number, crop: Cro
     zoom: 1,
   };
 }
+// Model-only artwork includes edge-to-edge copy.
+export function fitArtwork(doc:Doc,size:Size) {
+  return doc.layout==="overlay" && doc.fullArtwork &&
+    doc.media?.kind==="image" && !doc.crop[size];
+}
+
+export function artworkBounds(width:number,height:number,ratio:number) {
+  const w=Math.min(width,height*ratio), h=Math.min(height,width/ratio);
+  return {x:(width-w)/2,y:(height-h)/2,w,h};
+}
+
 // Where a photo lands when it covers a frame.
 export function coverOf(frame: { x: number; y: number; w: number; h: number }, shape: number, crop: Crop | undefined, focus: Focus | undefined, aim?: { x: number; y: number }) {
   const c = cropOf(frame, shape, crop, focus, aim);
@@ -690,7 +702,7 @@ export function plan(pen: Pen, doc: Doc, size: Size, logoShape: number | null, p
 
   let separatePhoto=false;
   const regions=doc.art?.regions;
-  if (L==="overlay" && regions && photoShape && doc.media?.kind!=="video") {
+  if (!fitArtwork(doc,size) && L==="overlay" && regions && photoShape && doc.media?.kind!=="video") {
     const image=coverOf(photo,photoShape,doc.crop[size],doc.focus,aim);
     if (!regions.length || obstructs(regions,image,photo,all)) {
       if (doc.art?.guard && !doc.crop[size] && !doc.nudge[size] && !of("extra")) {
