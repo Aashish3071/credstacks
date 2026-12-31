@@ -4,13 +4,19 @@
 
 Merged #37 (5eee3d9) into main, retargeted #38 to main and merged it (016eac6). Both Vercel previews passed.
 
+## 31 December 2026 · Model-only production test
+
+Five SUGAR product links used the same “Generate an Instagram ad” prompt, uploaded SUGAR logo, blending enabled and 4:5 feed format. Powder Play Translucent Compact failed to save before #44. After the fix, Studio saved and exported four untouched 1080 × 1350 PNGs from My ads. No additional submissions.
+
+Mascara had the clearest hierarchy. Foundation included an unverified Sandy shade. Lipstick repeated benefits and added absolute wear claims. Setting spray showed the product in use but replaced the supplied mark with SUGAR POP and added ingredient details needing verification. Three compositions put the headline on the left, and all four used small benefit icons. Review against the source listing and original artwork before publication. Consider optional discrepancy reporting while keeping composition entirely model-led.
+
 ## 31 December 2026 · Save original model output (merged)
 
 PR #44 merged at [4932855](https://github.com/Aashish3071/credstacks/commit/493285514966e0d3277cd4a78e249d20289d12f8). The first live compact submission produced an image but failed to save. Studio forwarded a generic binary content type to image storage. The route now streams JPEG or PNG with its corresponding MIME type. The mocked direct route assertion and 29 tests passed. Count the failed save toward the submission cap.
 
 ## 31 December 2026 · Model-only static ads (merged)
 
-PR #43 merged to main at [3a7119e](https://github.com/Aashish3071/credstacks/commit/3a7119e20b3f424f98ea1690d1a0b669e204f1c0). A mocked end-to-end route test caught and verified the logo forwarding fix. Five first-pass live tests will use Model-only.
+PR #43 merged to main at [3a7119e](https://github.com/Aashish3071/credstacks/commit/3a7119e20b3f424f98ea1690d1a0b669e204f1c0). A mocked end-to-end route test caught and verified the logo forwarding fix. Five first-pass live tests used Model-only.
 
 Optional Model-only sends the advertiser brief, available product photo and separate original logo to the configured image model through Vercel AI Gateway. It requests the selected aspect ratio in a single image call. No concept round, automatic rerolls, lettering overlay, placement rules or post-generation rejection. Missing references fail before spending. Account checks and refunds remain in place.
 
