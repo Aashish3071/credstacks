@@ -22,3 +22,16 @@ export function obstructs(regions:Focus[], image:Focus, frame:Focus, layers:Focu
     return layers.some(b=>b.x<right+2 && b.x+b.w>left-2 && b.y<bottom+2 && b.y+b.h>top-2);
   });
 }
+
+// Maximise photographic coverage subject to keeping the *whole* protected
+// union in the clear area. Missing bounds mean the entire image is protected.
+export function protectedFrame(frame:Focus, regions:Focus[], aspect:number, height:number):Focus {
+  const safe=regions.length ? regions : [{x:0,y:0,w:100,h:100}];
+  const l=Math.min(...safe.map(r=>r.x))/100, r=Math.max(...safe.map(r=>r.x+r.w))/100;
+  const t=Math.min(...safe.map(r=>r.y))/100, b=Math.max(...safe.map(r=>r.y+r.h))/100;
+  const w=Math.min(Math.max(100,height*aspect),frame.w/(r-l),frame.h*aspect/(b-t));
+  const h=w/aspect;
+  const x=Math.max(frame.x-l*w,Math.min((100-w)/2,frame.x+frame.w-r*w));
+  const y=Math.max(frame.y-t*h,Math.min((height-h)/2,frame.y+frame.h-b*h));
+  return {x,y,w,h};
+}

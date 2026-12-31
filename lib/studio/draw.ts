@@ -1,3 +1,4 @@
+import { protectedFrame } from "./protection";
 // Draws an ad on a canvas. The editor, the library and the downloaded files all use this one function,
 // so what people see is what they get.
 import { asEndCard, captionBox, contrast, coverOf, fontCss, plan, type Box, type Doc, type Pen, type Plan, type Shape, type Size } from "./doc";
@@ -130,7 +131,12 @@ export function draw(pen: Pen, width: number, doc: Doc, size: Size, assets: Asse
       const { x, y, w, h } = p.logo;
       enter(0, () => {
         pen.save();
-        if(doc.blendLogo && doc.logoColor) {
+        if(doc.layout==="overlay" && doc.art?.logoPlate) {
+          pen.fillStyle=doc.art.logoPlate;
+          pen.beginPath();
+          pen.roundRect(x-1.4,y-1,w+2.8,h+2,1);
+          pen.fill();
+        } else if(doc.blendLogo && doc.logoColor) {
           // Keep the original pixels, including transparency. Tint only the halo.
           pen.shadowColor=doc.logoColor+"88";
           pen.shadowBlur=unit*.7;
@@ -161,12 +167,40 @@ function base(pen: Pen, p: Plan, doc: Doc, size: Size, media: Picture | null, ti
 
   if (p.photo.w > 0 && p.photo.h > 0) {
     pen.save();
-    shape(pen, p.photo);
-    pen.clip();
+    if (!p.separatePhoto) {
+      shape(pen,p.photo);
+      pen.clip();
+    }
     if (media && p.separatePhoto) {
-      const fit=Math.min(p.photo.w/media.w,p.photo.h/media.h);
-      const w=media.w*fit,h=media.h*fit;
-      pen.drawImage(media.source,p.photo.x+(p.photo.w-w)/2,p.photo.y+(p.photo.h-h)/2,w,h);
+      const clear={x:3,y:p.photo.y+3,w:94,h:p.photo.h-6};
+      const {x,y,w,h}=protectedFrame(clear,doc.art?.regions ?? [],media.w/media.h,p.h);
+      // Continue the atmosphere through the bleed without duplicating a
+      // product or distorting its print. Fade the edges into the art colour.
+      const bleed=(vertical:boolean,start:number,end:number)=>{
+        if(end<=start) return;
+        const extent=end-start;
+        const fade=pen.createLinearGradient(0,0,vertical?0:extent,vertical?extent:0);
+        fade.addColorStop(0,withAlpha(p.ground,.12));
+        fade.addColorStop(1,withAlpha(p.ground,.96));
+        pen.save();
+        if(vertical) pen.translate(x,start);
+        else pen.translate(start,0);
+        const last=start>0;
+        if(!last) {
+          pen.translate(vertical?0:end-start,vertical?end-start:0);
+          pen.scale(vertical?1:-1,vertical?-1:1);
+        }
+        if(vertical) pen.drawImage(media.source,0,last?media.h-1:0,media.w,1,0,0,w,end-start);
+        else pen.drawImage(media.source,last?media.w-1:0,0,1,media.h,0,y,end-start,h);
+        pen.fillStyle=fade;
+        pen.fillRect(0,0,vertical?w:end-start,vertical?end-start:p.h);
+        pen.restore();
+      };
+      bleed(true,0,y);
+      bleed(true,y+h,p.h);
+      bleed(false,0,x);
+      bleed(false,x+w,100);
+      pen.drawImage(media.source,x,y,w,h);
     } else if (media && ((doc.productOverlay && doc.layout === "end") || (doc.protectPack && !doc.crop[size] && ["frame","panel","card","split","poster","end"].includes(doc.layout)))) {
       const inset = zoom && time !== undefined ? 3 * (1 - ease(time/2)) : 0;
       productPhoto(pen, media, {x:p.photo.x+inset,y:p.photo.y+inset,w:p.photo.w-2*inset,h:p.photo.h-2*inset});

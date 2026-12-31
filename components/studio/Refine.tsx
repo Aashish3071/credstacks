@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { type Doc, type Size, heightOf } from "@/lib/studio/doc";
 import { draw, type Assets } from "@/lib/studio/draw";
+import { claimRisks } from "@/lib/studio/direction";
 import { IMAGE_CREDITS } from "@/lib/studio/credits";
 import { getBlob, type Item } from "@/lib/studio/store";
 import { shrink } from "@/lib/studio/media";
@@ -35,8 +36,10 @@ export function Refine({item,doc,size,assets}:{item:Item;doc:Doc;size:Size;asset
   const intent={...original.intent,accent:doc.logo && doc.blendLogo ? doc.logoColor : undefined};
   const text=(role:string)=>doc.texts.find(t=>t.role===role)?.text??"";
 
-  async function run(save:boolean) {
-    if(lock.current || !assets?.media || !request.trim()) return;
+  const risks=claimRisks(doc.texts.map(t=>t.text).join(". "),ask.brief.subject+" "+intent.facts);
+  const review="Review this finished ad for purchase appeal, product accuracy and how well the logo and typography fit the scene. Suggest the smallest useful improvement.";
+  async function run(save:boolean, instruction=request) {
+    if(lock.current || !assets?.media || !instruction.trim()) return;
     lock.current=true;
     setBusy(true);
     setError("");
@@ -48,18 +51,31 @@ export function Refine({item,doc,size,assets}:{item:Item;doc:Doc;size:Size;asset
         const body=new FormData();
         body.set("subject",currentAsk.brief.subject);
         body.set("intent",JSON.stringify(intent));
-        body.set("change",request);
+        body.set("change",instruction);
         body.set("current",JSON.stringify({...original.direction,font:doc.font,color:doc.main,
           position:doc.art?.position,align:doc.art?.align,scale:doc.art?.scale,
           headline:text("headline"),support:text("detail"),cta:text("cta")}));
         body.set("photo",await shrink(file,1024),"creative.jpg");
+        const render=document.createElement("canvas");
+        render.width=768;
+        render.height=Math.round(heightOf(size)*7.68);
+        const ctx=render.getContext("2d");
+        if(!ctx) throw Error("Couldn’t capture the ad for review.");
+        draw(ctx,render.width,doc,size,assets);
+        const full=await new Promise<Blob|null>(resolve=>render.toBlob(resolve,"image/jpeg",.9));
+        if(!full) throw Error("Couldn’t capture the ad for review.");
+        body.set("render",full,"finished.jpg");
+        if(currentAsk.photo && currentAsk.photo!==photoId) {
+          const ref=await getBlob(currentAsk.photo);
+          if(ref) body.set("reference",await shrink(ref,768),"reference.jpg");
+        }
         const response=await fetch("/api/studio/refine",{method:"POST",body});
         const data=await response.json();
         if(!response.ok) throw Error(data.error||"Couldn’t refine this ad.");
         const revision:Revision=data;
         const draft=revisedDoc(doc,revision);
-        const next=revision.visual ? draft : reviewDesign(draft,size,assets,request);
-        setProposal({source:doc,revision,next,request,size});
+        const next=revision.visual || revision.copyOnly ? draft : reviewDesign(draft,size,assets,instruction);
+        setProposal({source:doc,revision,next,request:instruction,size});
         return;
       }
       if(!suggestion) throw Error("The design changed. Review the changes again.");
@@ -78,11 +94,15 @@ export function Refine({item,doc,size,assets}:{item:Item;doc:Doc;size:Size;asset
 
   return <details className="csRefine">
     <summary>Refine with AI</summary>
+    {!!risks.length && <p role="alert">Check these claims against product facts before export — {risks.join(", ")}</p>}
+    {!suggestion && <button type="button" className="btn" disabled={busy || !assets?.media}
+      onClick={()=>{setRequest(review);void run(false,review);}}>Review finished ad · 1 concept round</button>}
     <label className="field"><span>What should change?</span>
       <textarea disabled={busy} rows={3} maxLength={700} value={request} placeholder="Shorten the hook or try a burgundy backdrop…" onChange={e=>{setRequest(e.target.value);setProposal(null);setError("");}}/>
     </label>
-    <small>One concept round per suggestion. Your original stays in My ads.</small>
+    <small>Each suggestion sends the finished ad and available product reference for review and uses one concept round. Your original stays in My ads.</small>
     {suggestion ? <>
+      {suggestion.revision.review && <p role="status">{suggestion.revision.review}</p>}
       <strong>{suggestion.revision.direction.title}</strong>
       {suggestion.revision.visual ? <>
         <p>{suggestion.revision.direction.scene}</p>

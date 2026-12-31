@@ -4,6 +4,16 @@
 
 Merged #37 (5eee3d9) into main, retargeted #38 to main and merged it (016eac6). Both Vercel previews passed.
 
+## 31 December 2026 · Static ad art direction and quality review (PR branch)
+
+Goal — Each brief should lead to an original purchase idea, with the actual product, logo and editable copy composed together. No prior ad is a template.
+
+- P0 — Compare reference shade, packaging geometry and brand marks alongside transcribed labels. Reject uncertain checks. Fit the protected union of product and faces while extending the photographic edges when an overlay cannot fit. Test visible logo pixels at alternative sites, including grouping with the headline. Use a contrasting backing when needed and keep the original mark intact.
+- P0 — Screen generated concepts and revisions for common unsupported numbers, offers and absolute promises against supplied product facts. This English-language screen cannot substantiate claims independently. Manual edits remain possible.
+- P1 — Penalise stock hooks, repeated sentence patterns, duplicated support lines and near-identical scene descriptions. Coordinate type scale, wrapping, negative space and brand colours with each composition. Automatic local review renders the selected design before saving. The optional Review finished ad action sends the photo, rendered composition and available reference to Vercel AI Gateway for one concept round. Wording-only suggestions can retain the existing layout and manual adjustments. Visual changes still require confirmation.
+- Checks — 28 local tests passed. Mocked planning, image refund, composer, review image ordering and unsupported revision rejection passed. Chromium editor checks at 390 and 1366 px covered Words, Look, undo, placement review, logo upload, blend and removal. Six synthetic renders covered pale and dark backgrounds in 4:5, 1:1 and 9:16. No paid generation.
+- Remaining — Review fresh repeated briefs on real products, including reflective packs, fine labels, different wordmarks, and mixed-language copy. Inspect edge extensions and compare mobile readability. Automated checks cannot guarantee uniqueness, exact identity or purchases. Measure conversion with controlled campaign tests.
+
 ## 31 December 2026 · Creative diversity (merged)
 
 PR #41 merged into main at [6637e87](https://github.com/Aashish3071/credstacks/commit/6637e87badb409f466b0fcc7701e293cf0f09031). Vercel reported a successful production deployment.

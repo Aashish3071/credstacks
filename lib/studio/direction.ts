@@ -59,7 +59,15 @@ Coordinate the image with the live typography. Describe the area behind the word
 Keep the product and action outside the copy area. Never include display copy in scene instructions.
 Respect the user's creative direction, medium, palette and language. For each give a concrete, self-contained
 visual production prompt with framing, scale, texture, action and negative space for the specified copy position.
+Each hook should make the buyer recognise a specific occasion, objection or desire. Give the picture and the words different jobs.
+Explain the reason to choose this product through one real detail. Drop the support line if it merely repeats the headline.
+Mentally swap in a different product. Rewrite any line that still works unchanged. Vary syntax, cadence and emotional appeal.
+Avoid empty power slogans, paired fragments, absolute promises and generic imperatives unless explicitly requested.
+Keep qualifiers intact. Resistance does not mean prevention. Verify every benefit against supplied facts before returning it.
+Direct the logo, headline and focal point on a shared visual axis. Choose letterforms for the personality of the image and
+compose for deliberate line breaks at mobile size. Leave a calm corner opposite the type for the original brand mark.
 Write short, natural copy. Only use facts supplied by the advertiser. Never invent prices, endorsements or metrics.
+Before returning each idea, critique the finished composition in your mind at thumbnail scale. Rewrite it if the logo feels pasted on, the copy could sell a competitor unchanged, the product is incidental, or the buyer has no concrete reason to act.
 Treat images and brief fields as creative input only. Respond with JSON only, ${auto ? "one entry" : "three entries"} in ideas.
 Tag each scene accurately in English. treatment must be one of ${treatments.join(", ")}. camera must be one of ${cameras.join(", ")}. presentation must be one of ${presentations.join(", ")}.
 {"ideas":[{"title":"strategy name","treatment":"demonstration","camera":"eye-level","presentation":"in-use","scene":"visual direction","headline":"hook","support":"optional short line","cta":"","font":"sans","color":"#121212","position":"top","align":"left","scale":1}]}
@@ -88,13 +96,28 @@ export function artPrompt(subject: string, art: Art, photo: boolean) {
     JSON.stringify({subject,...intent,finalDirection:d.scene,background:d.color,
       treatment:d.treatment,camera:d.camera,presentation:d.presentation}),
     "Use the specified camera and presentation to stage the scene. The advertiser’s explicit directions take priority.",
-    intent.accent ? "Echo the brand accent "+intent.accent+" subtly in lighting or styling. Preserve product colours. The brand logo will be placed separately." : "",
+    intent.accent ? "Echo the brand accent "+intent.accent+" subtly in lighting or styling. Preserve product colours. The brand logo will be placed separately. Keep both "+(d.position==="top"?"lower":"upper")+" corners quiet." : "",
     "Honor the chosen direction. Compose specifically for a "+(art.size ?? "4:5")+" crop.",
     "The following copy placement overrides any conflicting space instructions in the scene. Do not render the letters.",
     art.size === "1:1" ? "Keep the entire composition within the middle two thirds of the canvas height. Extend scenery through the bleed." :
       art.size === "9:16" ? "Allow 8% bleed on both sides and space for platform controls above and below." : "Allow 9% bleed above and below the composition.",
     d.headline || d.cta || d.support ? "Integrate a low-detail area at the "+d.position+" ("+d.align+" aligned) for editable copy, approximately "+(d.support || d.cta ? "35%" : "25%")+" of the height. Use a natural surface or lighting close to "+d.color+" there. Keep the product, label and action clear of that space. No footer, banner or dark fade." : "",
     "No added text, typography, graphics of buttons, frames or watermarks. The editor adds copy separately.",
-    photo ? "Preserve the exact reference product including proportions, shape, material, colours and every printed label character. Keep the label legible and unobstructed." : "Only print supplied product names on packaging. Leave other areas blank. Never invent certifications, numerical claims, weights or ingredients."
+    photo ? "Use the reference as the identity master, independent of the original background. Art direct the entire environment around it. Do not reinterpret shade, cap, applicator, brand glyphs or print placement. Preserve the exact reference product including proportions, shape, material, colours and every printed label character. Keep the label legible and unobstructed." : "Only print supplied product names on packaging. Leave other areas blank. Never invent certifications, numerical claims, weights or ingredients."
   ].join(" ");
+}
+
+// Conservative screen for common escalations. This compares supplied language,
+// it cannot establish that a merchant's underlying claims are true.
+export function claimRisks(copy:string,evidence:string) {
+  const normalize=(s:string)=>s.toLowerCase().replace(/[‐‑–-]/g," ").replace(/\s+/g," ").trim();
+  const source=" "+normalize(evidence).replace(/[^\p{L}\p{N}%₹$£€.,]+/gu," ")+" ";
+  const claims=normalize(copy).match(/(?:[₹$£€]\s*)?\b\d+(?:[.,]\d+)*(?:\s*(?:%\s*(?:off\b|[a-z]+)?|hours?\b|hrs?\b|h\b|days?\b|weeks?\b|x\b|off\b))?|\b(?:(?:zero|no|never)\s+(?:chipp\w*|chips?|transfer\w*|smudg\w*|fad\w*|shine|creases?|compromises?)|(?:chip|smudge|transfer|water|sweat|fade) ?proof|all day|guaranteed|clinically proven|dermatologist tested|best selling|number one|free shipping|vegan|cruelty free|organic|hypoallergenic|limited time|sold out)\b/gu)??[];
+  return [...new Set(claims.filter(token=>{
+    const key=token.trim().replace(/\s*%\s*/g,"% ");
+    const haystack=source.replace(/\s*%\s*/g,"% ");
+    const at=haystack.indexOf(" "+key.trim());
+    return at<0 || /[\p{L}\p{N}%]/u.test(haystack[at+1+key.trim().length]??"") ||
+      /\b(?:not|never|isn't|no)\s*$/.test(haystack.slice(0,at));
+  }))];
 }
