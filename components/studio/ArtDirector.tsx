@@ -1,5 +1,6 @@
 "use client";
 
+import { CreativeMemory } from "./ModelTools";
 import { LogoControl } from "./LogoControl";
 import { useRef } from "react";
 import { projects } from "./Conversation";
@@ -23,6 +24,7 @@ export type CreativeState = {
   custom: Direction;
   manual?: boolean;
   modelOnly?: boolean;
+  memory?: string;
 
 };
 export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, takePhoto, addLink, importProduct }: {
@@ -93,7 +95,7 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
         doc.art={integrated:true,position:"bottom",align:"left",scale:1};
         await add({name:subject+" · Model-only",kind:"image",size,status:"working",doc,
           ask:{photo,logo:mark?.logo,brief:{kind:"image",subject,goal:d.goal??"intro",scene:"studio",motion:"reveal",
-            business:"",color:"#ffffff",hasPhoto:!!photo,complete:{intent:briefIntent,size,logo:!!mark?.logo}}}});
+            business:"",color:"#ffffff",hasPhoto:!!photo,complete:{intent:{...briefIntent,facts:d.detail},memory:state.memory,size,logo:!!mark?.logo}}}});
         go("library");
         return;
       }
@@ -174,6 +176,7 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
       Model-only
       {direct && <small>One image with text and logo built in. Check spelling and packaging before use.</small>}
     </label>}
+    {!video && direct && <CreativeMemory value={state.memory??""} change={memory=>update({memory})} busy={setBusy} fail={fail}/>}
     {!video && !direct && !url && <button className="csSuggest" disabled={pendingLink} onClick={()=>run(true)}><SymbolIcon name="bulb"/>{options.length?"Suggest 3 more ideas":"Suggest 3 ideas"}</button>}
     {(video || d.source || photo || intent.style || options.length>0 || d.subject) && <div className={styles.panel}>
       {ugc && <div className="ugcPrefs">
@@ -189,6 +192,13 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
           <label>Language<select value={d.lang} onChange={e=>set({lang:e.target.value as Draft["lang"]})}>{langs.map(l=><option key={l.id} value={l.id}>{l.label}</option>)}</select></label>
         </>}
       </div>}
+      {!video && direct && <details><summary>Copy preferences</summary>
+    <div className={styles.row}>
+      <label>Audience<input maxLength={200} value={intent.audience} placeholder="Who should see this?" onChange={e=>changeIntent({audience:e.target.value})}/></label>
+      <label>Campaign objective<input maxLength={200} value={intent.objective} placeholder="Drive first orders" onChange={e=>changeIntent({objective:e.target.value})}/></label>
+      <label>Copy language<input maxLength={50} value={intent.language} onChange={e=>changeIntent({language:e.target.value})}/></label>
+    </div>
+      </details>}
       {!video && !direct && <>
     {options.length > 0 && <div className={styles.cards} role="group" aria-label="Choose a concept">
       {options.map((x,i)=><button type="button" key={i} aria-pressed={selected===i} onClick={()=>update({selected:i})}>

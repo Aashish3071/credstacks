@@ -9,7 +9,7 @@ async function preview(bytes: ArrayBuffer | Uint8Array): Promise<Photo> {
 }
 
 // One picture, compared with the person's photo. A picture that changed the product is made once more, at our cost.
-export async function makeSingleImage(brief: Brief, photo: Photo | null, locate?: (regions:unknown)=>void, logo?:Photo|null): Promise<Uint8Array> {
+export async function makeSingleImage(brief: Brief, photo: Photo | null, locate?: (regions:unknown)=>void, logo?:Photo|null, artwork?:Photo|null): Promise<Uint8Array> {
   const prompt = writePrompt({ ...brief, hasPhoto: !!photo });
   const signal = AbortSignal.timeout(205_000);
   if(brief.complete) {
@@ -17,6 +17,10 @@ export async function makeSingleImage(brief: Brief, photo: Photo | null, locate?
     const refs:Photo[]=[];
     if(photo) refs.push(photo);
     if(logo) refs.push(logo);
+    if(brief.complete.edit) {
+      if(!artwork) throw new Shown("The original artwork is missing.",400);
+      refs.push(artwork);
+    }
     const size=brief.complete.size;
     return image(prompt,refs,signal,size==="4:5"?"1024x1280":size==="9:16"?"864x1536":"1024x1024");
   }

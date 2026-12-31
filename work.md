@@ -4,6 +4,19 @@
 
 Merged #37 (5eee3d9) into main, retargeted #38 to main and merged it (016eac6). Both Vercel previews passed.
 
+## 31 December 2026 · Model-only creative tools (PR)
+
+- Explore a different direction analyzes up to four recent finished model-only images in this account on request. The advertiser can edit or clear the pattern notes. Previous product images are excluded from the new image call.
+- Copy preferences expose audience, objective and language. The image model considers buyer motivation and the supplied facts while composing the complete ad.
+- Check product, logo and claims compares a rendered snapshot with available source images and facts. Feedback is advisory. It never rejects an ad or triggers a paid image.
+- Discuss changes supports follow-ups within an editor session. Review and chat each use a concept round. Users can also write a change directly. Generate a copy uses one image credit and sends the original references and current artwork together. The original project remains available.
+- No prescribed layouts, hook lists, forced positioning, automatic reviews or creative retries in this path. Editable ads keep their existing workflow.
+- Verification included 31 passing tests in the local harness plus mocked composer and route checks for reference ordering, missing artwork before spend, feedback, conversation and single-call revisions. Local type checking was incomplete due to missing dependencies. New Gateway feedback and revision calls still need live validation.
+
+### Production compact retry
+
+One authorized retry of the original Powder Play Translucent Compact model-only ad succeeded on the existing production build after #44. My ads saved the result and the untouched feed export was 1080 × 1350. The regenerated mark differs from the supplied logo. “Find Your Shade Today” conflicts with “One translucent shade”. Use these issues to evaluate the advisory review after deployment.
+
 ## 31 December 2026 · Model-only production test
 
 Five SUGAR product links used the same “Generate an Instagram ad” prompt, uploaded SUGAR logo, blending enabled and 4:5 feed format. Powder Play Translucent Compact failed to save before #44. After the fix, Studio saved and exported four untouched 1080 × 1350 PNGs from My ads. No additional submissions.

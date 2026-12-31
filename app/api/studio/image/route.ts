@@ -26,13 +26,21 @@ export async function POST(req: Request) {
       }
       if(!logo) throw new Shown("Add your logo again.",400);
     }
+    let artwork=null;
+    if(brief.complete?.edit) {
+      const file=form.get("artwork");
+      const source=new FormData();
+      if(file instanceof File) source.set("photo",file);
+      artwork=await readPhoto(source);
+      if(!artwork) throw new Shown("Reopen the original artwork before refining.",400);
+    }
     const ref = newRef();
     await spendOne(user, "image", ref);
     try {
       let regions = "[]";
       const made = await makeSingleImage(brief, photo, brief.art && photo ? value=>{
         regions=JSON.stringify(readRegions(value).map(r=>[r.x,r.y,r.w,r.h]));
-      } : undefined,logo);
+      } : undefined,logo,artwork);
       // Preserve the original bytes and send an image type accepted by private storage.
       const contentType=made[0]===0x89 && made[1]===0x50 ? "image/png" : "image/jpeg";
       // Streamed, because Vercel caps ordinary answers at 4.5 MB.

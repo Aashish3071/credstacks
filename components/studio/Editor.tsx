@@ -3,6 +3,7 @@
 import { LogoControl } from "./LogoControl";
 import { useEffect, useRef, useState, type PointerEvent as Press } from "react";
 import { asEndCard, captionAt, centred, hasSound, cropOf, endsWithCard, fontCss, fonts, heightOf, layouts, readableOn, roleNames, sizes, still, type Box, type Crop, type Doc, type Nudge, type Plan, type Size, type Text } from "@/lib/studio/doc";
+import { ModelTools } from "./ModelTools";
 import { Refine } from "./Refine";
 import { reviewDesign } from "@/lib/studio/review";
 import { draw, END_SECONDS, loadFonts, MOTION_SECONDS, type Assets } from "@/lib/studio/draw";
@@ -534,8 +535,8 @@ export function Editor({ item }: { item: Item }) {
           </>
         ) : (
           <>
-            {!video && <Refine key={item.id} item={item} doc={doc} size={size} assets={assets}/> }
-            <p>Tap anything on the ad to change it. Drag it to move it.</p>
+            {!video && item.ask?.brief.complete ? <ModelTools key={item.id+size} item={item} doc={doc} size={size} assets={assets}/> : !video && <Refine key={item.id} item={item} doc={doc} size={size} assets={assets}/> }
+            <p>{item.ask?.brief.complete ? "Original text and logo are part of the image. Use Words to add new layers." : "Tap anything on the ad to change it. Drag it to move it."}</p>
             <div className="switch" role="group" aria-label="What to change">
               <button type="button" aria-pressed={!looks} onClick={() => setLooks(false)}>Words</button>
               <button type="button" aria-pressed={looks} onClick={() => setLooks(true)}>Look</button>

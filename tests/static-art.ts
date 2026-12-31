@@ -189,3 +189,25 @@ test("model-only sends the product and logo in order without a layout or a secon
   assert.equal(readBrief({...input,complete:{...complete,size:"invalid"}}),null);
   assert.equal(readBrief({...input,art:{direction:{scene:"test"}}}),null);
 });
+
+test("model-only uses optional creative memory and buyer context without layout presets",()=>{
+  const complete={size:"1:1",logo:false,intent,memory:"Repeated centred headline and benefit icons"};
+  const brief=readBrief({...input,complete})!;
+  const prompt=writePrompt(brief);
+  assert.match(prompt,/Repeated centred headline/);
+  assert.match(prompt,/Runners/);
+  assert.match(prompt,/First orders/);
+  assert.match(prompt,/Cut paper/);
+  assert.doesNotMatch(prompt,/editable|footer|negative space/i);
+  assert.doesNotMatch(writePrompt(readBrief({...input,complete:{...complete,memory:""}})!),/Past creative patterns/);
+});
+
+test("model-only edits keep reference roles and prioritize the current instruction",()=>{
+  const complete={size:"9:16",logo:true,intent,memory:"old ideas",edit:'Replace “Find Your Shade” with “Shop now”'};
+  const prompt=writePrompt(readBrief({...input,complete})!);
+  assert.match(prompt,/image 2 as the brand logo/);
+  assert.match(prompt,/final image is the current artwork/);
+  assert.match(prompt,/Replace “Find Your Shade” with “Shop now”/);
+  assert.doesNotMatch(prompt,/old ideas/);
+  assert.doesNotMatch(writePrompt(readBrief({...input,complete:{...complete,edit:"  "}})!),/current artwork/);
+});
