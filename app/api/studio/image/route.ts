@@ -15,14 +15,24 @@ export async function POST(req: Request) {
     const photo = await readPhoto(form);
     const brief = readBrief(JSON.parse(String(form.get("brief"))));
     if (!brief || brief.kind !== "image") throw new Shown("Some choices are missing. Please check the form.", 400);
-    if (brief.art && brief.hasPhoto && !photo) throw new Shown("Add the reference photo again.", 400);
+    if ((brief.art || brief.complete) && brief.hasPhoto && !photo) throw new Shown("Add the reference photo again.", 400);
+    let logo=null;
+    if(brief.complete?.logo) {
+      const file=form.get("logo");
+      if(file instanceof File) {
+        const mark=new FormData();
+        mark.set("photo",file);
+        logo=await readPhoto(mark);
+      }
+      if(!logo) throw new Shown("Add your logo again.",400);
+    }
     const ref = newRef();
     await spendOne(user, "image", ref);
     try {
       let regions = "[]";
       const made = await makeSingleImage(brief, photo, brief.art && photo ? value=>{
         regions=JSON.stringify(readRegions(value).map(r=>[r.x,r.y,r.w,r.h]));
-      } : undefined);
+      } : undefined,logo);
       // Streamed, because Vercel caps ordinary answers at 4.5 MB.
       return new Response(new Blob([new Uint8Array(made)]).stream(), { headers: { "X-Studio-Regions": regions, "Content-Type": "application/octet-stream", "Cache-Control": "no-store" } });
     } catch (err) {

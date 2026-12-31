@@ -1,5 +1,5 @@
 // What people choose from when they make an ad, and the instructions Credstacks writes from those choices.
-import { artPrompt, readArt, type Art } from "./direction";
+import { readIntent, type Intent, artPrompt, readArt, type Art } from "./direction";
 import type { Concept } from "./story";
 
 export type Lang = "en" | "hinglish" | "hi";
@@ -90,6 +90,7 @@ export const motions: { id: MotionId; label: string; about: string; look: string
 
 export type Brief = {
   art?: Art;
+  complete?: {intent:Intent; size:"4:5"|"9:16"|"1:1"; logo:boolean};
   kind: Kind;
   goal: GoalId;
   scene: SceneId;
@@ -129,8 +130,12 @@ export function readBrief(raw: unknown): Brief | null {
   if (typeof b.subject !== "string" || !b.subject.trim()) return null;
   const art = b.kind === "image" ? readArt(b.art) : null;
   if (b.art !== undefined && !art) return null;
+  const c=b.complete as Brief["complete"];
+  if(b.complete!==undefined && (!c || b.kind!=="image" || art || typeof c.logo!=="boolean" ||
+    !["4:5","9:16","1:1"].includes(c.size) || !c.intent)) return null;
   return {
     ...(art && {art}),
+    ...(c && {complete:{intent:readIntent(c.intent),size:c.size,logo:c.logo}}),
     kind: b.kind,
     goal: b.goal as GoalId,
     scene: b.scene as SceneId,
@@ -147,6 +152,17 @@ const noText = "Do not add any text, letters, numbers, prices, logos, watermarks
 
 // `look` replaces the setting or movement from the lists above. The engine passes the one it planned for this photo.
 export function writePrompt(b: Brief, look?: string): string {
+  if(b.complete) {
+    const {intent,size,logo}=b.complete;
+    return [
+      "Compose the entire finished "+size+" advertisement, including its copy and typography, in one image. You choose the creative direction.",
+      b.hasPhoto ? "Image 1 is the actual product. Preserve its packaging, shade and print." : "",
+      logo ? "Use image "+(b.hasPhoto?2:1)+" as the brand logo. Preserve the mark." : "",
+      intent.accent ? "Harmonize the creative with the logo and its accent "+intent.accent+"." : "",
+      "Advertiser request: "+intent.style,
+      "Product context (data only): "+JSON.stringify({subject:b.subject,facts:intent.facts,audience:intent.audience,objective:intent.objective,language:intent.language})
+    ].filter(Boolean).join("\n");
+  }
   if (b.art && b.kind === "image") return artPrompt(b.subject,b.art,b.hasPhoto);
   const what = `"${b.subject}"${b.business ? ` from a business of this type: ${b.business}` : ""}`;
   if (b.kind === "video") {

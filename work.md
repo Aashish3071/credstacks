@@ -4,6 +4,12 @@
 
 Merged #37 (5eee3d9) into main, retargeted #38 to main and merged it (016eac6). Both Vercel previews passed.
 
+## 31 December 2026 · Model-only static ads
+
+Optional Model-only sends the advertiser brief, available product photo and separate original logo to the configured image model through Vercel AI Gateway. It requests the selected aspect ratio in a single image call. No concept round, automatic rerolls, lettering overlay, placement rules or post-generation rejection. Missing references fail before spending. Account checks and refunds remain in place.
+
+The finished text and mark are pixels. Check copy, claims, spelling, shade, labels and logo fidelity manually before publishing. The editable workflow remains available. Local checks covered 29 tests plus mocked composer and route flows.
+
 ## 31 December 2026 · Static ad art direction and quality review (merged)
 
 PR #42 merged to main at [0d1fa9e](https://github.com/Aashish3071/credstacks/commit/0d1fa9e779a7e1382b228ec3dcc690f92ce66213) after the Vercel preview passed. The production test uses five products with the same prompt “Generate an Instagram ad” and one submission each.

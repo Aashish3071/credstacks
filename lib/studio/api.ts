@@ -24,8 +24,10 @@ function form(brief: Brief, photo: Blob | null) {
 }
 
 // Every AI ad is paid from the account's credits (see packNews' left).
-export async function makeImage(brief:Brief,photo:Blob|null) {
-  const response=await reach("/api/studio/image",{method:"POST",body:form(brief,photo)});
+export async function makeImage(brief:Brief,photo:Blob|null,logo?:Blob|null) {
+  const body=form(brief,photo);
+  if(logo) body.set("logo",logo,"logo.png");
+  const response=await reach("/api/studio/image",{method:"POST",body});
   let boxes:unknown;
   try { boxes=JSON.parse(response.headers.get("X-Studio-Regions") || "[]"); }
   catch { boxes=[]; }
