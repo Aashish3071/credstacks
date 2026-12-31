@@ -10,6 +10,12 @@ Merged #37 (5eee3d9) into main, retargeted #38 to main and merged it (016eac6). 
 - Model output with an incompatible ratio is rejected. Exact wording, product fidelity and full bleed still need visual review.
 - Vercel preview passed. 37 local tests passed. Chromium with simulated generation verified that Story and Google landscape used the Feed source, duplicate square sizes shared a cost, and free fit spent nothing. Tested widths 320, 390, 768 and 1440.
 
+### Live production verification
+
+- Five 1080 × 1350 Feed exports using “Generate an Instagram ad” with Homesick New York Candle, Allbirds Wool Runner NZ, boAt Rockerz 450, Blue Tokai Vienna Roast and SUGAR Ace Of Face Foundation Stick. Used the saved logo with blending for SUGAR. Five initial requests and two AI resize requests, no retries or purchases.
+- SUGAR Story/Snap (1080 × 1920) and Google landscape (1200 × 628) filled the frame. Landscape changed the feature column into a row and Story extended the background artwork. The logo, headline and CTA remained readable. Reopening Download reused both saved sizes without another generation. Three-file ZIP extracted and its Feed file matched the first export byte for byte.
+- Remaining risks include repeated warm palettes and left-aligned copy across categories, small text on Google, and Story branding and CTA close to app controls. Verify claims and placement overlays before publishing. No ad network uploads.
+
 ## 31 December 2026 · Advertising placements and creative direction (merged #48 at b8915e9)
 
 - Static resizing now fits the original proportionally and samples border colours for a smooth background. Removed stretched one-pixel strips in the full artwork and protected photo paths. Existing manual crops remain intentional. Reset with Fit full artwork.
