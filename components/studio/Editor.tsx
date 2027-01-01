@@ -1,7 +1,11 @@
 "use client";
 
+import { LogoControl } from "./LogoControl";
 import { useEffect, useRef, useState, type PointerEvent as Press } from "react";
-import { asEndCard, captionAt, centred, hasSound, cropOf, endsWithCard, fontCss, fonts, heightOf, layouts, readableOn, roleNames, sizes, still, type Box, type Crop, type Doc, type Nudge, type Plan, type Size, type Text } from "@/lib/studio/doc";
+import { asEndCard, captionAt, centred, hasSound, cropOf, endsWithCard, fontCss, fonts, heightOf, layouts, readableOn, roleNames, imageSizes, sizes, still, type Box, type Crop, type Doc, type Nudge, type Plan, type Size, type Text } from "@/lib/studio/doc";
+import { ModelTools } from "./ModelTools";
+import { Refine } from "./Refine";
+import { reviewDesign } from "@/lib/studio/review";
 import { draw, END_SECONDS, loadFonts, MOTION_SECONDS, type Assets } from "@/lib/studio/draw";
 import { drawEnding, mixSound, shrink, stillAssets, timeline } from "@/lib/studio/media";
 import { getBlob, newId, saveBlob, type Item } from "@/lib/studio/store";
@@ -371,7 +375,7 @@ export function Editor({ item }: { item: Item }) {
     if (!source) return;
     try {
       const blob = typeof source === "string" ? source : await saveBlob(await shrink(source));
-      change((d) => ({ ...d, media: { blob, kind: "image" }, crop: {} }));
+      change((d) => ({ ...d, media: { blob, kind: "image" }, art:d.art && {...d.art,regions:undefined,guard:false,protect:[],logoPlate:undefined}, crop: {} }));
     } catch (err) {
       say(err instanceof Error ? err.message : "That photo didn't open.");
     }
@@ -406,9 +410,11 @@ export function Editor({ item }: { item: Item }) {
       </div>
 
       <div className="desk" onPointerDown={(e) => e.target === e.currentTarget && pick(null)}>
-        <div className="pills" role="group" aria-label="Size">
-          {sizes.map((s) => <button key={s.id} type="button" aria-pressed={size === s.id} onClick={() => setSize(s.id)}>{s.label} <span className="wsRatio">{s.id}</span></button>)}
+        <div className="pills" style={{flexWrap:"wrap",justifyContent:"center"}} role="group" aria-label="Size">
+          {(item.kind==="image" && item.ask?.brief.complete ? imageSizes : sizes).map((s) => <button key={s.id} type="button" aria-pressed={size === s.id} onClick={() => setSize(s.id)}>{s.label} <span className="wsRatio">{s.id}</span></button>)}
         </div>
+        {item.ask?.brief.complete && size!==item.ask.brief.complete.size && !doc.crop[size] &&
+          <small>Fit preview · Use AI resize for an edge-to-edge layout.</small>}
         <div className="artboard" ref={stage} data-size={size} style={{ aspectRatio: `100 / ${heightOf(size)}` }}>
           <canvas ref={canvas} aria-hidden="true" />
           {clipId && <video ref={clip} muted playsInline preload="auto" />}
@@ -482,6 +488,11 @@ export function Editor({ item }: { item: Item }) {
         {picked === "photo" ? (
           <>
             <Head title="Photo" onDone={() => pick(null)} />
+            {item.ask?.brief.complete && <button type="button" className="btn" onClick={()=>change(d=>{
+              const crop={...d.crop};
+              delete crop[size];
+              return {...d,layout:"overlay",crop};
+            })}>Fit full artwork</button>}
             <p>Drag the photo to move it inside the ad.</p>
             <label className="field"><span>Zoom</span>
               <input type="range" min="1" max="3" step="0.02" value={cropNow(doc).zoom} onChange={(e) => { const zoom = +e.target.value; change(setCrop((c) => ({ ...c, zoom })), "zoom"); }} />
@@ -526,12 +537,13 @@ export function Editor({ item }: { item: Item }) {
             <Scale value={nudgeOf(doc, "logo").scale} set={(scale) => change(setNudge("logo", (n) => ({ ...n, scale })), "size-logo")} />
             <div className="line">
               <button type="button" className="btn" onClick={() => change(setNudge("logo", () => still))}>Reset position</button>
-              <button type="button" className="btn" onClick={() => { change((d) => ({ ...d, logo: null })); pick(null); }}>Show name instead</button>
+              <button type="button" className="btn" onClick={() => { change((d) => ({ ...d, logo: null })); pick(null); }}>Remove logo</button>
             </div>
           </>
         ) : (
           <>
-            <p>Tap anything on the ad to change it. Drag it to move it.</p>
+            {!video && item.ask?.brief.complete ? <ModelTools key={item.id+size} item={item} doc={doc} size={size} assets={assets}/> : !video && <Refine key={item.id} item={item} doc={doc} size={size} assets={assets}/> }
+            <p>{item.ask?.brief.complete ? "Original text and logo are part of the image. Use Words to add new layers." : "Tap anything on the ad to change it. Drag it to move it."}</p>
             <div className="switch" role="group" aria-label="What to change">
               <button type="button" aria-pressed={!looks} onClick={() => setLooks(false)}>Words</button>
               <button type="button" aria-pressed={looks} onClick={() => setLooks(true)}>Look</button>
@@ -552,6 +564,21 @@ export function Editor({ item }: { item: Item }) {
                 <small>The video closes on your colours with the photo, headline, price and button. Change the words and they change there too.</small>
               </div>
             )}
+            {doc.art?.integrated && doc.layout==="overlay" && item.kind==="image" && <>
+              {doc.art.regions && <label><input type="checkbox" checked={!!doc.art.guard} onChange={e=>{
+                const guard=e.target.checked;
+                change(d=>({...d,art:d.art && {...d.art,guard}}));
+              }}/> Protect product and faces</label>}
+              <button type="button" className="btn" disabled={!assets?.media} onClick={()=>{
+                if (!assets) return;
+                let reviewed;
+                try { reviewed=reviewDesign(doc,size,assets); }
+                catch { say("Couldn’t review this image. Your design is unchanged."); return; }
+                change(()=>reviewed);
+                say("Reviewed placement and contrast for "+size+". Undo to restore your previous look.");
+              }}>Review placement and contrast</button>
+              {!!doc.art.protect?.length && <button type="button" className="link" onClick={()=>change(d=>({...d,art:d.art && {...d.art,protect:[]}}))}>Remove text backing</button>}
+            </>}
             <div className="field"><span>Headline style</span>
               <div className="pills">{fonts.map((f) => <button key={f.id} type="button" aria-pressed={doc.font === f.id} style={{ fontFamily: f.family }} onClick={() => change((d) => ({ ...d, font: f.id }))}>{f.label}</button>)}</div>
             </div>
@@ -579,9 +606,11 @@ export function Editor({ item }: { item: Item }) {
                 </label>
               ))}
             </>}
+            <LogoControl editor value={{logo:doc.logo,logoColor:doc.logoColor,blendLogo:doc.blendLogo}} onChange={mark=>change(d=>({...d,...mark,
+              art:d.art && {...d.art,logoPlate:d.logo===mark.logo ? d.art.logoPlate : undefined}}))}/>
             <div className="line">
               <button type="button" className="btn" onClick={() => { const id = newId(); change((d) => ({ ...d, texts: [...d.texts, { id, role: "extra", text: "Your text", color: d.layout === "overlay" ? "#ffffff" : undefined, align: "center" }] })); pick(id); }}>Add text</button>
-              {!doc.logo && brand.logo && <button type="button" className="btn" onClick={() => change((d) => ({ ...d, logo: brand.logo }))}>Use my logo</button>}
+
               {!video && <button type="button" className="btn" onClick={toVideo}>Make a video copy</button>}
             </div>
           </>

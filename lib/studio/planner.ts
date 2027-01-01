@@ -106,12 +106,23 @@ export const warnings: Record<Fault | "unchecked", string> = {
   hands: "Check this one. There may be an extra hand.",
 };
 
-export async function findFault(original: Photo, made: Photo, think: Think): Promise<Check> {
-  const said = await think(CHECK_RULES, "Compare the two pictures.", [original, made]).then(readJson, () => null);
+export async function findFault(original: Photo, made: Photo, think: Think, locate?: (regions:unknown)=>void): Promise<Check> {
+  const rules = locate ? CHECK_RULES + `
+Also return three booleans: same_shade (actual colour or variant, allowing lighting), same_packaging (silhouette, proportions, closures, finish, accessories and print placement), brand_match (original symbol, spelling and type treatment without invented marks). Set false for discrepancies, null if uncertain, true for a match or a genuinely inapplicable attribute.
+Also return "regions" as an array of [x,y,width,height] in percentages (0–100) measured from the upper left of the SECOND image.
+First include the full product, including label, cap, applicator and brush. Then each visible face or additional product, up to six boxes total.
+Use tight bounds. If unsure return an empty array. Keep the other checks independent.` : CHECK_RULES;
+  const said = await think(rules, "Compare the two pictures.", [original, made]).then(readJson, () => null);
+  locate?.(said?.regions);
   if (said?.same_subject === false) return "subject";
   if (said?.stray_text === true) return "text";
   if (said?.extra_hands === true) return "hands";
   if (said?.same_subject !== true || said.stray_text !== false || said.extra_hands !== false) return "unchecked";
+  if(locate) {
+    const identity=[said.same_shade,said.same_packaging,said.brand_match];
+    if(identity.includes(false)) return "subject";
+    if(!identity.every(flag=>flag===true)) return "unchecked";
+  }
   if (said.label_present === false && !said.reference && !said.candidate) return "passed";
   if (said.label_present !== true) return "unchecked";
   const normalize = (v: unknown) => typeof v === "string" ? v.normalize("NFC").trim().replace(/\s+/g, " ") : "";

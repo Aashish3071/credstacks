@@ -77,11 +77,11 @@ export async function think(rules: string, question: string, photos: Photo[], vi
 }
 
 // Makes a tall picture (2:3), from the photos in the order given.
-export async function image(prompt: string, photos: Photo[] = [], signal: AbortSignal = AbortSignal.timeout(200_000)): Promise<Uint8Array> {
+export async function image(prompt: string, photos: Photo[] = [], signal: AbortSignal = AbortSignal.timeout(200_000), size:"1024x1536"|"1024x1280"|"1024x1024"|"864x1536"|"1712x896"="1024x1536"): Promise<Uint8Array> {
   const result = await ask(models.image, () => generateImage({
     model: models.image,
     prompt: photos.length ? { text: prompt, images: photos.map((p) => new Uint8Array(p.bytes)) } : prompt,
-    size: "1024x1536",
+    size,
     providerOptions: { meta: { outputFormat: "jpeg" } },
     maxRetries: 0,
     abortSignal: signal,
@@ -95,7 +95,7 @@ export async function startVideo({ model, prompt, seconds, first, last, referenc
   const { operation } = await ask(model, () => startVideoJob({
     model, prompt, duration: clipLength(seconds),
     ...(model === models.presenter
-      ? { aspectRatio: "9:16" as const, inputReferences: references?.map((r) => ({ data: r.url, mediaType: r.type })), providerOptions: { heygen: { resolution: "768p" } } }
+      ? { generateAudio: true, aspectRatio: "9:16" as const, inputReferences: references?.map((r) => ({ data: r.url, mediaType: r.type })), providerOptions: { heygen: { resolution: "768p" } } }
       : { frameImages: [
           ...(first ? [{ image: first.url, frameType: "first_frame" as const }] : []),
           ...(last ? [{ image: last.url, frameType: "last_frame" as const }] : []),

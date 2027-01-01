@@ -23,7 +23,7 @@ const lines = [
 
 const steps = [
   { title: "Add your product", text: "Open the Studio and choose Static ad. Add a clear photo, paste a product link or describe the ad you want." },
-  { title: "Set the language", text: "Open Copy and creative settings and type Hindi or Hinglish under Copy language. For a product video or UGC ad, choose it from the Language list." },
+  { title: "Set the language", text: "Under More options, set Text and logo to Keep as editable layers, so you can correct the words later. Then open Copy and creative settings and type Hindi or Hinglish under Copy language. For a product video or UGC ad, use the Language list." },
   { title: "Pick a headline", text: "Choose Suggest 3 ideas to compare concepts and headlines, or write your own headline." },
   { title: "Generate and check", text: "Check the credit cost and generate the ad. Read every word and compare the product with your photo before you download." },
 ];
@@ -89,8 +89,8 @@ export default function HindiAds() {
 
         <Questions items={[
           { q: "Do I need a Hindi keyboard?", a: "Not for suggested headlines. You need one to type your own headline or product name in Hindi." },
-          { q: "Do Hindi ads cost more?", a: "No. They use the same credits as English ads, and changing the words afterwards is free." },
-          { q: "Can I change the Hindi wording?", a: "Yes. You can edit every line before you download. Ask someone who reads Hindi well to check it first." },
+          { q: "Do Hindi ads cost more?", a: "No. They use the same credits as English ads." },
+          { q: "Can I change the Hindi wording?", a: "Yes, for free, if you kept the text as editable layers. If AI drew the words into the picture, a changed copy uses one credit. Ask someone who reads Hindi well to check the ad first." },
         ]} />
       </main>
     </Page>

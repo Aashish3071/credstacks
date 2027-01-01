@@ -1,6 +1,171 @@
 # Credstacks — development log
 
-**Updated 30 December 2026 · Production through [PR #36](https://github.com/Aashish3071/credstacks/pull/36)**
+**Updated 1 January 2027 · Merged to main through [PR #50](https://github.com/Aashish3071/credstacks/pull/50)**
+
+Merged #37 (5eee3d9) into main, retargeted #38 to main and merged it (016eac6). Both Vercel previews passed.
+
+## 1 January 2027 · User-led creative production (merged #50 at b684d11)
+
+### Product direction agreed
+
+- Credstacks is an AI advertising production studio, not a marketing research agency, a template editor or a general-purpose storytelling tool. Start with a prompt, product URL or reference image; make static ads, product videos and creator-led UGC. A simple brief should be sufficient. The user determines what to advertise and what style, copy, benefits and details to include.
+- Remove advertising psychology/customer profiling and autonomous visual research from the launch scope. No automatic creative memory, style rotation, campaign research or mandatory pre-generation strategy step. Explicit reference analysis and deliberate campaign continuity can remain optional.
+- Lessons from prior generations and the creative bootcamp discussion: design is more than a product cutout and text; typography, logo, hook, composition and art direction have to form one creative. Advertising adaptations need true native compositions for each placement, not distorted art or padded feed exports. UGC needs a consistent creator actually showing and using the product, with motivated camera angles and continuous intelligible speech, not interchangeable talking heads, static product inserts or extra hands. These are quality goals, not preset aesthetics. Product labels, source facts, voice continuity and correct logo identity remain factual/technical quality concerns.
+
+### Changes shipped
+
+- Assist is an optional Gateway prompt-writing request for static, product-video and UGC briefs. It uses the current user prompt, format, placement, product facts and attached product/logo only. It returns a draft the user can edit, accept or cancel. It consumes one existing concept round (requires an available image credit but does not spend one); it never starts image or video generation. Generate or Preview concepts remains an explicit user action. Changing the brief invalidates a stale draft.
+- Static model-only composition remains the default: the model creates complete artwork, copy and logo as one image. Creative instructions prioritize user direction; no inferred customer profile or mandatory design pattern. Optional editable layers remain available; their automatic planning no longer retrieves recent campaigns or fixed creative categories. Direct landscape selection retains its native ratio.
+- Conversational changes and quality reviews focus on the requested edit, design coherence and source evidence. The user can change or remove a logo or its blending preference in AI Edit and generate a separate revision while preserving the original. Logo blending is an art-direction instruction, not a guarantee that a model reproduces every mark perfectly.
+- Dynamic storyboard/script instructions use the submitted prompt and product facts, with camera starting and ending framing, motion, light, product interactions and dialogue coordinated. The engine no longer sends history unless reuse style is explicitly chosen. No generic fallback storyboards when model planning fails. UGC clip prompts no longer force a single crooked phone look or predetermined talking-shot camera moves. The presenter can use first-person language to describe visible actions, without invented experience or testimonials. Existing single-presenter, shot-duration, audio, anatomy and product-fidelity checks remain to support working renders and accurate ads. Existing Auto/Custom review, credit estimates, previews and resumable render pipeline are retained.
+- All provider requests continue through the existing Vercel AI Gateway implementation. No new billing or model provider.
+
+### Verification and remaining work
+
+- 42 local regression tests passed, plus mocked API and composer checks, including Assist's ordered references, draft-only response, blank-input rejection, zero image credit spend, model-only creation, reference validation, edit/refund, UGC timing and no silent generic storyboard fallback. Component bundle compiled. Desktop/mobile browser interactions could not be executed: the local Chromium launcher has no installed browser binary. The partial typecheck still reports existing missing provider/media dependency errors; Vercel preview passed for the implementation in PR #50 (7300c53).
+- No live model submissions or credits spent in this change. Confirm Assist review/cancel/apply on mobile and desktop; generate prompt-only and product-linked ads with exact logos and text, test conversational changes and native sizes. Run a fresh 30-second UGC product demo with approved storyboard and verify actual voice, playback, label, anatomy, product usage, latency and cost. Then evaluate commercial launch readiness. Do not claim output quality or reliable launch until validated.
+
+## 31 December 2026 · Native AI placement resizing (merged #49 at 654b1ee)
+
+- AI resize takes the original composition, product and available logo into a single Gateway request per new shape. Meta Stories and Snapchat share 1080 × 1920. Google landscape exports 1200 × 628. Same-shape exports reuse the artwork. Download offers saved versions and an optional free fit with margins. Check saved copies after editing an original.
+- Model output with an incompatible ratio is rejected. Exact wording, product fidelity and full bleed still need visual review.
+- Vercel preview passed. 37 local tests passed. Chromium with simulated generation verified that Story and Google landscape used the Feed source, duplicate square sizes shared a cost, and free fit spent nothing. Tested widths 320, 390, 768 and 1440.
+
+### Live production verification
+
+- Five 1080 × 1350 Feed exports using “Generate an Instagram ad” with Homesick New York Candle, Allbirds Wool Runner NZ, boAt Rockerz 450, Blue Tokai Vienna Roast and SUGAR Ace Of Face Foundation Stick. Used the saved logo with blending for SUGAR. Five initial requests and two AI resize requests, no retries or purchases.
+- SUGAR Story/Snap (1080 × 1920) and Google landscape (1200 × 628) filled the frame. Landscape changed the feature column into a row and Story extended the background artwork. The logo, headline and CTA remained readable. Reopening Download reused both saved sizes without another generation. Three-file ZIP extracted and its Feed file matched the first export byte for byte.
+- Remaining risks include repeated warm palettes and left-aligned copy across categories, small text on Google, and Story branding and CTA close to app controls. Verify claims and placement overlays before publishing. No ad network uploads.
+
+## 31 December 2026 · Advertising placements and creative direction (merged #48 at b8915e9)
+
+- Static resizing now fits the original proportionally and samples border colours for a smooth background. Removed stretched one-pixel strips in the full artwork and protected photo paths. Existing manual crops remain intentional. Reset with Fit full artwork.
+- Download offers Meta Feed, vertical Meta and Snapchat, social square, Google landscape, square and portrait, plus custom dimensions. Preview the actual PNG files with optional approximate guides and save individual images or one ZIP. No credit charge. Large margins need human review, especially portrait artwork on horizontal canvases. True scene extension and text reflow require a separate AI adaptation. The editor offers this for Feed, Story and Square. Video export is unchanged.
+- Single generation uses the current brief, buyer motivation and evidence for claims. No automatic history inspection. More options supports analysis of an uploaded ad or one deliberately selected campaign image. Review and edit the resulting direction. Sets can explore distinct ideas or carry one campaign identity across different executions. Claim review asks for supported, contradicted and unverified wording separately. These are model instructions, not a guarantee of accuracy.
+- Validation used five existing production Feed PNGs. All 35 local Chromium renders (six presets plus a custom size each) retained the original pixels within one channel level of a proportional reference. All five ZIPs unzipped successfully. The download sheet with a local test fixture passed at widths 320, 390, 768 and 1440, including an actual four-file ZIP download and invalid size handling.
+- 36 local tests passed. Mocked API checks covered reference analysis, duplicate pitches, campaign and independent variants, and factual review. The partial local source checkout cannot fully typecheck unrelated provider and video dependencies. Use the Vercel build for the complete project. No new paid generation. Live model quality, physical iPhone and advertising platform uploads remain unverified.
+
+## 31 December 2026 · Mobile upload fix (#47, 8aabce8)
+
+Moved reference selection to a dedicated button and confined invisible file inputs to their own upload controls. Verified Story, Square and Add link in the preview. Physical iPhone check pending.
+
+## 31 December 2026 · Production verification after #46
+
+- Submitted “Generate an Instagram ad” once each for Homesick New York, Allbirds Wool Runner NZ, boAt Rockerz 450, Blue Tokai Vienna Roast and SUGAR Ace Of Face. Used the saved logo with blending for SUGAR only. Five image credits, no creative memory or paid adaptations.
+- Exported all five in Feed (1080 × 1350), Story (1080 × 1920) and Square (1080 × 1080). All 15 dimensions passed. Fit preserves the full ad but stretches edge pixels into visible bands. Full placement-specific recomposition remains untested. Google landscape support is outstanding.
+- More variety in the product scenes and type, especially boAt. Recurring feature icons, dense copy and similar warm palettes remain. Check Blue Tokai sourcing language against the blend before use.
+- Mobile report tracked in #47. Opening More options exposed an unbounded file input over other controls. The preview uses a dedicated reference button. Desktop Chrome confirmed zero-area hidden file inputs and working Story, Square and Add link controls. Physical iOS Safari verification pending.
+
+## 31 December 2026 · Five-category production test and Studio follow-up (merged #46 at 8636d02)
+
+Five 1080 × 1350 exports from the same “Generate an Instagram ad” prompt covered a Homesick candle, Blue Tokai coffee, SUGAR foundation, boAt headphones and Allbirds shoes. Only SUGAR used the saved logo. Five memory analyses recognized recurring patterns. All outputs repeated the warm split composition, serif headlines and small feature icons. The first two reviews completed. The footwear review flagged the wordmark. Studio exhausted the separate monthly concept allowance on the third review.
+
+- Removed the model-only checkbox and recent-ad analysis from the composer. Single ads use the current product and brief without feeding descriptions of older designs back to the generator. Optional settings include editable layers, reference-ad analysis and two or three variations with the cost shown before generation.
+- Model-only images, including older saved items, fit the selected canvas without clipping. Preview and download share proportional fitting with edge extension. A separately confirmed AI revision can recompose the artwork. Existing manual crops remain until reset.
+- Added original snapshots and version comparison in My ads. Reference-ad analysis can also supply inspiration for product video and UGC planning. No new video render or speech provider.
+- 33 local tests passed, including nine aspect-ratio combinations and the export drawing path. Mocked checks cover reference analysis, chat, review, direct edits, default single generation and variation grouping. Batch diversity and video results remain unverified.
+
+## 31 December 2026 · Model-only creative tools (merged #45 at 3c9e653)
+
+- Explore a different direction analyzes up to four recent finished model-only images in this account on request. The advertiser can edit or clear the pattern notes. Previous product images are excluded from the new image call.
+- Copy preferences expose audience, objective and language. The image model considers buyer motivation and the supplied facts while composing the complete ad.
+- Check product, logo and claims compares a rendered snapshot with available source images and facts. Feedback is advisory. It never rejects an ad or triggers a paid image.
+- Discuss changes supports follow-ups within an editor session. Review and chat each use a concept round. Users can also write a change directly. Generate a copy uses one image credit and sends the original references and current artwork together. The original project remains available.
+- No prescribed layouts, hook lists, forced positioning, automatic reviews or creative retries in this path. Editable ads keep their existing workflow.
+- Verification included 31 passing tests in the local harness plus mocked composer and route checks for reference ordering, missing artwork before spend, feedback, conversation and single-call revisions. Local type checking was incomplete due to missing dependencies. New Gateway feedback and revision calls still need live validation.
+
+### Production compact retry
+
+One authorized retry of the original Powder Play Translucent Compact model-only ad succeeded on the existing production build after #44. My ads saved the result and the untouched feed export was 1080 × 1350. The regenerated mark differs from the supplied logo. “Find Your Shade Today” conflicts with “One translucent shade”. Use these issues to evaluate the advisory review after deployment.
+
+## 31 December 2026 · Model-only production test
+
+Five SUGAR product links used the same “Generate an Instagram ad” prompt, uploaded SUGAR logo, blending enabled and 4:5 feed format. Powder Play Translucent Compact failed to save before #44. After the fix, Studio saved and exported four untouched 1080 × 1350 PNGs from My ads. No additional submissions.
+
+Mascara had the clearest hierarchy. Foundation included an unverified Sandy shade. Lipstick repeated benefits and added absolute wear claims. Setting spray showed the product in use but replaced the supplied mark with SUGAR POP and added ingredient details needing verification. Three compositions put the headline on the left, and all four used small benefit icons. Review against the source listing and original artwork before publication. Consider optional discrepancy reporting while keeping composition entirely model-led.
+
+## 31 December 2026 · Save original model output (merged)
+
+PR #44 merged at [4932855](https://github.com/Aashish3071/credstacks/commit/493285514966e0d3277cd4a78e249d20289d12f8). The first live compact submission produced an image but failed to save. Studio forwarded a generic binary content type to image storage. The route now streams JPEG or PNG with its corresponding MIME type. The mocked direct route assertion and 29 tests passed. Count the failed save toward the submission cap.
+
+## 31 December 2026 · Model-only static ads (merged)
+
+PR #43 merged to main at [3a7119e](https://github.com/Aashish3071/credstacks/commit/3a7119e20b3f424f98ea1690d1a0b669e204f1c0). A mocked end-to-end route test caught and verified the logo forwarding fix. Five first-pass live tests used Model-only.
+
+Optional Model-only sends the advertiser brief, available product photo and separate original logo to the configured image model through Vercel AI Gateway. It requests the selected aspect ratio in a single image call. No concept round, automatic rerolls, lettering overlay, placement rules or post-generation rejection. Missing references fail before spending. Account checks and refunds remain in place.
+
+The finished text and mark are pixels. Check copy, claims, spelling, shade, labels and logo fidelity manually before publishing. The editable workflow remains available. Local checks covered 29 tests plus mocked composer and route flows.
+
+## 31 December 2026 · Static ad art direction and quality review (merged)
+
+PR #42 merged to main at [0d1fa9e](https://github.com/Aashish3071/credstacks/commit/0d1fa9e779a7e1382b228ec3dcc690f92ce66213) after the Vercel preview passed. The production test uses five products with the same prompt “Generate an Instagram ad” and one submission each.
+
+Goal — Each brief should lead to an original purchase idea, with the actual product, logo and editable copy composed together. No prior ad is a template.
+
+- P0 — Compare reference shade, packaging geometry and brand marks alongside transcribed labels. Reject uncertain checks. Fit the protected union of product and faces while extending the photographic edges when an overlay cannot fit. Test visible logo pixels at alternative sites, including grouping with the headline. Use a contrasting backing when needed and keep the original mark intact.
+- P0 — Screen generated concepts and revisions for common unsupported numbers, offers and absolute promises against supplied product facts. This English-language screen cannot substantiate claims independently. Manual edits remain possible.
+- P1 — Penalise stock hooks, repeated sentence patterns, duplicated support lines and near-identical scene descriptions. Coordinate type scale, wrapping, negative space and brand colours with each composition. Automatic local review renders the selected design before saving. The optional Review finished ad action sends the photo, rendered composition and available reference to Vercel AI Gateway for one concept round. Wording-only suggestions can retain the existing layout and manual adjustments. Visual changes still require confirmation.
+- Checks — 28 local tests passed. Mocked planning, image refund, composer, review image ordering and unsupported revision rejection passed. Chromium editor checks at 390 and 1366 px covered Words, Look, undo, placement review, logo upload, blend and removal. Six synthetic renders covered pale and dark backgrounds in 4:5, 1:1 and 9:16. No paid generation.
+- Remaining — Review fresh repeated briefs on real products, including reflective packs, fine labels, different wordmarks, and mixed-language copy. Inspect edge extensions and compare mobile readability. Automated checks cannot guarantee uniqueness, exact identity or purchases. Measure conversion with controlled campaign tests.
+
+## 31 December 2026 · Creative diversity (merged)
+
+PR #41 merged into main at [6637e87](https://github.com/Aashish3071/credstacks/commit/6637e87badb409f466b0fcc7701e293cf0f09031). Vercel reported a successful production deployment.
+
+PR #40 merged to main at [61ebc90](https://github.com/Aashish3071/credstacks/commit/61ebc90a07e45ec327d04effb2382ab130737ace) following a successful Vercel preview.
+
+- Static Auto and suggested ideas ask for different creative treatments, camera angles and product presentations. Recent ads for the product inform both the Gateway brief and local ranking. Older descriptions supply best-effort cues.
+- Suggested concepts show their direction. Manual scene changes clear stale camera and presentation tags. The existing planning request carries the extra context, with no additional model requests.
+- 23 tests passed plus simulated API and composer checks. Live Studio test completed with five one-credit submissions. All five exported unedited 1080 × 1350 PNGs. No retries.
+
+### SUGAR Matte As Hell Crayon Lipstick, shade 16
+
+- Four runs used [the same listing](https://www.sugarcosmetics.com/products/matte-as-hell-crayon-lipstick-16-claire-underwood), “Generate an ad for Instagram ads.” and the saved white SUGAR logo with blending enabled. The default accent was #222222.
+- Weatherproof Defiance had a low-contrast white logo. It and Heat Defiance left large margins around reduced photos. Zero Crack Swatch used the frame best but overstated chip resistance. Sculpted Editorial showed application clearly with a hard inset edge.
+- The fifth run used only “Generate an Instagram ad for SUGAR Matte As Hell Crayon Lipstick, shade 16 Claire Underwood.” Executive Edge produced a full-frame portrait, but the orange-red colour and gold packaging type differed from the linked examples.
+- Next check logo contrast against final pixels, preserve photo scale, flag unsupported absolute claims and distinguish prompt-only concepts from product-verified renders.
+
+## 31 December 2026 · Compact Studio, logos, product protection and AI refinement
+
+- Reduced dashboard type, composer height and card sizes. My ads uses two columns on phones and keeps the complete design visible. Tested CSS fixtures from 320 to 1920 px and editor interactions at 390 and 1366 px with mocked storage and media.
+- Static creation and the editor support PNG, JPEG and WebP logos, reuse, removal and optional colour blending. A logo stays an editable layer. The selected accent guides new image lighting and CTA colours. Video logos use the editor’s existing end card. No additional generation tests or credits used.
+- Added logo placement and accent coverage for all three aspect ratios (22 tests total).
+
+Ran three live Auto feed generations with [SUGAR Ace of Face Foundation Stick](https://www.sugarcosmetics.com/products/ace-of-face-foundation-stick) and the same prompt each time, “Generate an ad for Instagram ads.” Used three image credits and associated Gateway checks. All three projects survived reload and exported unedited at 1080 × 1350. The first layout covered the label, the second kept the pack clear, and the third obscured the brush. The hooks and type changed more than the photography.
+
+- The existing static reference check now requests product, accessory and face bounds. Auto review tests placement against the crop and editable layers, with an uncropped photo and separate copy area when needed. Manual edits can trigger a warning. The editor has a protection toggle.
+- Refine with AI uses a Gateway concept round to propose edits. Copy and layout previews reuse the photo. A new visual needs explicit confirmation for one image credit. Revisions save separately.
+- 21 local tests passed, plus mocked API and composer checks. No paid refinement run. The live exports above predate these changes. Next verify actual region detection, label visibility, brush clearance and refinement previews on mobile and desktop before release.
+
+## 30 December 2026 · Visual review for static ads ([PR #39 merged](https://github.com/Aashish3071/credstacks/commit/2952bcd939410a6f06d9f4cca30e1613010905c9))
+
+- Auto ranks three directions in one Gateway planning request. It uses up to six recent examples for the product, penalizes repeated hook openings and similar scenes, and rotates type and placement. Explicit copy, manual controls and image-only requests have separate paths. This is bounded variety, not an unlimited uniqueness guarantee.
+- Before saving an Auto image, the browser samples the selected crop, tests text contrast, background variation, placement and size, and adds backing where needed. Look can repeat the review after edits. No new image or vision call is required for review. An unavailable canvas leaves the original design editable.
+- Fixed invisible CTA text when Main and Words match. Checked 16 focused offline tests plus simulated composer and API cases. Vercel fixture QA reproduced the white-on-white case with 1999, 2500, Tell them and Shop Now. Both downloaded PNGs had legible buttons. Tested Poster, Elegant, undo, colour correction and returning to Words. Checked Bold, review and the Look tab at 320 and 390 CSS pixels in embedded previews. The fixture is separate from this PR.
+- Still to verify with fresh paid images: short-brief variety and label clearance on real products. Pixel contrast is not semantic product detection. Review each crop after resizing or manual changes. The preview build passed before merge. No generation credits spent during development or merge.
+- Next validation once funded: run the same short Instagram brief three times on the SUGAR listing. Compare untouched exports for hook, composition, typography, product clearance and CTA contrast across feed, square and story. Record manual fixes, elapsed time and cost per usable ad.
+
+## 30 December 2026 · Production SUGAR test
+
+- Verified the new planner on production. Imported https://www.sugarcosmetics.com/products/ace-of-face-foundation-stick with a photo, name and facts. Exact previous shade URL unavailable. Submitted three single-credit generations on an unlimited account. All three saved, survived reload and downloaded as 1080 × 1350 PNGs. Gateway cost unmeasured.
+- Short Instagram prompt produced a foundation swipe and brush visual. Directed prompts produced a cheek application portrait and a red handbag still life. SUGAR lettering was readable. All three used top-left type and two used similar full coverage hooks.
+- The swipe rendered white type over cream. The handbag rendered black type despite an explicit white request. Preserved original downloads and corrected both in Look → Words without regenerating. Prioritize checking actual rendered contrast, respecting text colour and varying type placement and hooks before publishing automatically.
+
+## 30 December 2026 · Static ad art direction (PR #38)
+
+- Traced the SUGAR foundation example to direct Generate bypassing concept planning. Imported names became headlines above a fixed button and bottom fade.
+- Auto now spends one concept round on Vercel AI Gateway before image generation. The planner designs for the placement, product and crop, with a hook, optional supporting line and editable type. Manual settings, selected ideas and text-free prompts skip automatic planning. Existing saved designs keep their fades.
+- 12 offline tests passed. Mocked SUGAR composer and API checks covered one concept, rejected empty results, manual overrides, no text and no CTA. No paid generations. 
+
+## 30 December 2026 · P0 launch work ([PR #37](https://github.com/Aashish3071/credstacks/pull/37))
+
+- Tested one production prompt-only ATTITUDE static. My ads saved it, reload restored it and the browser downloaded the 4:5 file. Main label legible. Small packaging claims unverified and Studio added an unwanted button. Added prompt-only packaging guidance and suppression of overlays when requested.
+- Added Amazon URL cleanup and primary listing fields, multiple image candidates, manual recovery for unreadable listings and 300-character product facts. Third-party sites can still block imports.
+- Check the label at three points during presenter and demo shots, hands, identity and interaction. Verify timed words against the approved script. Reject premature audio endings and verify exported duration and audio track. Preserve the approved shot if a replacement fails and show saved-shot progress.
+- 38 offline tests and mocked composer/API checks passed. Tests used a stub for the unavailable native sharp dependency in the metadata suite. No paid speech, video, transcription or vision calls. All live AI routing remains on Vercel AI Gateway.
+- The official ATTITUDE product URL imported a photo, generic Body Cream title and description on production. The exact scent was not confirmed. PR #37 reads explicitly matched variant data and prompts for review. On the disconnected preview, failed-link recovery retained the prompt and Custom selection. The no-overlay case passed a simulated composer run.
+- Simulated Gateway and storage responses through the shot engine. The 30-second UGC plan reached ready at 15 simulated credits. An 18-second product result used a 15-second plan plus speech allowance at 9 simulated credits. A three-hand reshoot and a truncated transcript each restored the original with a credit reversal. Existing media reads retry once, without resubmitting generation. These checks did not render real provider video or test an actual database.
+- Before launch, check a real reference-backed product and UGC render, provider costs, mobile playback and shot recovery. No paid video tests authorized.
 
 ## 30 December 2026 · [PR #36 merged](https://github.com/Aashish3071/credstacks/commit/814bc3442bb3b90279bbcfa3ca9c994036032ff2)
 
@@ -270,6 +435,6 @@ Merged into main as `aff1fa83a4ae772b188c04a2a1a836a303a3d5fe` on the owner's re
 - **One address.** credstacks.com permanently redirects to www.credstacks.com. The studio, API and files still open on the bare domain, so ads saved in a browser there are not lost.
 - **Search text.** The homepage title names UGC. Shared links get a preview image, and the business details include a logo and description.
 - **Pricing.** This branch's earlier pricing wording was dropped in favour of the credit plans from pull request 31.
-- **Checked.** After merging main through pull request 36, 60 of 62 offline tests pass (one new, for sitemap pages that are redirected). The two UGC failures in `tests/ugc.test.ts` also fail on main without this branch. The type check and a production build pass. Redirects were tested on the local production build. Pages were viewed in Chromium at 390 and 1280 px.
-- **Matched to the new Studio.** The new pages no longer say ads from your own photos are free, and the Hindi steps follow the AI composer.
+- **Checked.** After merging main through pull request 50, 97 of 100 offline tests pass (one new, for sitemap pages that are redirected). The three planning failures also happen on main without this branch. The type check and a production build pass. Redirects were tested on the local production build. Pages were viewed in Chromium at 390 and 1280 px.
+- **Matched to the new Studio.** The new pages no longer say ads from your own photos are free, and don't promise free wording changes, because AI now draws the text into the picture by default. The Hindi steps use the editable layers option.
 - **Outstanding.** Search Console and Bing setup, live redirect check after release, and owner review of the Terms and Hindi wording.

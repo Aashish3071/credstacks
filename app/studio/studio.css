@@ -55,12 +55,14 @@ body:has(.studio) { background: #f7f7f8; }
 .field { display: block; border: 0; margin: 0; padding: 0; }
 .field > span, .field > legend, .field > label > span { display: block; font-weight: 600; margin-bottom: 8px; padding: 0; }
 .field small { display: block; margin-top: 8px; }
-.studio input:not([type="color"], [type="range"], [type="file"], [type="radio"]), .studio select, .field textarea { width: 100%; font: inherit; min-height: 48px; padding: 10px 14px; border: 1.5px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); }
+.studio input:not([type="color"], [type="range"], [type="file"], [type="radio"], [type="checkbox"]), .studio select, .field textarea { width: 100%; font: inherit; min-height: 48px; padding: 10px 14px; border: 1.5px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); }
 .field textarea { display: block; resize: vertical; }
 .studio select:focus-visible, .field textarea:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .studio input[type="range"] { width: 100%; height: 32px; accent-color: var(--ink); }
-.studio input[type="file"] { position: absolute; inset: 0; opacity: 0; font-size: 0; cursor: pointer; }
-.file, .add { position: relative; overflow: hidden; }
+.studio input[type="file"][hidden] { display: none; }
+.studio input[type="file"]:not([hidden]) { max-width: 100%; min-width: 0; }
+.studio :is(.file, .add, .chatPicker label) > input[type="file"]:not([hidden]) { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 0; cursor: pointer; }
+.file, .add, .chatPicker label { position: relative; overflow: hidden; }
 .file:focus-within, .add:focus-within { outline: 3px solid var(--ink); outline-offset: 3px; }
 .line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
 .swatch { display: flex; align-items: center; gap: 10px; font-weight: 500; }
@@ -827,3 +829,20 @@ body:has(.projectsDialog[open]) {overflow:hidden}
  .studio .grid .tile {aspect-ratio:1;max-height:345px}
  .wsActions :is(a,button) {min-height:44px}
 }
+.csRefine { min-width:0; border-block:1px solid var(--line); padding:8px 0; overflow-wrap:anywhere; }
+.csRefine summary { cursor:pointer; font-weight:650; padding:12px 0; min-height:44px; }
+.csRefine[open] > :not(summary) { display:block; margin:10px 0; }
+.csRefine textarea, .csRefine .btn { width:100%; min-height:44px; }
+.csRefine textarea { font:inherit; font-size:16px; resize:vertical; padding:10px; border:1px solid var(--line); border-radius:10px; }
+.csRefine canvas { width:100%; max-height:38vh; object-fit:contain; }
+.csRefine small { color:var(--soft); }
+
+.studio .csFields input[type=checkbox] { width:18px; height:18px; min-height:0; padding:0; margin:0; flex:none; accent-color:#bd391e; }
+.csComparison {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-top:12px; overflow-wrap:anywhere}
+.csComparison canvas,.csComparison img {display:block;width:100%;height:auto;margin:10px 0}
+.csComparison a {text-decoration:underline}
+.csComparison small {display:block}
+.studio .csVariants { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px }
+.studio .csVariants select {width:auto; max-width:100%; font-size:16px; min-height:44px}
+.studio .csFields > .csBrandMark {float:none}
+.studio .csFields > details.csRefine {clear:both}

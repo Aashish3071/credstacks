@@ -23,9 +23,10 @@ import { backend, filePath } from "./server";
 import { clipSound, soundSeconds, timed } from "./sound";
 import type { Brand, Item } from "./store";
 import {
-  castPrompt, clipApproved, clipReview, dailyLimit, demoAction, demoViews, fitSpeech, holdPrompt, reviewBasics, sheetPrompt, talkPrompt, talks,
+  castPrompt, clipIssue, clipReview, dailyLimit, demoAction, demoViews, fitSpeech, holdPrompt, reviewBasics, sheetPrompt, talkPrompt, talks,
   twoHands, useMotion, usePrompt, verifiedHold,
 } from "./ugc";
+import { speechIssue } from "./quality";
 import { usageScope } from "./usage";
 
 type Kind = "image" | "clip";
@@ -34,7 +35,7 @@ type Kind = "image" | "clip";
 // sound: the job that makes a video's voice, music and presenter before its shots start. It then gives each shot its
 // length (seconds), its spoken line (voice) and the presenter: a portrait (cast), six views (sheet), and holding the product (hold).
 type Input = {
-  pack: Pack; cost?: number; idea?: Idea; fix?: Fault; misses?: number; began?: number; model?: VideoModel;
+  replacing?: boolean; pack: Pack; cost?: number; idea?: Idea; fix?: Fault; misses?: number; began?: number; model?: VideoModel;
   overlay?: boolean; shot?: number; key?: string; sound?: boolean; seconds?: number; voice?: string; cast?: string; sheet?: string; hold?: string;
 };
 type Job = {
@@ -391,6 +392,12 @@ async function end(pool: Pool, job: Job, error: string, giveBack: boolean) {
     const { rowCount } = await db.query("update studio_jobs set state = 'failed', held_until = null, updated_at = now() where id = $1 and state in ('running', 'waiting')", [job.id]);
     if (!rowCount) return;
     if (giveBack && job.input.cost) await count(db, job, job.input.cost, "given back");
+    // A reshoot never destroys the last approved take. Restore it without a second generation.
+    if (job.input.replacing) {
+      await db.query("update studio_jobs set state='done', outside_id=null, input=input-'replacing' where id=$1", [job.id]);
+      await changeItem(db,job,()=>({status:"ready",note:"Previous shot restored. "+error.replace(/Resume to film it again[.]/, ""),error:undefined}));
+      return;
+    }
     await changeItem(db, job, item => ({ status: "failed", error,
       ...(job.input.shot !== undefined && { failedShots: [...new Set([...(item.failedShots ?? []),job.input.shot])] }),
     }));
@@ -554,6 +561,10 @@ async function makeSound(pool: Pool, job: Job & { was: string }) {
     if (heard <= 0) throw new Shown("The voice came back empty. Please try again.");
     // A presenter's own shots get their caption times from the finished clip instead.
     const words = overlay && talks(s.view ?? demoViews[n]) ? [] : await hear(audio);
+    if (overlay && !talks(s.view ?? demoViews[n])) {
+      const issue=speechIssue(s.line,words,heard);
+      if(issue) throw new Shown("Shot "+(n+1)+". "+issue+". Credits returned. Review the line before retrying.");
+    }
     return { seconds: s.seconds, heard, line: s.line, voice: await keep(pool, job, audio, "audio/mpeg"), cues: cuesOf(timed(s.line, words, heard)) };
   }));
   const [found, cast] = await Promise.all([speaking, overlay ? castOf(pool, job) : undefined]);
@@ -664,21 +675,27 @@ async function creatorShot(pool: Pool, job: Job, shot: Concept["shots"][number])
       return started(pool, job, models.presenter, await startVideo({ model: models.presenter, prompt: talkPrompt(shot, n, line) + " Delivery: " + (pack.story?.delivery ?? "Conversational"), seconds, references }));
     }
     const use = { ...shot, action };
-    const key = await checkedFrame(pool, job, hold, usePrompt(use), true);
+    const key = job.input.key ?? await checkedFrame(pool, job, hold, usePrompt(use), true);
+    if (!job.input.key) await remember(pool,job,{key});
     return started(pool, job, models.product, await startVideo({ model: models.product, prompt: useMotion(use), seconds, first: await lend(user, key, "image/jpeg") }), { key });
   }
   const clip = await collect(pool, job);
   if (!clip) return;
   const [product, person] = await Promise.all([readFile(job).then((b) => jpeg(b, 1200)), readBlob(user, hold).then((b) => jpeg(b, 1024))]);
   const answer = clip.length <= 20_000_000 ? await think(clipReview(view, line, action), "Check the whole clip.", [asPhoto(product), asPhoto(person)], clip).catch(() => "") : "";
-  if (!clipApproved(answer, view)) return end(pool, job, `Shot ${n + 1} didn’t pass our check of the person, product, hands or speech. Its credits are back. Resume to film it again.`, true);
+  const reject = (reason:string) => end(pool,job,`Shot ${n+1}. ${reason}. Its credits are back. Resume to film it again.`,true);
+  const issue=clipIssue(answer,view);
+  if(issue) return reject(issue);
   const change: Partial<Found> = {};
   if (talks(view)) {
     const sound = await clipSound(clip, seconds);
     if (!sound) return end(pool, job, `Shot ${n + 1} came back without a voice. Its credits are back. Resume to film it again.`, true);
+    const transcript=await hear(sound.bytes);
+    const problem=speechIssue(line,transcript,sound.seconds);
+    if(problem) return reject(problem);
     change.voice = await keep(pool, job, sound.bytes, "audio/mp4");
     change.heard = sound.seconds;
-    change.cues = cuesOf(timed(line, await hear(sound.bytes), sound.seconds));
+    change.cues = cuesOf(timed(line, transcript, sound.seconds));
   }
   return finishShot(pool, job, await keep(pool, job, clip, "video/mp4"), change);
 }
@@ -810,7 +827,7 @@ export async function concepts(who: Who, pack: Pack, direction?: string, reuseSt
   const avatar = entries.find(e => e?.kind === "Avatars" && e.preferred);
   const voice = entries.find(e => e?.kind === "Voices" && e.preferred)?.voice;
   const history:ReturnType<typeof fingerprint>[]=[];
-  if(pack.adType==="ugc"){
+  if(pack.adType==="ugc" && reuseStyle){
     const result=await pool.query<{data:{concepts:Concept[];selected:number}}>(
       `select data from studio_items where user_id=$1 and data->>'record'='storyboard'
        and data->'pack'->>'adType'='ugc' and (lower(data->'pack'->>'subject')=lower($2) or data->'pack'->>'photo'=$3)
@@ -823,9 +840,9 @@ export async function concepts(who: Who, pack: Pack, direction?: string, reuseSt
   const planning = newId();
   const plans = await usageScope.run({ planning }, () => planConcepts(pack, clean(String(brand.type ?? ""), 60), asPhoto(photo), think, canMake(), {
     direction, history, reuseStyle,
-    description: clean(String(brand.description ?? ""), 320),
-    avatar: clean(String(avatar?.detail ?? ""), 250),
-    voice: voice === "male" || voice === "female" ? voice : undefined,
+    description: reuseStyle ? clean(String(brand.description ?? ""), 320) : "",
+    avatar: reuseStyle ? clean(String(avatar?.detail ?? ""), 250) : "",
+    voice: reuseStyle && (voice === "male" || voice === "female") ? voice : undefined,
   }));
   if(pack.adType==="ugc" && previews){
     const notes=plans.flatMap((c,i)=>[
@@ -884,7 +901,7 @@ export async function replaceShot(who: Who, id: string, index: number, expected:
     const cost = priceOf("clip", job.input);
     await afford(db, who.user, cost);
     await count(db, job, -cost, "made again");
-    const input = { ...job.input, cost, model: undefined, began: undefined, misses: undefined };
+    const input = { ...job.input, replacing:true, cost, model: undefined, began: undefined, misses: undefined };
     await db.query("update studio_jobs set state='queued', input=$2, provider=null, outside_id=null, tries=0, held_until=null, due=now(), updated_at=now() where id=$1", [job.id, input]);
     return updated;
   });

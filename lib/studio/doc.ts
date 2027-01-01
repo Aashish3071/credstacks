@@ -1,8 +1,9 @@
 // The design of one ad. Words, colours and photo are shared by every size. Each size keeps its own
 // positions, stored as distances from where the layout would put things, so text still flows after edits.
+import { obstructs } from "./protection";
 import type { Lang } from "./recipes";
 
-export type Size = "4:5" | "9:16" | "1:1";
+export type Size = "4:5" | "9:16" | "1:1" | "1.91:1";
 // The design families. Every one works in all three sizes, and the words, colours and photo carry between them.
 export type Layout = "overlay" | "panel" | "frame" | "split" | "poster" | "card" | "offer" | "minimal" | "end";
 export type Font = "sans" | "serif" | "condensed";
@@ -12,6 +13,9 @@ export const sizes: { id: Size; label: string; use: string; h: number }[] = [
   { id: "4:5", label: "Feed", use: "Instagram and Facebook feed", h: 125 },
   { id: "9:16", label: "Story or Reel", use: "Stories, Reels and Shorts", h: 1600 / 9 },
   { id: "1:1", label: "Square", use: "Marketplaces and WhatsApp", h: 100 },
+];
+export const imageSizes: typeof sizes = [
+  ...sizes, {id:"1.91:1",label:"Landscape",use:"Google landscape",h:100*628/1200}
 ];
 export const layouts: { id: Layout; label: string }[] = [
   { id: "overlay", label: "Full photo" },
@@ -39,13 +43,16 @@ export type Crop = { x: number; y: number; zoom: number };
 export type Focus = { x: number; y: number; w: number; h: number };
 
 export type Doc = {
-  art?: Pick<import("./direction").Direction, "position" | "align" | "scale">;
+  fullArtwork?: boolean;
+  art?: Pick<import("./direction").Direction, "position" | "align" | "scale"> & { integrated?: boolean; autoReview?: boolean; protect?: string[]; regions?: Focus[]; guard?: boolean; logoRight?: boolean; logoGrouped?: boolean; logoPlate?: string; reviewWarning?: string };
   layout: Layout;
   font: Font;
   main: string;
   on: string;
   media: { blob: string; kind: "image" | "video"; poster?: string } | null;
   logo: string | null;
+  logoColor?: string;
+  blendLogo?: boolean;
   texts: Text[];
   nudge: Partial<Record<Size, Record<string, Nudge>>>;
   crop: Partial<Record<Size, Crop>>;
@@ -110,7 +117,7 @@ export const roleNames: Record<Role, string> = {
 };
 export const still: Nudge = { dx: 0, dy: 0, scale: 1 };
 export const centred: Crop = { x: 50, y: 50, zoom: 1 };
-export const heightOf = (size: Size) => sizes.find((s) => s.id === size)!.h;
+export const heightOf = (size: Size) => imageSizes.find((s) => s.id === size)!.h;
 
 const channel = (hex: string, i: number) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
 export function lightness(hex: string) {
@@ -148,6 +155,7 @@ export type Box = {
 };
 export type Shape = { x: number; y: number; w: number; h: number; fill: string; r?: number };
 export type Plan = {
+  separatePhoto?: boolean;
   h: number;
   // Where in the photo's frame the subject should sit, from 0 to 1.
   aim?: { x: number; y: number };
@@ -182,7 +190,13 @@ function wrap(pen: Pen, text: string, max: number): string[] {
     }
     lines.push(line);
   }
-  return balance(pen, lines, max);
+  if(text.includes("\n")) return lines;
+  // Rebalance adjacent lines from the bottom up to avoid a stranded word.
+  for(let end=lines.length;end>1;end--) {
+    const pair=balance(pen,lines.slice(end-2,end),max);
+    lines.splice(end-2,2,...pair);
+  }
+  return lines;
 }
 
 // The caption on one shot of a product video: big, centred, above the bottom area that Stories and Reels cover.
@@ -238,6 +252,17 @@ export function cropOf(frame: { w: number; h: number }, shape: number, crop: Cro
     zoom: 1,
   };
 }
+// Model-only artwork includes edge-to-edge copy.
+export function fitArtwork(doc:Doc,size:Size) {
+  return doc.layout==="overlay" && doc.fullArtwork &&
+    doc.media?.kind==="image" && !doc.crop[size];
+}
+
+export function artworkBounds(width:number,height:number,ratio:number) {
+  const w=Math.min(width,height*ratio), h=Math.min(height,width/ratio);
+  return {x:(width-w)/2,y:(height-h)/2,w,h};
+}
+
 // Where a photo lands when it covers a frame.
 export function coverOf(frame: { x: number; y: number; w: number; h: number }, shape: number, crop: Crop | undefined, focus: Focus | undefined, aim?: { x: number; y: number }) {
   const c = cropOf(frame, shape, crop, focus, aim);
@@ -264,7 +289,7 @@ export function plan(pen: Pen, doc: Doc, size: Size, logoShape: number | null, p
   const of = (role: Role) => doc.texts.find((t) => t.role === role && t.text.trim());
   // An offer the headline already says isn't shown twice.
   const says = (t: Text | undefined, part: Text | undefined) => !!t && !!part && t.text.toLowerCase().includes(part.text.toLowerCase());
-  const warnings: string[] = [];
+  const warnings: string[] = doc.art?.reviewWarning ? [doc.art.reviewWarning] : [];
 
   // Colours. The light ground is a pale version of the brand colour, so every design still looks like the brand.
   const main = doc.main;
@@ -304,10 +329,22 @@ export function plan(pen: Pen, doc: Doc, size: Size, logoShape: number | null, p
   };
   const pill = (t: Text, base: number, max: number, fill: string, text: string): Box => {
     const b = set(t, base, max - base * 2.2, 1, text, { font: "sans", weight: 600 });
-    return { ...b, w: b.w + base * 2.6, h: b.px * 1.18 + base * 1.15, color: tint(t.color, text), pill: fill };
+    // Main and Words are independent controls. Keep explicit button ink
+    // when possible and adjust the fill if both swatches end up identical.
+    let ink = tint(t.color, text);
+    const opposite = (c:string) => contrast(c,"#000000") > contrast(c,"#ffffff") ? "#000000" : "#ffffff";
+    if (contrast(ink,fill)<4.5) {
+      if (t.color) fill=opposite(ink);
+      else ink=opposite(fill);
+    }
+    return { ...b, w: b.w + base * 2.6, h: b.px * 1.18 + base * 1.15, color: ink, pill: fill };
   };
   const headBase = (t: Text, scale: number) => {
     const f = t.font ?? doc.font;
+    if(doc.art?.integrated && doc.layout==="overlay") {
+      const display = hindi.test(t.text) ? 11 : f==="serif" ? 13 : f==="condensed" ? 14 : 11.5;
+      return display * scale * (t.text.length>36 ? .86 : t.text.length<16 ? 1.09 : 1);
+    }
     return (hindi.test(t.text) ? 12 : f === "serif" ? 16 : f === "condensed" ? 16.5 : 13) * scale;
   };
 
@@ -315,7 +352,7 @@ export function plan(pen: Pen, doc: Doc, size: Size, logoShape: number | null, p
   let logo: Box | null = null;
   const mark = (color: string, scale = 1): Box | null => {
     if (doc.logo && logoShape) {
-      const hgt = Math.min(9, Math.sqrt(80 / logoShape)) * nudge("logo").scale * scale;
+      const hgt = Math.min(9, 32/logoShape, Math.sqrt(80 / logoShape)) * nudge("logo").scale * scale;
       logo = { id: "logo", x: 0, y: 0, w: hgt * logoShape, h: hgt, px: 0, lead: 0, lines: [], font: "sans", weight: 0, color: "", align: "left" };
       return logo;
     }
@@ -353,7 +390,7 @@ export function plan(pen: Pen, doc: Doc, size: Size, logoShape: number | null, p
       if (m) items.push([m, square ? 3 : 4]);
       if (badge && !opts.badgeBig && !says(headline, badge)) items.push([set(badge, 5.2 * k, r.w, 1, color, { font: "sans", weight: 650 }), 1.6]);
       if (headline) items.push([set(headline, headBase(headline, k), r.w, square ? 3 : 4, color), 2.6]);
-      if (detail) items.push([set(detail, 5 * Math.max(0.85, k), r.w, 2, color), 0]);
+      if (detail) items.push([set(detail, (doc.art?.integrated ? 4.3 : 5) * Math.max(0.85, k), r.w, 2, color), 0]);
       const total = items.reduce((s, [b, g]) => s + (b ? b.h + g : 0), 0);
       if (total <= room || k < 0.56) {
         warnings.length = sub;
@@ -410,7 +447,8 @@ export function plan(pen: Pen, doc: Doc, size: Size, logoShape: number | null, p
   const over: Shape[] = [];
   const fades: Plan["fades"] = [];
   const boxes: Box[] = [];
-  const btnMain = { fill: on, text: main };
+  const accent = doc.logo && doc.blendLogo && doc.logoColor;
+  const btnMain = accent ? {fill:accent,text:readableOn(accent)} : { fill: on, text: main };
   const btnInk = { fill: lightInk, text: light };
   // Where the subject is, in the ad, once the photo covers a frame. Used to keep words off it.
   let aim: Plan["aim"];
@@ -434,7 +472,7 @@ export function plan(pen: Pen, doc: Doc, size: Size, logoShape: number | null, p
       const r = { x: PAD, w: wide, top: T, bottom: h - B };
       const m = mark(on, minimal ? 0.9 : 1);
       if (m) {
-        m.x = PAD;
+        m.x = m.id==="logo" && art?.logoRight ? 100-PAD-m.w : PAD;
         m.y = up ? h - B - m.h : T;
         if (m !== logo) boxes.push(m);
       }
@@ -463,7 +501,17 @@ export function plan(pen: Pen, doc: Doc, size: Size, logoShape: number | null, p
         }
         if (!group.length) break;
       }
+      if(art?.logoGrouped && m?.id==="logo") {
+        // Lock the mark to the headline grid. Keep price and CTA together.
+        const group=[...head.boxes,...foot.boxes];
+        m.x=art.align==="center" ? (100-m.w)/2 : art.align==="right" ? 100-PAD-m.w : PAD;
+        if(up) {
+          m.y=T;
+          for(const b of group) b.y+=m.h+3;
+        } else if(group.length) m.y=Math.min(...group.map(b=>b.y))-m.h-3;
+      }
       boxes.push(...head.boxes, ...foot.boxes);
+      if (art?.integrated) break; // New campaigns reserve contrast in the image itself.
       const wordsTop = up ? T : Math.min(foot.top, ...head.boxes.map((b) => b.y));
       const wordsEnd = up ? Math.max(foot.bottom, ...head.boxes.map((b) => b.y + b.h)) : h;
       fades.push(up
@@ -655,7 +703,44 @@ export function plan(pen: Pen, doc: Doc, size: Size, logoShape: number | null, p
   if (s && all.some((b) => !b.pill && b.x < s.x + s.w * 0.8 && s.x + s.w * 0.2 < b.x + b.w && b.y < s.y + s.h * 0.75 && s.y + s.h * 0.25 < b.y + b.h))
     warnings.push("Words cover part of the product. Move the photo or the words.");
 
-  return { h, aim, ground, shapes, photo: { ...photo, h: Math.max(photo.h, 0) }, over, fades, logo, boxes, warnings: [...new Set(warnings)] };
+  let separatePhoto=false;
+  const regions=doc.art?.regions;
+  if (!fitArtwork(doc,size) && L==="overlay" && regions && photoShape && doc.media?.kind!=="video") {
+    const image=coverOf(photo,photoShape,doc.crop[size],doc.focus,aim);
+    if (!regions.length || obstructs(regions,image,photo,all)) {
+      if (doc.art?.guard && !doc.crop[size] && !doc.nudge[size] && !of("extra")) {
+        // Keep a logo in its own corner if possible. Reserve a row next to
+        // the copy when the whole photo must be shown separately.
+        const badge=all.find(b=>b.id==="logo");
+        if(badge && !doc.art.logoGrouped && regions.length) {
+          const initial=badge.x;
+          badge.x=initial===PAD ? 100-PAD-badge.w : PAD;
+          if(!obstructs(regions,image,photo,all))
+            return {separatePhoto,h,aim,ground,shapes,photo,over,fades,logo,boxes,warnings:[...new Set(warnings)]};
+          badge.x=initial;
+        }
+        // When no overlay fits, reserve a separate image area. Contain the
+        // entire product rather than shrinking or masking the label with copy.
+        const up=doc.art.position==="top";
+        const previousY=badge?.y;
+        if(badge && !boxes.length) badge.y=up ? T : h-B-badge.h;
+        if(badge && boxes.length && !doc.art.logoGrouped) {
+          badge.y=up ? Math.max(...boxes.map(b=>b.y+b.h))+2 : Math.min(...boxes.map(b=>b.y))-2-badge.h;
+        }
+        const edge=up ? Math.max(0,...all.map(b=>b.y+b.h))+3 : Math.min(h,...all.map(b=>b.y))-3;
+        const room=up ? h-edge : edge;
+        if (room>=h*.23) {
+          separatePhoto=true;
+          photo={x:0,y:up ? edge : 0,w:100,h:room};
+          if(!regions.length) warnings.push("Product bounds unavailable. Check the full photo before export.");
+        } else {
+          if(badge && previousY!==undefined) badge.y=previousY;
+          warnings.push("Too much copy to protect the product. Shorten the text.");
+        }
+      } else warnings.push("Check the product and face before export. The crop or text may cover them.");
+    }
+  }
+  return { separatePhoto, h, aim, ground, shapes, photo: { ...photo, h: Math.max(photo.h, 0) }, over, fades, logo, boxes, warnings: [...new Set(warnings)] };
 }
 
 // ---- Facts the person typed

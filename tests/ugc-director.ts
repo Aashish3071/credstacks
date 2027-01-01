@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { fingerprint, rankIdeas, repeats } from "../lib/studio/intelligence";
-import { readConcept, planConcepts, type Concept } from "../lib/studio/story";
-import { fitSpeech, talkPrompt, useMotion } from "../lib/studio/ugc";
+import { readConcept, planConcepts, spoken, type Concept } from "../lib/studio/story";
+import { fitSpeech, talkPrompt, useMotion, phoneLook, clipReview } from "../lib/studio/ugc";
 import { estimate } from "../lib/studio/project";
 import type { Pack } from "../lib/studio/recipes";
 
@@ -48,7 +48,33 @@ test("the owner can deliberately reuse a previous direction",async()=>{
     plans[i].hook=title;
     plans[i].shots[0].line=title+" in the morning.";
   });
-  const ask=(reuseStyle:boolean)=>planConcepts(pack,"",{bytes:new ArrayBuffer(1),type:"image/jpeg"},async()=>JSON.stringify({concepts:plans}),can,{description:"",avatar:"",history:[fingerprint(plans[0])],reuseStyle});
-  await assert.rejects(ask(false),/repeat/);
+  const ask=(reuseStyle:boolean)=>planConcepts(pack,"",{bytes:new ArrayBuffer(1),type:"image/jpeg"},async(rules,question)=>{
+    const sent=JSON.parse(question);
+    assert.equal(sent.preferences?.history?.length,reuseStyle?1:undefined);
+    assert.equal(sent.angles,undefined);
+    assert.match(rules,/No automatic research/);
+    return JSON.stringify({concepts:plans});
+  },can,{description:"",avatar:"",history:[fingerprint(plans[0])],reuseStyle});
+  assert.equal((await ask(false)).length,3);
   assert.equal((await ask(true)).length,3);
+});
+test("failed storyboards do not silently become generic templates",async()=>{
+  await assert.rejects(planConcepts({...pack,adType:"video"},"",{bytes:new ArrayBuffer(1),type:"image/jpeg"},async()=>JSON.stringify({concepts:[]})),/usable storyboards/);
+});
+
+test("approved visual direction is not replaced by a fixed phone look or shot sequence",()=>{
+  const c=make(3);
+  c.shots[1].camera="Tripod wide shot, eye level, stationary";
+  c.shots[1].light="Controlled softbox lighting";
+  const instruction=talkPrompt(c.shots[1],0,"See the cream spread.");
+  assert.match(instruction,/Tripod wide shot/);
+  assert.match(instruction,/Controlled softbox/);
+  assert.doesNotMatch(instruction,/arm's length|propped on a shelf/);
+  assert.doesNotMatch(phoneLook,/framing slightly crooked|No studio light/);
+  assert.doesNotMatch(clipReview("speaker","hello","hold the tube"),/glossy advert look/);
+});
+
+test("creator can describe a visible action in first person without a fixed script voice",()=>{
+  assert.equal(spoken("I am applying the cream now.",pack),"I am applying the cream now.");
+  assert.equal(spoken("This cures 90 percent of skin problems.",pack),null);
 });

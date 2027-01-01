@@ -1,6 +1,7 @@
+import { protectedFrame } from "./protection";
 // Draws an ad on a canvas. The editor, the library and the downloaded files all use this one function,
 // so what people see is what they get.
-import { asEndCard, captionBox, coverOf, fontCss, plan, type Box, type Doc, type Pen, type Plan, type Shape, type Size } from "./doc";
+import { fitArtwork, artworkBounds, asEndCard, captionBox, contrast, coverOf, fontCss, plan, type Box, type Doc, type Pen, type Plan, type Shape, type Size } from "./doc";
 
 export type Picture = { source: CanvasImageSource; w: number; h: number };
 export type Assets = { inserts?: (Picture | null)[]; product?: Picture | null; media: Picture | null; logo: Picture | null };
@@ -128,9 +129,30 @@ export function draw(pen: Pen, width: number, doc: Doc, size: Size, assets: Asse
     };
     if (p.logo && assets.logo) {
       const { x, y, w, h } = p.logo;
-      enter(0, () => pen.drawImage(assets.logo!.source, x, y, w, h));
+      enter(0, () => {
+        pen.save();
+        if(doc.layout==="overlay" && doc.art?.logoPlate) {
+          pen.fillStyle=doc.art.logoPlate;
+          pen.beginPath();
+          pen.roundRect(x-1.4,y-1,w+2.8,h+2,1);
+          pen.fill();
+        } else if(doc.blendLogo && doc.logoColor) {
+          // Keep the original pixels, including transparency. Tint only the halo.
+          pen.shadowColor=doc.logoColor+"88";
+          pen.shadowBlur=unit*.7;
+          pen.shadowOffsetY=unit*.16;
+        }
+        pen.drawImage(assets.logo!.source,x,y,w,h);
+        pen.restore();
+      });
     }
-    p.boxes.forEach((b, i) => b.id !== hide && enter(i + (p.logo ? 1 : 0), () => words(pen, b)));
+    p.boxes.forEach((b, i) => b.id !== hide && enter(i + (p.logo ? 1 : 0), () => {
+      if (doc.layout==="overlay" && doc.art?.protect?.includes(b.id) && !b.pill) {
+        pen.fillStyle = contrast(b.color,"#000000") > contrast(b.color,"#ffffff") ? "#000000" : "#ffffff";
+        pen.fillRect(b.x-.7,b.y-.25,b.w+1.4,b.h+.5);
+      }
+      words(pen,b);
+    }));
   }
 
   pen.setTransform(1, 0, 0, 1, 0, 0);
@@ -138,6 +160,37 @@ export function draw(pen: Pen, width: number, doc: Doc, size: Size, assets: Asse
 }
 
 // The ground, shapes, photo and fades: everything under the words.
+// Sample colours only. Never copy a strip of the photo into the margins.
+const palettes = new WeakMap<CanvasImageSource,string[]>();
+export function paintMatte(ctx:Pen, pic:Picture, width:number, height:number) {
+  ctx.fillStyle="#f4f3f1";
+  ctx.fillRect(0,0,width,height);
+  if(typeof document==="undefined") return;
+  const vertical=height*pic.w>width*pic.h;
+  let palette=palettes.get(pic.source);
+  if(!palette) {
+    const swatch=document.createElement("canvas");
+    swatch.width=swatch.height=12;
+    const sample=swatch.getContext("2d");
+    if(!sample) return;
+    sample.fillStyle="#ffffff";
+    sample.fillRect(0,0,12,12);
+    sample.drawImage(pic.source,0,0,12,12);
+    const pixels=sample.getImageData(0,0,12,12).data;
+    // Median border colours are robust to small text and marks.
+    palette=[0,1,2,3].map(side=>{
+      const row=Array.from({length:12},(_,i)=>4*[i,132+i,12*i,12*i+11][side]);
+      return "rgb("+[0,1,2].map(c=>row.map(i=>pixels[i+c]).sort((a,b)=>a-b)[6]).join(",")+")";
+    });
+    palettes.set(pic.source,palette);
+  }
+  const gradient=ctx.createLinearGradient(0,0,vertical?0:width,vertical?height:0);
+  gradient.addColorStop(0,palette[vertical?0:2]);
+  gradient.addColorStop(1,palette[vertical?1:3]);
+  ctx.fillStyle=gradient;
+  ctx.fillRect(0,0,width,height);
+}
+
 function base(pen: Pen, p: Plan, doc: Doc, size: Size, media: Picture | null, time: number | undefined, zoom: boolean | undefined) {
   pen.fillStyle = p.ground;
   pen.fillRect(0, 0, 100, p.h + 1);
@@ -145,9 +198,22 @@ function base(pen: Pen, p: Plan, doc: Doc, size: Size, media: Picture | null, ti
 
   if (p.photo.w > 0 && p.photo.h > 0) {
     pen.save();
-    shape(pen, p.photo);
-    pen.clip();
-    if (media && ((doc.productOverlay && doc.layout === "end") || (doc.protectPack && !doc.crop[size] && ["frame","panel","card","split","poster","end"].includes(doc.layout)))) {
+    if (!p.separatePhoto) {
+      shape(pen,p.photo);
+      pen.clip();
+    }
+    if (media && fitArtwork(doc,size)) {
+      const {x,y,w,h}=artworkBounds(100,p.h,media.w/media.h);
+      if (x>0.001 || y>0.001) paintMatte(pen,media,100,p.h);
+      pen.drawImage(media.source,x,y,w,h);
+    } else if (media && p.separatePhoto) {
+      const clear={x:3,y:p.photo.y+3,w:94,h:p.photo.h-6};
+      const {x,y,w,h}=protectedFrame(clear,doc.art?.regions ?? [],media.w/media.h,p.h);
+      // Keep the protected photo on the design's own ground.
+      pen.fillStyle=p.ground;
+      pen.fillRect(0,0,100,p.h);
+      pen.drawImage(media.source,x,y,w,h);
+    } else if (media && ((doc.productOverlay && doc.layout === "end") || (doc.protectPack && !doc.crop[size] && ["frame","panel","card","split","poster","end"].includes(doc.layout)))) {
       const inset = zoom && time !== undefined ? 3 * (1 - ease(time/2)) : 0;
       productPhoto(pen, media, {x:p.photo.x+inset,y:p.photo.y+inset,w:p.photo.w-2*inset,h:p.photo.h-2*inset});
     } else if (media) {

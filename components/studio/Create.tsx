@@ -6,7 +6,6 @@ import { shrink } from "@/lib/studio/media";
 import { saveBlob } from "@/lib/studio/store";
 import { ArtDirector, type CreativeState } from "./ArtDirector";
 import { BlobImg } from "./BrandPage";
-import { productLink } from "@/lib/studio/direction";
 import type { Size } from "@/lib/studio/doc";
 import { useStudio } from "./Studio";
 
@@ -18,6 +17,7 @@ export function usePhotos() {
 }
 
 export type Draft = {
+  mark?: import("./LogoControl").LogoChoice;
   subject: string;
   detail: string;
   photo?: string | null;
@@ -61,10 +61,10 @@ export function Create({route,sample}:{route:string; sample?:Pick<Draft,"format"
     setProblem("");
     setDraft(was => {
       const next = {...was,...change};
-      if (was.creative && (next.photo !== was.photo || next.subject !== was.subject || next.detail !== was.detail || next.prompt !== was.prompt || next.format !== was.format || next.size !== was.size)) {
+      if (was.creative && (next.mark !== was.mark || next.photo !== was.photo || next.subject !== was.subject || next.detail !== was.detail || next.prompt !== was.prompt || next.format !== was.format || next.size !== was.size)) {
         const c = was.creative;
-        next.creative = {...c, options:[], selected:-1, intent:{...c.intent,facts:next.detail,style:next.prompt ?? ""},
-          custom:{...c.custom, scene:"", headline:c.custom.headline === was.subject ? next.subject : c.custom.headline}};
+        next.creative = {...c, inspiration:next.photo!==was.photo || next.format!==was.format ? undefined : c.inspiration, options:[], selected:-1, intent:{...c.intent,facts:next.detail,style:next.prompt ?? ""},
+          custom:{...c.custom, scene:""}};
       }
       return next;
     });
@@ -106,7 +106,7 @@ export function Create({route,sample}:{route:string; sample?:Pick<Draft,"format"
       open(false);
       setLink("");
       say(uploaded || id ? "Review the imported product and details." : "Imported text only. Add a reference photo to match your packaging.");
-    } catch (e) { setFailedUrl(url); setProblem(e instanceof Error ? e.message : "Import failed."); }
+    } catch (e) { open(false); setLink(""); setFailedUrl(url); setProblem(e instanceof Error ? e.message : "Import failed."); }
     finally { setBusy(false); }
   }
 
@@ -122,11 +122,19 @@ export function Create({route,sample}:{route:string; sample?:Pick<Draft,"format"
         {photo && <button disabled={busy} aria-label="Remove reference image" onClick={()=>set({photo:null})}><BlobImg id={photo} alt=""/> ×</button>}
         {d.source && <button disabled={busy} aria-label="Remove imported details" onClick={()=>set({source:undefined,subject:"",detail:"",photo:photo===d.importedPhoto ? null : photo,importedPhoto:null})}><span>{d.source}</span> ×</button>}
       </div>}
+      {d.source && <small>Check the product photo, variant and claims before generating. Edit the details below if needed.</small>}
       <ArtDirector d={d} photo={photo} set={set} busy={busy} pendingLink={linkOpen} setBusy={setBusy} fail={setProblem}
         takePhoto={takePhoto} addLink={()=>open(true)} importProduct={importProduct}/>
     </div>
     {problem && <p role="alert" id="problem">{problem}
-      {failedUrl && failedUrl===productLink(d.prompt ?? "") && <button className="link" onClick={()=>set({prompt:d.prompt?.replace(failedUrl,"").trim()})}>Remove link and keep brief</button>}
+      {failedUrl && <>
+        {" "}<button type="button" className="link" disabled={busy} onClick={()=>{
+          set({prompt:d.prompt?.replace(failedUrl,"").trim()});
+          setLink("");open(false);
+          document.getElementById("csPrompt")?.focus();
+        }}>Keep brief and use a photo</button>
+        {" "}<button type="button" className="link" disabled={busy} onClick={()=>{set({prompt:d.prompt?.replace(failedUrl,"").trim()});setLink(failedUrl);open(true);}}>Edit link</button>
+      </>}
     </p>}
   </div>;
 }

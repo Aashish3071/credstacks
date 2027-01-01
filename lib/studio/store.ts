@@ -13,7 +13,7 @@ export type Item = {
   error?: string;
   // How an AI ad was asked for, kept so it can be tried again.
   // provider is only on ads asked for before Credstacks made every ad with its own keys.
-  ask?: { provider?: ProviderId; brief: Brief; photo: string | null };
+  ask?: { provider?: ProviderId; brief: Brief; logo?:string|null; photo: string | null };
   job?: string;
   // The browser that is making it, so another device doesn't take over.
   maker?: string;
@@ -22,6 +22,8 @@ export type Item = {
   project?: string;
   costs?: number[]; failedShots?: number[];
   from?: string;
+  series?: string;
+  parentId?: string;
   // Something the person should look at before using the ad.
   note?: string;
   // Which AI service made it, and what the automatic check found.
@@ -52,6 +54,7 @@ export type Brand = {
   on: string;
   font: Font;
   logo: string | null;
+  logoColor?: string;
   photos: string[];
 };
 
@@ -182,7 +185,9 @@ export const forgetCache = () => cache.clear();
 
 export const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, "0")).join("");
 export const keepsWork = () => place.keeps();
-export const listItems = () => place.items();
+export const listItems = async () => (await place.items()).map(item=>
+  item.ask?.brief.complete && item.kind==="image" && item.doc.fullArtwork===undefined
+    ? {...item,doc:{...item.doc,fullArtwork:true}} : item);
 export const saveItem = (item: Item) => place.saveItem(item);
 export const deleteItem = (id: string) => place.deleteItem(id);
 export const getBrand = () => place.brand();
@@ -205,7 +210,7 @@ export async function saveBlob(blob: Blob) {
 }
 
 const filesOf = (items: Item[], brand: Brand | undefined) =>
-  new Set([brand?.logo, ...(brand?.entries ?? []).map(e => e.photo), ...(brand?.photos ?? []), ...items.flatMap((i) => [i.doc.media?.blob, i.doc.media?.poster, i.doc.logo, i.ask?.photo, i.from, i.doc.presenterPhoto, i.doc.heldPhoto, i.doc.music, ...(i.doc.shots ?? []).flatMap(s => [s.blob, s.voice])])].filter((b): b is string => !!b));
+  new Set([brand?.logo, ...(brand?.entries ?? []).map(e => e.photo), ...(brand?.photos ?? []), ...items.flatMap((i) => [i.doc.media?.blob, i.doc.media?.poster, i.doc.logo, i.ask?.photo, i.ask?.logo, i.from, i.doc.presenterPhoto, i.doc.heldPhoto, i.doc.music, ...(i.doc.shots ?? []).flatMap(s => [s.blob, s.voice])])].filter((b): b is string => !!b));
 
 // Runs when the studio opens, so undo after delete still works.
 export const tidy = (items: Item[], brand: Brand | undefined) => place.tidy(filesOf(items, brand));
