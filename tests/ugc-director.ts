@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { fingerprint, rankIdeas, repeats } from "../lib/studio/intelligence";
-import { readConcept, planConcepts, type Concept } from "../lib/studio/story";
+import { readConcept, planConcepts, spoken, type Concept } from "../lib/studio/story";
 import { fitSpeech, talkPrompt, useMotion, phoneLook, clipReview } from "../lib/studio/ugc";
 import { estimate } from "../lib/studio/project";
 import type { Pack } from "../lib/studio/recipes";
@@ -72,4 +72,9 @@ test("approved visual direction is not replaced by a fixed phone look or shot se
   assert.doesNotMatch(instruction,/arm's length|propped on a shelf/);
   assert.doesNotMatch(phoneLook,/framing slightly crooked|No studio light/);
   assert.doesNotMatch(clipReview("speaker","hello","hold the tube"),/glossy advert look/);
+});
+
+test("creator can describe a visible action in first person without a fixed script voice",()=>{
+  assert.equal(spoken("I am applying the cream now.",pack),"I am applying the cream now.");
+  assert.equal(spoken("This cures 90 percent of skin problems.",pack),null);
 });
