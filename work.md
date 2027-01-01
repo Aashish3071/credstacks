@@ -1,15 +1,25 @@
 # Credstacks — development log
 
-**Updated 1 January 2027 · Merged to main through [PR #50](https://github.com/Aashish3071/credstacks/pull/50)**
+**Updated 1 January 2027 · Merged to main through [PR #51](https://github.com/Aashish3071/credstacks/pull/51)**
 
-## 1 January 2027 · Static creative fidelity and review ([PR #51](https://github.com/Aashish3071/credstacks/pull/51), open)
+## 1 January 2027 · Static creative fidelity and review ([PR #51](https://github.com/Aashish3071/credstacks/pull/51), merged)
 
 - Preserve prompt-led design. Optional original-logo mode retains the uploaded artwork as a movable layer. The first position uses local contrast and image detail, with no style library or fixed creative layout. Verify each mark visually, especially multi-colour marks. AI composition remains available.
 - Suppress conflicting original prompt text during revisions, ask for whole-phrase replacement across type styles and compare the prior image and requested changes during an explicit review. Review includes spelling, claims, branding and placement readability. No silent paid retries. Added small-size placement preview and improved independent variant instructions.
 - Capture editor history at event time to prevent a deferred updater reading the changed document. Preserve original marks outside flattened revision and resize references.
 - Exposed Google landscape (1.91:1) directly in the static composer. All 38 targeted tests passed across Assist, static art, product protection, placements and creative quality.
 - Local touch tests passed at 320, 360, 390, 430, 768 and 1366 px in Chromium. Checked landscape selection, switching back to Feed, Assist review and edits, original-logo rendering, Undo and Redo, Look and Words, final review, 1080 × 1350 PNG preview, 180 px readability and placement guides. No horizontal overflow observed.
-- Local tests simulated account, storage and AI responses. The Vercel preview required a connected Studio account for Assist and product import. PR remains open by request. No production tests, image credits or video renders. Live model fidelity, AI resizes and physical iPhone behavior remain unverified.
+- Local tests simulated account, storage and AI responses. The Vercel preview required a connected Studio account for Assist and product import. At the time of preview testing, no production tests or credits had been used. See the subsequent production verification below.
+
+
+### Production verification (1 January 2027)
+
+- Merged commit `2da3e309e29f73b3b3ab0e7d435330f876ab34cd`; Vercel check succeeded. Confirmed the production composer exposes 1.91:1. Six image credits submitted and six returned; no retries, purchases or video renders. Product import and two-variant planning completed; final-ad review returned “Concept allowance reached” even though the image balance showed Unlimited. Conversational discussion/Assist were therefore not verified in this run. Direct natural-language image editing was verified independently.
+- SUGAR foundation from its official URL, prompt “Generate an Instagram ad”, two independent Feed variants, saved original SUGAR mark and blending enabled. Both retain recognizable stick packaging and distinct headlines/type treatments (“Swipe. Blend. Set.” and “Feels Like Air. Covers Like a Pro.”), but both use warm neutrals and a similar product/copy split. Both automatically placed the white original logo over the actual product label. The logo layer exists and can be selected separately, but position quality fails; contrast heuristic favored the dark product. No unsupported claim certification was performed.
+- Variant 1 native AI adaptations saved as separate projects, Story/Snap 1080 × 1920 and Google landscape 1200 × 628. Both edge-to-edge, no letterboxing or obvious stretching, headline and product carried across. Story repeats the logo overlap; landscape places white mark on a pale background with weak contrast. Small text is less readable at reduced sizes. Layout adaptation passed; logo placement needs improvement.
+- Fresh fictional KOPA prompt-only Feed (1080 × 1350) with exact “Coffee on the go.”, then direct revision to “Beat the queue.”. Entire old headline removed, new headline correct and packaging/composition/other copy visually consistent. Original and revision both saved. Words and Look opened; added temporary headline, Undo removed, Redo restored, Undo returned to the original state. No paid retries.
+- Six actual PNG downloads inspected and dimensions verified. Assets in My ads: SUGAR Feed 1 `ef24de92e0a708b543c01e0b`, Feed 2 `bbf2b1e098dc46f6efe15c0b`, Story `124bf9904a1134688ca5c993`, landscape `46275b998be9ea9e5e06c342`; KOPA source `711f7b11739417e412ac9420`, revision `5a26c96e333ecc06622e3746`. Exports also saved in Credstacks UGC Library.
+- Next: improve logo placement using product/text exclusion and contrast across the final frame, keep original mark pixels, preserve optional user control and avoid fixed compositions; resolve concept quota behavior and evaluate actual model diversity. Direct edit and platform resize are usable but static quality is not universally launch-ready. Move video implementation forward in parallel; no live video quality claim until renders are verified.
 
 Merged #37 (5eee3d9) into main, retargeted #38 to main and merged it (016eac6). Both Vercel previews passed.
 
