@@ -73,7 +73,7 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
     try {
       const body=new FormData();
       body.set("task","assist");
-      body.set("intent",JSON.stringify({...intent,facts:d.detail,language:video?(langs.find(l=>l.id===d.lang)?.label??intent.language):intent.language}));
+      body.set("intent",JSON.stringify({...intent,facts:d.detail,accent:d.mark?.logo && d.mark.blendLogo ? d.mark.logoColor : undefined,language:video?(langs.find(l=>l.id===d.lang)?.label??intent.language):intent.language}));
       body.set("subject",d.subject);
       body.set("format",format);
       body.set("size",video?"9:16":size);
