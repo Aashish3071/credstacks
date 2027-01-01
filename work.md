@@ -2,6 +2,13 @@
 
 **Updated 1 January 2027 · Merged to main through [PR #50](https://github.com/Aashish3071/credstacks/pull/50)**
 
+## 1 January 2027 · Static creative fidelity and review (PR testing)
+
+- Preserve prompt-led design. Optional original-logo mode retains the uploaded artwork as a movable layer. The first position uses local contrast and image detail, with no style library or fixed creative layout. Verify each mark visually, especially multi-colour marks. AI composition remains available.
+- Suppress conflicting original prompt text during revisions, ask for whole-phrase replacement across type styles and compare the prior image and requested changes during an explicit review. Review includes spelling, claims, branding and placement readability. No silent paid retries. Added small-size placement preview and improved independent variant instructions.
+- Capture editor history at event time to prevent a deferred updater reading the changed document. Preserve original marks outside flattened revision and resize references.
+- Four targeted prompt, Assist and adaptation tests passed. Pending production verification. Previous six outputs are a baseline only. New authorization covers up to six images and planning, no paid video rendering.
+
 Merged #37 (5eee3d9) into main, retargeted #38 to main and merged it (016eac6). Both Vercel previews passed.
 
 ## 1 January 2027 · Production checks after PR #50

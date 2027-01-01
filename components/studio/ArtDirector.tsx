@@ -60,6 +60,7 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
   const upload = useRef<HTMLInputElement>(null);
   const subject = staticSubject(d.subject, photo, intent.style, intent.facts);
   const assistSource=JSON.stringify([intent,d.subject,d.detail,photo,d.mark,format,size,d.lang]);
+  const [keepLogo,setKeepLogo]=useState(false);
   const [assisted,setAssisted]=useState<{source:string;prompt:string}|null>(null);
   const draftPrompt=assisted?.source===assistSource ? assisted : null;
   async function assist() {
@@ -123,18 +124,17 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
       const accent=mark?.logo && mark.blendLogo ? mark.logoColor : undefined;
       const briefIntent={...intent,accent};
       if(direct && !plan) {
-        // Empty, integrated overlay means the canvas shows the original pixels
-        // without a second logo, type, adaptive placement or editorial fade.
+        const exactLogo=!!mark?.logo && keepLogo;
         const doc=newDoc({layout:"overlay",font:"sans",main:"#ffffff",on:"#111111",
-          logo:null,media:null,name:"",headline:"",detail:"",cta:""});
+          logo:exactLogo ? mark?.logo??null : null,media:null,name:"",headline:"",detail:"",cta:""});
         doc.fullArtwork=true;
         doc.art={integrated:true,position:"bottom",align:"left",scale:1};
         const variants=count>1 ? await planVariations(subject,briefIntent,state.inspiration,reference??null,size,count,state.campaign) : [state.inspiration];
         const series=count>1 ? newId() : undefined;
         for(const [index,inspiration] of variants.entries()) {
           await add({name:subject+(series?" · "+(index+1):""),kind:"image",size,status:"working",doc,series,
-          ask:{photo,logo:mark?.logo,brief:{kind:"image",subject,goal:d.goal??"intro",scene:"studio",motion:"reveal",
-            business:"",color:"#ffffff",hasPhoto:!!photo,complete:{intent:{...briefIntent,facts:d.detail},inspiration,size,logo:!!mark?.logo}}}});
+          ask:{photo,logo:exactLogo?undefined:mark?.logo,brief:{kind:"image",subject,goal:d.goal??"intro",scene:"studio",motion:"reveal",
+            business:"",color:"#ffffff",hasPhoto:!!photo,complete:{intent:{...briefIntent,facts:d.detail},inspiration,size,exactLogo,logo:!exactLogo && !!mark?.logo}}}});
         }
         go("library");
         return;
@@ -213,6 +213,10 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
       <div><button type="button" className="btn main" disabled={!draftPrompt.prompt.trim()} onClick={()=>{set({prompt:draftPrompt.prompt.trim()});setAssisted(null);}}>Use prompt</button>{" "}<button type="button" className="btn" onClick={()=>setAssisted(null)}>Cancel</button></div>
     </section>}
     {!video && <LogoControl value={d.mark??{logo:null}} onBusy={setBusy} onChange={mark=>set({mark})}/>}
+    {!video && direct && d.mark?.logo && <label style={{display:"flex",alignItems:"center",gap:8,minHeight:44}}>
+      <input type="checkbox" style={{width:20,height:20,minHeight:0}} checked={keepLogo} onChange={e=>setKeepLogo(e.target.checked)}/>
+      Keep original logo as a movable layer
+    </label>}
     <details className="csRefine">
       <summary>More options{!video && !direct?" · Editable text":""}{state.inspiration?" · Reference applied":""}</summary>
       {!video && <label className="csVariants">Text and logo

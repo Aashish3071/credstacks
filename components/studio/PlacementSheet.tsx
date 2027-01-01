@@ -31,6 +31,7 @@ export function PlacementSheet({item,onClose}:{item:Item;onClose:()=>void}) {
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
   const [guides,setGuides]=useState(false);
+  const [smallView,setSmallView]=useState(false);
   const urls=useRef<string[]>([]);
   const revision=useRef(0);
   const stem=item.name.replace(/[^\p{L}\p{N}]+/gu,"-").slice(0,70)||"ad";
@@ -51,7 +52,7 @@ export function PlacementSheet({item,onClose}:{item:Item;onClose:()=>void}) {
       // Render once at the original ratio. Never feed a padded preview back to the model.
       const assets=await stillAssets(item.doc);
       if(!assets.media || (item.doc.logo&&!assets.logo)) throw Error("Reopen the ad to load its artwork.");
-      const original=await exportImage(item.doc,source);
+      const original=await exportImage(item.ask?.brief.complete?.exactLogo ? {...item.doc,logo:null} : item.doc,source);
       const from=await saveBlob(await shrink(original,1600));
       for(const size of needed){
         await add(adaptation(item,size,from));
@@ -129,8 +130,10 @@ export function PlacementSheet({item,onClose}:{item:Item;onClose:()=>void}) {
     !files.length?<button className="btn main" type="button" disabled={!targets.length||busy} onClick={prepare}>{busy?"Preparing…":"Preview selected sizes"}</button>:
     <>
       <label><input type="checkbox" checked={guides} onChange={e=>setGuides(e.target.checked)}/> Show approximate placement margins</label>
+      <label><input type="checkbox" checked={smallView} onChange={e=>setSmallView(e.target.checked)}/> Check readability at 180px</label>
+      {guides&&<small>Dashed lines approximate placement controls. They are excluded from the PNG.</small>}
       <div className={styles.grid}>{files.map((f,i)=><figure key={f.url}>
-        <div className={guides?styles.guide:undefined} data-story={targets[i].height/targets[i].width>1.6}>
+        <div style={smallView?{maxWidth:180,marginInline:"auto"}:undefined} className={guides?styles.guide:undefined} data-story={targets[i].height/targets[i].width>1.6}>
           <img src={f.url} alt={targets[i].label+" preview"}/>
         </div>
         <figcaption>{targets[i].label}</figcaption>

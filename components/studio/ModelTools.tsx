@@ -95,6 +95,7 @@ async function snapshot(doc:Doc,size:Size,assets:Assets) {
 export function ModelTools({item,doc,size,assets}:{item:Item;doc:Doc;size:Size;assets:Assets|null}) {
   const {add,left,items}=useStudio();
   const saved=linkedSizes(items,item).get(size);
+  const discussion=useRef<HTMLDetailsElement>(null);
   const history=useRef<HTMLDivElement>(null);
   const [turns,setTurns]=useState<Turn[]>([]);
   const [message,setMessage]=useState("");
@@ -117,33 +118,38 @@ export function ModelTools({item,doc,size,assets}:{item:Item;doc:Doc;size:Size;a
     setError("");
     try {
       if(!left?.on || left.confirm || left.credit<IMAGE_CREDITS) throw Error("Confirm your account and keep one image credit available.");
+      // Keep the source mark out of model input, including the flattened edit snapshot.
+      const base=complete.exactLogo ? {...doc,logo:null} : doc;
       if(task==="resize") {
         if(saved) return;
         if(doc.logo&&!assets.logo) throw Error("Wait for the logo to load.");
-        const from=await saveBlob(await snapshot(doc,complete.size,assets));
+        const from=await saveBlob(await snapshot(base,complete.size,assets));
         await add(adaptation({...item,doc},size,from));
         go("library");
         return;
       }
-      const artwork=await snapshot(doc,task==="render" ? complete.size : size,assets);
+      const artwork=await snapshot(task==="render" ? base : doc,task==="render" ? complete.size : size,assets);
       const logo=doc.logo || ask.logo;
       if(task==="render") {
         if(!proposal.trim() && !logoChanged) return;
         const nextLogo=chosenMark.logo;
         if(nextLogo && !await getBlob(nextLogo)) throw Error("Add the logo again.");
-        const logoEdit=logoChanged ? (nextLogo ?
+        const exactLogo=!!complete.exactLogo && !!nextLogo;
+        const logoEdit=complete.exactLogo && logoChanged ? "The separate logo layer is handled by the editor. Preserve the rest of the artwork." : logoChanged ? (nextLogo ?
           "Integrate the supplied logo into the finished ad. Replace the existing separate brand mark if present; keep the product packaging and all other elements unchanged." :
           "Remove the separate brand mark from the creative, leaving product packaging and other elements unchanged.") : "";
-        const edit=[logoEdit,proposal.trim()].filter(Boolean).join("\n").slice(0,1600);
+        const edit=[logoEdit,proposal.trim()].filter(Boolean).join("\n");
+        if(edit.length>1600) throw Error("Shorten the edit so the full request fits with the logo change.");
         const accent=nextLogo && chosenMark.blendLogo ? chosenMark.logoColor : undefined;
         const from=await saveBlob(artwork);
         const blank=newDoc({layout:"overlay",font:"sans",main:"#ffffff",on:"#111111",
           logo:null,media:null,name:"",headline:"",detail:"",cta:""});
+        if(exactLogo) blank.logo=nextLogo??null;
         blank.fullArtwork=true;
         blank.art={integrated:true,position:"bottom",align:"left",scale:1};
         await add({kind:"image",size,status:"working",from,doc:blank,parentId:item.id,series:item.series??item.id,
           name:ask.brief.subject+" · Revision",
-          ask:{...ask,logo:nextLogo??undefined,brief:{...ask.brief,complete:{size,intent:{...complete.intent,accent},logo:!!nextLogo,edit}}}});
+          ask:{...ask,logo:exactLogo?undefined:nextLogo??undefined,brief:{...ask.brief,complete:{size,intent:{...complete.intent,accent},exactLogo,logo:!exactLogo && !!nextLogo,edit}}}});
         go("library");
         return;
       }
@@ -152,11 +158,18 @@ export function ModelTools({item,doc,size,assets}:{item:Item;doc:Doc;size:Size;a
       body.set("artwork",artwork,"finished.jpg");
       body.set("intent",JSON.stringify(complete.intent));
       body.set("subject",ask.brief.subject);
+      body.set("placement",size);
+      body.set("lastEdit",complete.edit??"");
+      if(task==="review" && item.from && complete.edit){
+        const prior=await getBlob(item.from);
+        if(prior) body.set("previous",await shrink(prior,640),"before.jpg");
+      }
       for(const [key,id] of [["product",ask.photo],["logo",logo]] as const) {
         if(!id) continue;
         const file=await getBlob(id);
         if(file) body.set(key,key==="logo" ? file : await shrink(file,1024),key);
       }
+      if(discussion.current) discussion.current.open=true;
       const question=task==="review" ? "Check product, logo and claims" : message.trim();
       body.set("message",question);
       body.set("conversation",JSON.stringify({history:turns.slice(-4),draft:proposal}));
@@ -164,7 +177,7 @@ export function ModelTools({item,doc,size,assets}:{item:Item;doc:Doc;size:Size;a
       setTurns(previous=>[...previous,{message:question,...result}]);
       requestAnimationFrame(()=>{ if(history.current) history.current.scrollTop=history.current.scrollHeight; });
       if(task==="chat") setMessage("");
-      if(result.proposal) setProposal(result.proposal);
+      if(result.proposal && (task==="chat" || !proposal.trim())) setProposal(result.proposal);
     } catch(e) {setError(e instanceof Error ? e.message : "Couldn’t process your request.");}
     finally {lock.current=false;setBusy(false);}
   }
@@ -175,6 +188,7 @@ export function ModelTools({item,doc,size,assets}:{item:Item;doc:Doc;size:Size;a
         <button className="btn main" type="button" disabled={busy||!assets?.media} onClick={()=>run("resize")}>AI resize to {size} · {IMAGE_CREDITS} credit</button>}
       <p>The preview fits your original. AI resize creates a full-frame copy for this placement.</p>
     </div>}
+    <button type="button" className="btn" disabled={busy || !assets?.media} onClick={()=>run("review")}>Check final ad · 1 concept round</button>
     <strong>Edit with AI</strong>
     <label className="field"><span>What should change?</span>
       <textarea rows={3} disabled={busy} value={proposal} maxLength={1600} onChange={e=>setProposal(e.target.value)} placeholder="Describe your changes…"/>
@@ -186,12 +200,12 @@ export function ModelTools({item,doc,size,assets}:{item:Item;doc:Doc;size:Size;a
     </details>
     <button type="button" className="btn main" disabled={busy || (!proposal.trim() && !logoChanged) || !assets?.media} onClick={()=>run("render")}>Generate a copy · {IMAGE_CREDITS} credit</button>
     <small>Your original stays in My ads.</small>
-    <details>
+    <details ref={discussion}>
       <summary>Review or discuss this ad</summary>
       <small>Each message or review uses one concept round. Keep one image credit available.</small>
-    <button type="button" className="btn" disabled={busy || !assets?.media} onClick={()=>run("review")}>Check product, logo and claims</button>
+
     <div role="log" style={{maxHeight:"32vh",overflowY:"auto",whiteSpace:"pre-wrap"}} ref={history}>
-      {turns.map((turn,i)=><div key={i}><strong>{turn.message}</strong><p>{turn.answer}</p></div>)}
+      {turns.map((turn,i)=><div key={i}><strong>{turn.message}</strong><p>{turn.answer}</p>{turn.proposal && turn.proposal!==proposal && <button type="button" className="btn" disabled={busy} onClick={()=>setProposal(turn.proposal)}>Use suggested edit</button>}</div>)}
     </div>
     <label className="field"><span>Discuss changes</span>
       <textarea rows={2} disabled={busy} value={message} maxLength={1200} onChange={e=>setMessage(e.target.value)} placeholder="What would make this more persuasive?"/>

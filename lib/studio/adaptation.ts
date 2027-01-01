@@ -18,10 +18,12 @@ export function adaptation(parent:Item, size:Size, from:string):Omit<Item,"id"|"
     logo:null,media:null,name:"",headline:"",detail:"",cta:""});
   doc.fullArtwork=true;
   doc.art={integrated:true,position:"bottom",align:"left",scale:1};
-  const logo=parent.doc.logo||ask.logo;
+  const exactLogo=!!source.exactLogo && !!parent.doc.logo;
+  if(exactLogo) doc.logo=parent.doc.logo;
+  const logo=exactLogo ? undefined : parent.doc.logo||ask.logo;
   return {kind:"image",size,status:"working",from,doc,parentId:parent.id,series:parent.series??parent.id,
     name:ask.brief.subject+" · "+(size==="1.91:1"?"Google landscape":size==="9:16"?"Story & Snap":size),
-    ask:{...ask,logo,brief:{...ask.brief,complete:{size,intent:source.intent,logo:!!logo,adaptation:true,edit:placementDirection(size)}}}};
+    ask:{...ask,logo,brief:{...ask.brief,complete:{size,intent:source.intent,exactLogo,logo:!!logo,adaptation:true,edit:placementDirection(size)}}}};
 }
 
 export function linkedSizes(items:Item[],parent:Item) {

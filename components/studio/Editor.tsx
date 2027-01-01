@@ -59,14 +59,16 @@ export function Editor({ item }: { item: Item }) {
     const now = Date.now();
     const same = key && group.current.key === key && now - group.current.at < 1200;
     group.current = { key, at: now };
-    if (!same) setPast((p) => [...p.slice(-59), latest.current]);
+    const before = latest.current;
+    if (!same) setPast((p) => [...p.slice(-59), before]);
     setNext([]);
     setDoc(make);
   };
   const step = (from: Doc[], setFrom: typeof setPast, setTo: typeof setPast) => {
     if (!from.length) return;
     group.current = { key: "", at: 0 };
-    setTo((t) => [...t, latest.current]);
+    const before = latest.current;
+    setTo((t) => [...t, before]);
     setDoc(from[from.length - 1]);
     setFrom(from.slice(0, -1));
     setTyping(false);
@@ -543,7 +545,7 @@ export function Editor({ item }: { item: Item }) {
         ) : (
           <>
             {!video && item.ask?.brief.complete ? <ModelTools key={item.id+size} item={item} doc={doc} size={size} assets={assets}/> : !video && <Refine key={item.id} item={item} doc={doc} size={size} assets={assets}/> }
-            <p>{item.ask?.brief.complete ? "Original text and logo are part of the image. Use Words to add new layers." : "Tap anything on the ad to change it. Drag it to move it."}</p>
+            <p>{item.ask?.brief.complete ? item.ask.brief.complete.exactLogo ? "Drag your original logo to move it. Use AI to change the printed copy." : "Original text and logo are part of the image. Use Words to add new layers." : "Tap anything on the ad to change it. Drag it to move it."}</p>
             <div className="switch" role="group" aria-label="What to change">
               <button type="button" aria-pressed={!looks} onClick={() => setLooks(false)}>Words</button>
               <button type="button" aria-pressed={looks} onClick={() => setLooks(true)}>Look</button>
