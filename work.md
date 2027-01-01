@@ -1,10 +1,10 @@
 # Credstacks — development log
 
-**Updated 1 January 2027 · Merged to main through [PR #49](https://github.com/Aashish3071/credstacks/pull/49)**
+**Updated 1 January 2027 · Merged to main through [PR #50](https://github.com/Aashish3071/credstacks/pull/50)**
 
 Merged #37 (5eee3d9) into main, retargeted #38 to main and merged it (016eac6). Both Vercel previews passed.
 
-## 1 January 2027 · User-led creative production (proposed, not merged)
+## 1 January 2027 · User-led creative production (merged #50 at b684d11)
 
 ### Product direction agreed
 
@@ -12,7 +12,7 @@ Merged #37 (5eee3d9) into main, retargeted #38 to main and merged it (016eac6). 
 - Remove advertising psychology/customer profiling and autonomous visual research from the launch scope. No automatic creative memory, style rotation, campaign research or mandatory pre-generation strategy step. Explicit reference analysis and deliberate campaign continuity can remain optional.
 - Lessons from prior generations and the creative bootcamp discussion: design is more than a product cutout and text; typography, logo, hook, composition and art direction have to form one creative. Advertising adaptations need true native compositions for each placement, not distorted art or padded feed exports. UGC needs a consistent creator actually showing and using the product, with motivated camera angles and continuous intelligible speech, not interchangeable talking heads, static product inserts or extra hands. These are quality goals, not preset aesthetics. Product labels, source facts, voice continuity and correct logo identity remain factual/technical quality concerns.
 
-### Changes in this proposal
+### Changes shipped
 
 - Assist is an optional Gateway prompt-writing request for static, product-video and UGC briefs. It uses the current user prompt, format, placement, product facts and attached product/logo only. It returns a draft the user can edit, accept or cancel. It consumes one existing concept round (requires an available image credit but does not spend one); it never starts image or video generation. Generate or Preview concepts remains an explicit user action. Changing the brief invalidates a stale draft.
 - Static model-only composition remains the default: the model creates complete artwork, copy and logo as one image. Creative instructions prioritize user direction; no inferred customer profile or mandatory design pattern. Optional editable layers remain available; their automatic planning no longer retrieves recent campaigns or fixed creative categories. Direct landscape selection retains its native ratio.
