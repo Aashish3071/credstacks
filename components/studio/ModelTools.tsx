@@ -8,6 +8,7 @@ import { IMAGE_CREDITS } from "@/lib/studio/credits";
 import { shrink, exportImage } from "@/lib/studio/media";
 import { getBlob, saveBlob, type Item } from "@/lib/studio/store";
 import { go, useStudio } from "./Studio";
+import { LogoControl, type LogoChoice } from "./LogoControl";
 
 export async function planVariations(subject:string,intent:unknown,direction:string|undefined,photo:Blob|null,size:Size,count:number,campaign=false):Promise<string[]> {
   const body=new FormData();
@@ -103,6 +104,11 @@ export function ModelTools({item,doc,size,assets}:{item:Item;doc:Doc;size:Size;a
   const lock=useRef(false);
   const ask=item.ask;
   const complete=ask?.brief.complete;
+  const currentLogo=doc.logo||ask?.logo||null;
+  const [mark,setMark]=useState<LogoChoice|null>(null);
+  const originalMark:LogoChoice={logo:currentLogo,blendLogo:!!complete?.intent.accent,logoColor:complete?.intent.accent};
+  const chosenMark=mark??originalMark;
+  const logoChanged=!!mark && (mark.logo!==originalMark.logo || !!mark.blendLogo!==!!originalMark.blendLogo || (mark.blendLogo && mark.logoColor!==originalMark.logoColor));
 
   async function run(task:"review"|"chat"|"render"|"resize") {
     if(!ask || !complete || !assets?.media || lock.current) return;
@@ -122,7 +128,14 @@ export function ModelTools({item,doc,size,assets}:{item:Item;doc:Doc;size:Size;a
       const artwork=await snapshot(doc,task==="render" ? complete.size : size,assets);
       const logo=doc.logo || ask.logo;
       if(task==="render") {
-        if(!proposal.trim()) return;
+        if(!proposal.trim() && !logoChanged) return;
+        const nextLogo=chosenMark.logo;
+        if(nextLogo && !await getBlob(nextLogo)) throw Error("Add the logo again.");
+        const logoEdit=logoChanged ? (nextLogo ?
+          "Integrate the supplied logo into the finished ad. Replace the existing separate brand mark if present; keep the product packaging and all other elements unchanged." :
+          "Remove the separate brand mark from the creative, leaving product packaging and other elements unchanged.") : "";
+        const edit=[logoEdit,proposal.trim()].filter(Boolean).join("\n").slice(0,1600);
+        const accent=nextLogo && chosenMark.blendLogo ? chosenMark.logoColor : undefined;
         const from=await saveBlob(artwork);
         const blank=newDoc({layout:"overlay",font:"sans",main:"#ffffff",on:"#111111",
           logo:null,media:null,name:"",headline:"",detail:"",cta:""});
@@ -130,7 +143,7 @@ export function ModelTools({item,doc,size,assets}:{item:Item;doc:Doc;size:Size;a
         blank.art={integrated:true,position:"bottom",align:"left",scale:1};
         await add({kind:"image",size,status:"working",from,doc:blank,parentId:item.id,series:item.series??item.id,
           name:ask.brief.subject+" · Revision",
-          ask:{...ask,logo,brief:{...ask.brief,complete:{size,intent:complete.intent,logo:!!logo,edit:proposal.trim()}}}});
+          ask:{...ask,logo:nextLogo??undefined,brief:{...ask.brief,complete:{size,intent:{...complete.intent,accent},logo:!!nextLogo,edit}}}});
         go("library");
         return;
       }
@@ -166,7 +179,12 @@ export function ModelTools({item,doc,size,assets}:{item:Item;doc:Doc;size:Size;a
     <label className="field"><span>What should change?</span>
       <textarea rows={3} disabled={busy} value={proposal} maxLength={1600} onChange={e=>setProposal(e.target.value)} placeholder="Describe your changes…"/>
     </label>
-    <button type="button" className="btn main" disabled={busy || !proposal.trim() || !assets?.media} onClick={()=>run("render")}>Generate a copy · {IMAGE_CREDITS} credit</button>
+    <details>
+      <summary>Change logo</summary>
+      <fieldset disabled={busy} style={{border:0,padding:0,minWidth:0}}><LogoControl value={chosenMark} onChange={setMark} onBusy={setBusy} editor/></fieldset>
+      <small>Apply the logo changes with Generate a copy. The original is unchanged.</small>
+    </details>
+    <button type="button" className="btn main" disabled={busy || (!proposal.trim() && !logoChanged) || !assets?.media} onClick={()=>run("render")}>Generate a copy · {IMAGE_CREDITS} credit</button>
     <small>Your original stays in My ads.</small>
     <details>
       <summary>Review or discuss this ad</summary>
@@ -184,3 +202,4 @@ export function ModelTools({item,doc,size,assets}:{item:Item;doc:Doc;size:Size;a
     {error && <p role="alert">{error}</p>}
   </section>;
 }
+
