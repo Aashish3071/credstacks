@@ -4,6 +4,19 @@
 
 Merged #37 (5eee3d9) into main, retargeted #38 to main and merged it (016eac6). Both Vercel previews passed.
 
+## 1 January 2027 · Production checks after PR #50
+
+Six image credits submitted across three Feed originals, one revision and two AI adaptations. Associated planning covered two Assist drafts, ad discussion, quality review and two video briefs. No video render or purchase. The account displayed Unlimited so this records displayed action costs, not an invoice.
+
+- NOVA sneakers — Assist expanded the short brief into editable art direction. Removed placeholder guidance and accepted the draft before generating. A second bakery draft was cancelled and preserved the short brief. Generated names truncate long prompts mid-word.
+- NOVA Feed 1080 × 1350, Meta Story / Snap 1080 × 1920 and Google landscape 1200 × 628 exported at exact dimensions. Both variants fill the frame and preserve the headline and shoe. Check Story CTA clearance and small landscape copy before placement. No platform upload tested.
+- KOPA iced espresso — direct prompt and separate chat revision exported at 1080 × 1350. Compare versions opened. The proposal specified replacement with “Beat the queue.” The render retained “Coffee” above the new line. The can and splash look convincing but the copy fails acceptance.
+- SUGAR Ace Of Face — link imported the image and facts. Saved logo with blending enabled produced a 1080 × 1350 ad. Review caught a missing circular emblem in the header and extra descriptive copy. Change logo retained blend mode. Look exposed style controls. Words added a headline. Immediate Undo left the test headline visible, so it was cleared manually and verified empty after reload.
+- Both planners returned three concepts. Product video estimated 11–12 credits for 18–19 seconds. UGC Custom with Maya reached 30-second review at 15 credits. Saved a revised script and camera direction for the 13–21 second application shot. Actual video, audio and hand accuracy remain unverified.
+- Local touch Chromium fixture using main CSS and reconstructed composer markup at 320, 360, 390, 430 and 768 CSS pixels showed no horizontal overflow. Tested control centres were reachable and controls at least 44px tall. Changed ratio, filled draft and tapped Use prompt. This excludes React wiring, real mobile Safari, device keyboard and authenticated mobile rendering.
+
+Next verify headline replacement, uploaded mark fidelity and unsupported copy against the finished pixels. Reproduce Undo after input blur. Check real mobile and ad placement overlays. No automatic retries or preset creative styles.
+
 ## 1 January 2027 · User-led creative production (merged #50 at b684d11)
 
 ### Product direction agreed
