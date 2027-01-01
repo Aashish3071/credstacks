@@ -2,6 +2,15 @@
 
 **Updated 1 January 2027 · Merged to main through [PR #50](https://github.com/Aashish3071/credstacks/pull/50)**
 
+## 1 January 2027 · Static creative fidelity and review ([PR #51](https://github.com/Aashish3071/credstacks/pull/51), open)
+
+- Preserve prompt-led design. Optional original-logo mode retains the uploaded artwork as a movable layer. The first position uses local contrast and image detail, with no style library or fixed creative layout. Verify each mark visually, especially multi-colour marks. AI composition remains available.
+- Suppress conflicting original prompt text during revisions, ask for whole-phrase replacement across type styles and compare the prior image and requested changes during an explicit review. Review includes spelling, claims, branding and placement readability. No silent paid retries. Added small-size placement preview and improved independent variant instructions.
+- Capture editor history at event time to prevent a deferred updater reading the changed document. Preserve original marks outside flattened revision and resize references.
+- Exposed Google landscape (1.91:1) directly in the static composer. All 38 targeted tests passed across Assist, static art, product protection, placements and creative quality.
+- Local touch tests passed at 320, 360, 390, 430, 768 and 1366 px in Chromium. Checked landscape selection, switching back to Feed, Assist review and edits, original-logo rendering, Undo and Redo, Look and Words, final review, 1080 × 1350 PNG preview, 180 px readability and placement guides. No horizontal overflow observed.
+- Local tests simulated account, storage and AI responses. The Vercel preview required a connected Studio account for Assist and product import. PR remains open by request. No production tests, image credits or video renders. Live model fidelity, AI resizes and physical iPhone behavior remain unverified.
+
 Merged #37 (5eee3d9) into main, retargeted #38 to main and merged it (016eac6). Both Vercel previews passed.
 
 ## 1 January 2027 · Production checks after PR #50

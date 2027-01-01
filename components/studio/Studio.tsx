@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { currentPerson, deleteAccount, sendConfirmation, signOut, type Person } from "@/lib/studio/account";
 import * as api from "@/lib/studio/api";
 import type { Pack } from "@/lib/studio/recipes";
+import { positionMark } from "@/lib/studio/markPlacement";
 import { reviewDesign } from "@/lib/studio/review";
 import { place } from "@/lib/studio/variation";
 import { loadFonts } from "@/lib/studio/draw";
@@ -115,6 +116,8 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
           const editing=!!ask.brief.complete?.edit;
           const artwork=editing && item.from ? await getBlob(item.from) : null;
           if(editing && !artwork) throw new Error("The original artwork is missing. Reopen the ad.");
+          const layer=ask.brief.complete?.exactLogo ? await pictureOf(item.doc.logo) : null;
+          if(ask.brief.complete?.exactLogo && !layer) throw Error("Your original logo is missing. Add it again.");
           const made = await api.makeImage(ask.brief, photo ? await shrink(photo, editing ? 1024 : 1600) : null,logo,artwork);
           if (!current()) return;
           const file = ask.brief.complete ? made.file : await shrink(made.file);
@@ -123,6 +126,10 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
           let doc = item.doc;
           if (photo && doc.art?.integrated) {
             doc={...doc,art:{...doc.art,regions:made.regions,guard:doc.art.autoReview}};
+          }
+          if(layer) {
+            try { doc=positionMark(doc,item.size,await openPicture(file),layer); }
+            catch { say("Check logo position in the editor."); }
           }
           if (doc.art?.autoReview) {
             try {
