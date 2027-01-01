@@ -2,14 +2,14 @@
 
 import { StyleReference, planVariations } from "./ModelTools";
 import { LogoControl } from "./LogoControl";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { projects } from "./Conversation";
 import { SymbolIcon } from "./Symbol";
+import { ASSIST_LIMIT } from "@/lib/studio/assist";
 import { concepts } from "@/lib/studio/api";
 import { goals, langs, type Pack } from "@/lib/studio/recipes";
 import { IMAGE_CREDITS, UGC_CREDITS, PRODUCT_VIDEO_CREDITS } from "@/lib/studio/credits";
 import { sizes, fonts, newDoc, readableOn } from "@/lib/studio/doc";
-import { recentDirections } from "@/lib/studio/variation";
 import { copyPolicy, productLink, staticSubject, type Direction, type Intent } from "@/lib/studio/direction";
 import { newId, getBlob } from "@/lib/studio/store";
 import { shrink } from "@/lib/studio/media";
@@ -34,7 +34,7 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
   d: Draft; photo: string | null; set: (change: Partial<Draft>) => void;
   busy: boolean; pendingLink: boolean; setBusy: (v:boolean) => void; fail: (message:string) => void;
 }) {
-  const { left, add, brand, items } = useStudio();
+  const { left, add, brand } = useStudio();
   const lock = useRef(false);
   const state: CreativeState = d.creative ?? {
     intent: { facts:d.detail, audience:"", objective:"", style:d.prompt ?? "", language:"English" },
@@ -52,13 +52,44 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
     : update({options:options.map((x,i) => i === selected ? {...x,...patch} : x)});
   const format = d.format ?? "image";
   const video = format !== "image";
-  const size = d.size==="1.91:1" ? "4:5" : d.size ?? "4:5";
+  const size = direct ? d.size ?? "4:5" : d.size==="1.91:1" ? "4:5" : d.size ?? "4:5";
   const count=direct && !video && (state.variants===2 || state.variants===3) ? state.variants : 1;
   const cost = format==="ugc" ? UGC_CREDITS : video ? PRODUCT_VIDEO_CREDITS : IMAGE_CREDITS*count;
   const ugc=format==="ugc";
   const url = productLink(intent.style);
   const upload = useRef<HTMLInputElement>(null);
   const subject = staticSubject(d.subject, photo, intent.style, intent.facts);
+  const assistSource=JSON.stringify([intent,d.subject,d.detail,photo,d.mark,format,size,d.lang]);
+  const [assisted,setAssisted]=useState<{source:string;prompt:string}|null>(null);
+  const draftPrompt=assisted?.source===assistSource ? assisted : null;
+  async function assist() {
+    if(busy || lock.current || pendingLink || !intent.style.trim()) return;
+    if(url) return fail("Import the product link first, then describe the ad.");
+    if(!left?.on || left.confirm || left.credit<IMAGE_CREDITS) return fail("Confirm your account and keep one image credit available for Assist.");
+    lock.current=true;
+    setBusy(true);
+    fail("");
+    setAssisted(null);
+    try {
+      const body=new FormData();
+      body.set("task","assist");
+      body.set("intent",JSON.stringify({...intent,facts:d.detail,accent:d.mark?.logo && d.mark.blendLogo ? d.mark.logoColor : undefined,language:video?(langs.find(l=>l.id===d.lang)?.label??intent.language):intent.language}));
+      body.set("subject",d.subject);
+      body.set("format",format);
+      body.set("size",video?"9:16":size);
+      for(const [key,id] of [["product",photo],["logo",d.mark?.logo]] as const) {
+        if(!id) continue;
+        const blob=await getBlob(id);
+        if(!blob) throw Error("Add the "+key+" again.");
+        body.set(key,key==="logo"?blob:await shrink(blob,1024),key);
+      }
+      const res=await fetch("/api/studio/feedback",{method:"POST",body});
+      const result=await res.json();
+      if(!res.ok || typeof result.prompt!=="string" || !result.prompt.trim()) throw Error(result.error||"Assist unavailable.");
+      setAssisted({source:assistSource,prompt:result.prompt});
+    } catch(e) {fail(e instanceof Error?e.message:"Assist unavailable.");}
+    finally {lock.current=false;setBusy(false);}
+  }
   async function run(plan: boolean) {
     if (busy || lock.current) return;
     if (pendingLink) return fail("Import the product link or cancel it first.");
@@ -90,7 +121,7 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
       const { clean, noButton } = copyPolicy(intent.style);
       const mark=d.mark;
       const accent=mark?.logo && mark.blendLogo ? mark.logoColor : undefined;
-      const briefIntent=accent ? {...intent,accent} : intent;
+      const briefIntent={...intent,accent};
       if(direct && !plan) {
         // Empty, integrated overlay means the canvas shows the original pixels
         // without a second logo, type, adaptive placement or editorial fade.
@@ -113,11 +144,6 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
         const body = new FormData();
         body.set("subject",subject);
         body.set("size",size);
-        const recent = items.filter(i=>i.kind==="image" && i.status!=="failed" && i.ask?.brief.art &&
-          ((subject!=="Product in the reference photo" && i.ask.brief.subject.trim().toLowerCase()===subject.toLowerCase()) || (photo && i.ask.photo===photo)))
-          .sort((a,b)=>b.created-a.created).slice(0,6)
-          .map(i=>({...i.ask!.brief.art!.direction,...i.doc.art,font:i.doc.font}));
-        body.set("recent",JSON.stringify(recentDirections([...options,...recent])));
         if (!plan) body.set("mode","auto");
         body.set("intent",JSON.stringify(briefIntent));
         if (reference) body.set("photo",await shrink(reference,1024),"photo.jpg");
@@ -145,7 +171,7 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
       doc.art = {position,align,scale,integrated:true,autoReview:auto && (!clean || !!mark?.logo)};
       await add({name:subject+" · "+direction.title,kind:"image",size,status:"working",doc,
         ask:{photo,brief:{kind:"image",subject,goal:d.goal ?? "intro",scene:"studio",motion:"reveal",
-          color,business:"",hasPhoto:!!photo,art:{intent:briefIntent,direction,size}}}});
+          color,business:"",hasPhoto:!!photo,art:{intent:briefIntent,direction,size:size==="1.91:1"?"4:5":size}}}});
       go("library");
     } catch (e) { fail(e instanceof Error ? e.message : "Please try again."); }
     finally { lock.current = false; setBusy(false); }
@@ -159,6 +185,7 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
       <textarea id="csPrompt" aria-label="Creative prompt or product link" maxLength={1500} placeholder="Describe your ad or paste a product link…"
         value={intent.style} onChange={e=>set({prompt:e.target.value})}
         onPaste={e=>{const image=e.clipboardData.files[0];if(image?.type.startsWith("image/")){e.preventDefault();void takePhoto(image);}}}/>
+      <div className={styles.assistAction}><button type="button" className="btn" disabled={pendingLink || !intent.style.trim() || !!url} onClick={assist}><SymbolIcon name="bulb"/> Assist <small>· 1 concept round</small></button></div>
       <div className="csTools">
         <input ref={upload} hidden type="file" accept="image/*" aria-label="Reference image" onChange={e=>{void takePhoto(e.target.files?.[0]);e.target.value="";}}/>
         <button onClick={()=>upload.current?.click()}><SymbolIcon name="add"/>{photo?"Replace":"Add image"}</button>
@@ -171,14 +198,20 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
         </label>
         {video ? <span>{ugc?"30 sec · ":""}9:16</span> : <label>{size}<SymbolIcon name="down"/>
           <select aria-label="Aspect ratio" value={size} onChange={e=>set({size:e.target.value as Draft["size"]})}>
-            {sizes.map(x=><option key={x.id} value={x.id}>{x.id} · {x.label}</option>)}
+            {sizes.filter(x=>direct || x.id!=="1.91:1").map(x=><option key={x.id} value={x.id}>{x.id} · {x.label}</option>)}
           </select>
         </label>}
-        <button className="csGo" disabled={pendingLink} onClick={()=>run(false)}>
+        <button className="csGo" disabled={pendingLink || !!draftPrompt} onClick={()=>run(false)}>
           {busy?"Working…":url?"Import product":video?"Preview 3 concepts":<>Generate{count>1?" "+count:""} <span><SymbolIcon name="coins"/>{cost}<span className="unseen"> {cost===1?"credit":"credits"}</span></span></>}
         </button>
       </div>
     </div>
+    {draftPrompt && <section className={styles.assist} aria-label="Review assisted prompt">
+      <label htmlFor="assistedPrompt"><strong>Review your prompt</strong></label>
+      <textarea id="assistedPrompt" rows={6} maxLength={ASSIST_LIMIT} value={draftPrompt.prompt} onChange={e=>setAssisted({...draftPrompt,prompt:e.target.value})}/>
+      <small>Edit this draft, then use it in Studio. Nothing is generated automatically.</small>
+      <div><button type="button" className="btn main" disabled={!draftPrompt.prompt.trim()} onClick={()=>{set({prompt:draftPrompt.prompt.trim()});setAssisted(null);}}>Use prompt</button>{" "}<button type="button" className="btn" onClick={()=>setAssisted(null)}>Cancel</button></div>
+    </section>}
     {!video && <LogoControl value={d.mark??{logo:null}} onBusy={setBusy} onChange={mark=>set({mark})}/>}
     <details className="csRefine">
       <summary>More options{!video && !direct?" · Editable text":""}{state.inspiration?" · Reference applied":""}</summary>
@@ -264,3 +297,4 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
     </div>}
   </fieldset>;
 }
+

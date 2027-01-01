@@ -14,3 +14,13 @@
 .panel :focus-visible { outline:3px solid #97351f; outline-offset:3px }
 @media(max-width:600px){.actions button { width:100% } .cards {grid-template-columns:1fr} }
 .panel.panel input[type="checkbox"] { width:20px; height:20px; min-height:0; padding:0; margin:12px 6px 12px 0; vertical-align:middle; accent-color:#ad351b }
+
+.assist { display:grid; gap:10px; margin:12px 0; padding:14px; border:1px solid #ded8d4; border-radius:14px; background:white; min-width:0; }
+.assist textarea { width:100%; box-sizing:border-box; resize:vertical; padding:12px; font:inherit; border:1px solid #aaa; border-radius:8px; min-width:0; }
+.assist small { color:#636363; }
+.assist > div { display:flex; flex-wrap:wrap; gap:8px; }
+
+.assistAction {display:flex;justify-content:flex-end;padding:0 0 6px;}
+.assistAction button {display:flex;align-items:center;gap:5px;min-height:44px;font-size:14px;}
+.assistAction svg {width:16px;height:16px;}
+.assistAction small {font-size:12px;font-weight:400;}

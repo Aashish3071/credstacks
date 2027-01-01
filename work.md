@@ -1,8 +1,29 @@
 # Credstacks — development log
 
-**Updated 31 December 2026 · Merged to main through [PR #49](https://github.com/Aashish3071/credstacks/pull/49)**
+**Updated 1 January 2027 · Merged to main through [PR #49](https://github.com/Aashish3071/credstacks/pull/49)**
 
 Merged #37 (5eee3d9) into main, retargeted #38 to main and merged it (016eac6). Both Vercel previews passed.
+
+## 1 January 2027 · User-led creative production (proposed, not merged)
+
+### Product direction agreed
+
+- Credstacks is an AI advertising production studio, not a marketing research agency, a template editor or a general-purpose storytelling tool. Start with a prompt, product URL or reference image; make static ads, product videos and creator-led UGC. A simple brief should be sufficient. The user determines what to advertise and what style, copy, benefits and details to include.
+- Remove advertising psychology/customer profiling and autonomous visual research from the launch scope. No automatic creative memory, style rotation, campaign research or mandatory pre-generation strategy step. Explicit reference analysis and deliberate campaign continuity can remain optional.
+- Lessons from prior generations and the creative bootcamp discussion: design is more than a product cutout and text; typography, logo, hook, composition and art direction have to form one creative. Advertising adaptations need true native compositions for each placement, not distorted art or padded feed exports. UGC needs a consistent creator actually showing and using the product, with motivated camera angles and continuous intelligible speech, not interchangeable talking heads, static product inserts or extra hands. These are quality goals, not preset aesthetics. Product labels, source facts, voice continuity and correct logo identity remain factual/technical quality concerns.
+
+### Changes in this proposal
+
+- Assist is an optional Gateway prompt-writing request for static, product-video and UGC briefs. It uses the current user prompt, format, placement, product facts and attached product/logo only. It returns a draft the user can edit, accept or cancel. It consumes one existing concept round (requires an available image credit but does not spend one); it never starts image or video generation. Generate or Preview concepts remains an explicit user action. Changing the brief invalidates a stale draft.
+- Static model-only composition remains the default: the model creates complete artwork, copy and logo as one image. Creative instructions prioritize user direction; no inferred customer profile or mandatory design pattern. Optional editable layers remain available; their automatic planning no longer retrieves recent campaigns or fixed creative categories. Direct landscape selection retains its native ratio.
+- Conversational changes and quality reviews focus on the requested edit, design coherence and source evidence. The user can change or remove a logo or its blending preference in AI Edit and generate a separate revision while preserving the original. Logo blending is an art-direction instruction, not a guarantee that a model reproduces every mark perfectly.
+- Dynamic storyboard/script instructions use the submitted prompt and product facts, with camera starting and ending framing, motion, light, product interactions and dialogue coordinated. The engine no longer sends history unless reuse style is explicitly chosen. No generic fallback storyboards when model planning fails. UGC clip prompts no longer force a single crooked phone look or predetermined talking-shot camera moves. The presenter can use first-person language to describe visible actions, without invented experience or testimonials. Existing single-presenter, shot-duration, audio, anatomy and product-fidelity checks remain to support working renders and accurate ads. Existing Auto/Custom review, credit estimates, previews and resumable render pipeline are retained.
+- All provider requests continue through the existing Vercel AI Gateway implementation. No new billing or model provider.
+
+### Verification and remaining work
+
+- 42 local regression tests passed, plus mocked API and composer checks, including Assist's ordered references, draft-only response, blank-input rejection, zero image credit spend, model-only creation, reference validation, edit/refund, UGC timing and no silent generic storyboard fallback. Component bundle compiled. Desktop/mobile browser interactions could not be executed: the local Chromium launcher has no installed browser binary. The partial typecheck still reports existing missing provider/media dependency errors; Vercel preview passed for the implementation in PR #50 (7300c53).
+- No live model submissions or credits spent in this change. Confirm Assist review/cancel/apply on mobile and desktop; generate prompt-only and product-linked ads with exact logos and text, test conversational changes and native sizes. Run a fresh 30-second UGC product demo with approved storyboard and verify actual voice, playback, label, anatomy, product usage, latency and cost. Then evaluate commercial launch readiness. Do not claim output quality or reliable launch until validated.
 
 ## 31 December 2026 · Native AI placement resizing (merged #49 at 654b1ee)
 
@@ -407,3 +428,4 @@ Merged into main as `aff1fa83a4ae772b188c04a2a1a836a303a3d5fe` on the owner's re
 - **Tested with stand-in AI answers only.** A local Postgres run covered no credits, a full UGC ad, replacing a shot, a failed shot, a failed presenter picture, a script that is too long, a failed voice, resuming, a product video and an image pack with a clip. Each ended with the right credits.
 - **First image test, 28 December.** 11 pictures from text only, about $0.27 of the owner's gateway credit, on GPT Image 2.6, FLUX 3.1, Seedream 5.5 and Muse Image 2.0. Seedream prints "AI generated" on its pictures. The owner chose Muse, which sometimes adds small touches to labels. No customer photo was used, so keeping a real product accurate is untested.
 - **Outstanding.** No finished ad was made with real AI, so video quality, lip sync, the match between the filmed and generated voices, real costs and the failure rate are unknown. Sign-in to the gateway without a key worked in the build but is untested in background work. Payments and monthly credits aren't built. Accounts don't have a plan yet, so the studio can't refuse UGC on the Starter plan until they do.
+

@@ -827,7 +827,7 @@ export async function concepts(who: Who, pack: Pack, direction?: string, reuseSt
   const avatar = entries.find(e => e?.kind === "Avatars" && e.preferred);
   const voice = entries.find(e => e?.kind === "Voices" && e.preferred)?.voice;
   const history:ReturnType<typeof fingerprint>[]=[];
-  if(pack.adType==="ugc"){
+  if(pack.adType==="ugc" && reuseStyle){
     const result=await pool.query<{data:{concepts:Concept[];selected:number}}>(
       `select data from studio_items where user_id=$1 and data->>'record'='storyboard'
        and data->'pack'->>'adType'='ugc' and (lower(data->'pack'->>'subject')=lower($2) or data->'pack'->>'photo'=$3)
@@ -840,9 +840,9 @@ export async function concepts(who: Who, pack: Pack, direction?: string, reuseSt
   const planning = newId();
   const plans = await usageScope.run({ planning }, () => planConcepts(pack, clean(String(brand.type ?? ""), 60), asPhoto(photo), think, canMake(), {
     direction, history, reuseStyle,
-    description: clean(String(brand.description ?? ""), 320),
-    avatar: clean(String(avatar?.detail ?? ""), 250),
-    voice: voice === "male" || voice === "female" ? voice : undefined,
+    description: reuseStyle ? clean(String(brand.description ?? ""), 320) : "",
+    avatar: reuseStyle ? clean(String(avatar?.detail ?? ""), 250) : "",
+    voice: reuseStyle && (voice === "male" || voice === "female") ? voice : undefined,
   }));
   if(pack.adType==="ugc" && previews){
     const notes=plans.flatMap((c,i)=>[
