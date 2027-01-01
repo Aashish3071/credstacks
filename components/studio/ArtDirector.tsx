@@ -9,7 +9,7 @@ import { ASSIST_LIMIT } from "@/lib/studio/assist";
 import { concepts } from "@/lib/studio/api";
 import { goals, langs, type Pack } from "@/lib/studio/recipes";
 import { IMAGE_CREDITS, UGC_CREDITS, PRODUCT_VIDEO_CREDITS } from "@/lib/studio/credits";
-import { sizes, fonts, newDoc, readableOn } from "@/lib/studio/doc";
+import { imageSizes, fonts, newDoc, readableOn } from "@/lib/studio/doc";
 import { copyPolicy, productLink, staticSubject, type Direction, type Intent } from "@/lib/studio/direction";
 import { newId, getBlob } from "@/lib/studio/store";
 import { shrink } from "@/lib/studio/media";
@@ -198,7 +198,7 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
         </label>
         {video ? <span>{ugc?"30 sec · ":""}9:16</span> : <label>{size}<SymbolIcon name="down"/>
           <select aria-label="Aspect ratio" value={size} onChange={e=>set({size:e.target.value as Draft["size"]})}>
-            {sizes.filter(x=>direct || x.id!=="1.91:1").map(x=><option key={x.id} value={x.id}>{x.id} · {x.label}</option>)}
+            {imageSizes.filter(x=>direct || x.id!=="1.91:1").map(x=><option key={x.id} value={x.id}>{x.id} · {x.label}</option>)}
           </select>
         </label>}
         <button className="csGo" disabled={pendingLink || !!draftPrompt} onClick={()=>run(false)}>
