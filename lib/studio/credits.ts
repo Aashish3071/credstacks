@@ -13,7 +13,7 @@ export const SINGLE_CLIP_SECONDS = 6;
 export const SINGLE_CLIP_CREDITS = forSeconds(SINGLE_CLIP_SECONDS);
 
 // Free rounds of storyboards in 30 days, for an account that has spent this many credits in that time.
-export const roundsFor = (spent: number) => 10 + Math.floor(Math.max(0, spent) / 3);
+export const roundsFor = (spent: number, unlimited = false) => unlimited ? Infinity : 10 + Math.floor(Math.max(0, spent) / 3);
 
 type Lasting = { seconds: number; view?: string }[];
 // Each filmed shot is paid for by itself, so a failed one can be given back alone. The end card goes with the last shot.

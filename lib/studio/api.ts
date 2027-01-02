@@ -35,7 +35,7 @@ export async function makeImage(brief:Brief,photo:Blob|null,logo?:Blob|null,artw
   catch { boxes=[]; }
   let markRegions=null;
   try { markRegions=readLogoRegions(JSON.parse(response.headers.get("X-Studio-Mark-Regions")||"null")); } catch { /* unverified */ }
-  return {file:await response.blob(),regions:readRegions(boxes),markRegions};
+  return {file:await response.blob(),regions:readRegions(boxes),markRegions,unchecked:response.headers.get("X-Studio-Check")==="unchecked"};
 }
 
 // main is the brand colour the clip's last frame ends on.

@@ -107,13 +107,14 @@ const priceOf = (kind: Kind, input: Input) =>
 // One request at a time per account, so two taps can't spend the same credits twice.
 const queueUp = (db: PoolClient, user: string) => db.query(`select 1 from "user" where id = $1 for update`, [user]);
 
-async function afford(db: PoolClient, user: string, need: number) {
+async function afford(db: PoolClient, user: string, need: number): Promise<{ unlimited: boolean }> {
   if (!aiOn()) throw notAvailable();
   const has = await left(db, user);
   if (has.credit < need) {
     if (has.confirm) throw new Shown("Confirm your email first. The note at the top of the studio can send you a new link.", 403);
     throw new Shown(`This needs ${need} credits and you have ${Math.max(0, has.credit)} left.`, 402);
   }
+  return { unlimited: has.credit >= NO_LIMIT };
 }
 
 // ---- Asking for work
@@ -778,6 +779,7 @@ export const canMake = (): Can => ({ voice: aiOn(), presenter: aiOn() });
 
 // Three plans to choose from, before anything is spent. They're free, but each round costs us, so an account needs the
 // credits to film one, and gets ten rounds in 30 days plus one for every three credits it has spent.
+// Accounts without a credit limit have no monthly limit here either.
 const ROUND = "storyboard";
 export const countImageRound = (who: Who) => countRound(who, false, true);
 async function countRound(who: Who, ugc: boolean, staticAd = false, frames = false) {
@@ -785,7 +787,7 @@ async function countRound(who: Who, ugc: boolean, staticAd = false, frames = fal
   await together(backend().pool, async (db) => {
     await queueUp(db, who.user);
     const need = staticAd ? IMAGE_CREDITS : ugc ? UGC_CREDITS : PRODUCT_VIDEO_CREDITS;
-    await afford(db, who.user, need);
+    const { unlimited } = await afford(db, who.user, need);
     const { rows } = await db.query(
       `select count(*) filter (where reason = $2)::int as month,
          count(*) filter (where reason = $2 and created_at > now() - interval '1 minute')::int as minute,
@@ -793,7 +795,7 @@ async function countRound(who: Who, ugc: boolean, staticAd = false, frames = fal
        from studio_usage where user_id = $1 and kind = 'credit' and created_at > now() - interval '30 days'`, [who.user, reason]);
     const { month, minute, spent } = rows[0];
     if (minute >= 6) throw new Shown("That’s a lot of ideas in one minute. Wait a moment, then try again.", 429);
-    if (month >= roundsFor(spent)) throw new Shown(staticAd ? "Concept allowance reached. You can still use your own direction." : "You’ve used your free storyboards for now. Film one of the ideas you have to get more.", 429);
+    if (month >= roundsFor(spent, unlimited)) throw new Shown(staticAd ? "Concept allowance reached. You can still use your own direction." : "You’ve used your free storyboards for now. Film one of the ideas you have to get more.", 429);
     await count(db, { user_id: who.user, id: newId() }, 0, reason);
   });
 }

@@ -1,3 +1,4 @@
+import { sameLabel } from "./wording";
 // Reserve the last three seconds for the original product and CTA.
 export const ugcSlots = [7, 7, 7, 6] as const;
 
@@ -53,7 +54,7 @@ const handsAddUp = (v: { maxHands?: unknown }) =>
 function printMatches(v: { labelPresent?: unknown; allTextMatches?: unknown }, reference: unknown, others: unknown[]) {
   if (v.allTextMatches !== true || typeof reference !== "string") return false;
   const text = reference.trim();
-  if (!others.every(o => typeof o === "string" && o.trim() === text)) return false;
+  if (!others.every(o => typeof o === "string" && sameLabel(o, text))) return false;
   return v.labelPresent === false ? text === "" : text.length >= 2;
 }
 
