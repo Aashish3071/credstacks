@@ -1,6 +1,6 @@
 import { countListening } from "@/lib/studio/engine";
 import { LOOK_RULES, MOST_FRAME_BYTES, MOST_FRAMES, readLook, type LookAsk } from "@/lib/studio/clip-look";
-import { aiOn, answerError, freeModelOn, notAvailable, Shown, think } from "@/lib/studio/providers";
+import { aiOn, answerError, fmVideo, freeModelOn, notAvailable, Shown, think } from "@/lib/studio/providers";
 import { whoIs } from "@/lib/studio/server";
 
 export const maxDuration = 60;
@@ -27,7 +27,7 @@ export async function POST(req: Request) {
       frameTimes: frames.map((f) => Math.round(Number(f.at) * 10) / 10),
       scenes: scenes.map((s) => ({ from: Number(s.from) || 0, to: Number(s.to) || 0, said: String(s.said ?? "").slice(0, 300) })),
     };
-    const look = readLook(JSON.parse(await think(LOOK_RULES, JSON.stringify(facts), photos)), scenes.length);
+    const look = readLook(JSON.parse(await think(LOOK_RULES, JSON.stringify(facts), photos, undefined, fmVideo())), scenes.length);
     if (!look) throw new Shown("The video couldn’t be analysed. Please try again.");
     return Response.json(look, { headers: { "Cache-Control": "no-store" } });
   } catch (err) { return answerError(err); }
