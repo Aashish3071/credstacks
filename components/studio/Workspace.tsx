@@ -35,8 +35,8 @@ export function Workspace({ account, route }: {account:boolean; route:string}) {
   ].sort((a,b)=>b.updated-a.updated).slice(0,4);
   return <div className="csHome">
     <Create route={route} sample={sample}/>
-    <section aria-labelledby="csRecent">
-      <div className="csRow"><h2 id="csRecent">{recent.length ? "Recent ads" : "Example ads"}</h2>
+    <section className="studioRecent" aria-labelledby="csRecent">
+      <div className="csRow"><h2 id="csRecent">{recent.length ? "Recent ads" : "Try an example"}</h2>
         <a href="#library">{recent.length ? "View all" : "My ads"} <SymbolIcon name="arrow"/></a>
       </div>
       {error && <p role="alert">Couldn’t load storyboards. <a href="#boards">Retry in projects</a></p>}

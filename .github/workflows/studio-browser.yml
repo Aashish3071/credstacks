@@ -1,0 +1,39 @@
+name: Studio video editor browser
+on:
+  pull_request:
+    paths:
+      - 'components/studio/**'
+      - 'lib/studio/**'
+      - 'app/studio/**'
+      - 'scripts/test-video-editor-browser.mjs'
+      - '.github/workflows/studio-browser.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm install --no-save --package-lock=false playwright@1.58.2
+      - name: Create short synthetic MP4s with source audio
+        run: |
+          command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+          ffmpeg -v error -y -f lavfi -i color=blue:s=360x640:r=30:d=2 -f lavfi -i sine=frequency=440:duration=2 -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest /tmp/clip-a.mp4
+          ffmpeg -v error -y -f lavfi -i color=red:s=360x640:r=30:d=2 -f lavfi -i sine=frequency=660:duration=2 -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest /tmp/clip-b.mp4
+      - name: Test the upload workflow without credentials or AI
+        run: |
+          npm run dev > /tmp/studio.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost:3000/studio > /dev/null; then break; fi
+            sleep 2
+          done
+          node scripts/test-video-editor-browser.mjs || { tail -100 /tmp/studio.log; exit 1; }

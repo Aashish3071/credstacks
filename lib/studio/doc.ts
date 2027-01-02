@@ -69,6 +69,8 @@ export type Doc = {
   editedTimeline?: boolean;
   protectPack?: boolean;
   importedDemo?: boolean;
+  // User-uploaded video source; no generated soundtrack or automatic end card.
+  uploadedVideo?: boolean;
   handsOn?: boolean;
   heldPhoto?: string;
   productOverlay?: boolean;
