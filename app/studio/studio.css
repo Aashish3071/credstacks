@@ -394,7 +394,6 @@ input[type="color"]::-moz-color-swatch { border: 0; }
 }
 
 /* Brand workspace */
-.studio[data-page=brand] main { max-width:none; min-width:0; }
 .bk { --accent:#bf3418; line-height:1.45; }
 .bk svg { width:19px; height:19px; stroke:currentColor; fill:none; stroke-width:1.65; stroke-linejoin:round; stroke-linecap:round; flex:none; }
 .bk button { font:inherit; font-weight:550; color:inherit; background:white; border:1px solid var(--line); border-radius:9px; padding:7px 14px; cursor:pointer; }
@@ -402,19 +401,10 @@ input[type="color"]::-moz-color-swatch { border: 0; }
 .bk button:disabled { cursor:default; opacity:.55; }
 .bk button.bkPrimary { color:white; background:var(--accent); border-color:transparent; }
 .bk button.bkPrimary:hover { background:#a52b12; }
-.bkNav h1 { display:flex; gap:10px; align-items:center; font-size:22px; letter-spacing:-.04em; margin:0 0 22px; }
-.bkNav h1 a { color:inherit; text-decoration:none; background:#f3f3f4; border-radius:7px; padding:2px 6px; font:18px/1.35 sans-serif; }
-.bkNav label,.bkSetup form label { position:relative; display:flex; align-items:center; min-width:0; }
-.bkNav label svg,.bkSetup label svg { position:absolute; left:12px; color:#75757c; }
-.studio .bk .bkNav input,.studio .bk .bkSetup form input { padding:8px 10px 8px 39px; min-height:40px; font-size:14px; border-radius:10px; border-color:var(--line); }
-.bkNav div { display:grid; gap:4px; margin-top:14px; }
-.bkNav button { display:flex; align-items:center; gap:11px; padding:11px; border:0; }
-.bkNav button[aria-current] { background:#f4f4f5; }
-.bkNav button[aria-current] svg { color:var(--accent); }
-.bkNav button small { margin-left:auto; font-size:13px; }
+.bkSetup form label { position:relative; display:flex; align-items:center; min-width:0; }
+.bkSetup label svg { position:absolute; left:12px; color:#75757c; }
+.studio .bk .bkSetup form input { padding:8px 10px 8px 39px; min-height:40px; font-size:14px; border-radius:10px; border-color:var(--line); }
 .bkBody { width:100%; max-width:1180px; margin:0 auto; min-width:0; }
-.bkTrail { display:flex; gap:10px; margin-bottom:22px; color:var(--soft); font-size:14px; }
-.bkTrail b { color:var(--ink); font-weight:600; }
 .bkSetup,.bkBody section { background:white; border:1px solid #e8e8eb; border-radius:20px; margin-bottom:22px; }
 .bkSetup { padding:20px 24px; border-radius:14px; }
 .bkSetup form { display:grid; align-items:center; gap:10px; grid-template-columns:1fr minmax(180px,32%) auto; }
@@ -449,31 +439,14 @@ input[type="color"]::-moz-color-swatch { border: 0; }
 .bkPhotos img { width:56px; height:56px; object-fit:contain; }
 .bk [role=alert] { color:var(--bad); margin-top:10px; }
 @media(min-width:861px){
- .studio[data-page=brand] { grid-template-columns:76px minmax(0,1fr); }
- .studio[data-page=brand] .bar { margin:0; top:0; height:100dvh; border:0; border-radius:0; padding:24px 14px; }
- .studio[data-page=brand] .bar .logo { font-size:0; margin:0 0 22px; justify-content:center; gap:0; }
- .studio[data-page=brand] .bar .mark { width:29px; height:29px; }
- .studio[data-page=brand] .bar span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
- .studio[data-page=brand] main { padding:0; }
  .bk { display:grid; grid-template-columns:clamp(224px,20vw,294px) minmax(0,1fr); align-items:start; }
- .bkNav { position:sticky; top:0; height:100dvh; background:white; padding:24px 18px 18px 4px; border-right:1px solid var(--line); }
  .bkBody { padding:28px clamp(24px,4vw,72px) 60px; }
 }
 @media(max-width:1050px){
  .bkSetup form { grid-template-columns:minmax(0,1fr) auto; }
  .bkSetup form div { grid-column:1/-1; }
 }
-@media(max-width:860px){
- .bkTrail { display:none; }
- .bkNav div { display:flex; overflow:auto; margin:10px 0 16px; }
- .bkNav button { gap:5px; padding:9px; font-size:14px; }
- .bkNav h1 { margin-bottom:14px; }
- .bkNav button[aria-current] { background:#ffede7; color:var(--accent); }
- .bkNav button small { display:none; }
-}
 @media(max-width:620px){
- .bkNav div { display:grid; grid-template-columns:repeat(4,1fr); }
- .bkNav button { flex-direction:column; font-size:12px; padding:8px 2px; }
  .bkSetup,.bkBody section { padding:18px; margin-bottom:14px; }
  .bkSetup small,.bkBody section p { font-size:13px; }
  .bkRow { gap:0; padding:0; flex-wrap:wrap; }
@@ -775,11 +748,6 @@ body:has(.projectsDialog[open]) {overflow:hidden}
 .wsAngles button[aria-pressed=true] {background:#222225;color:white}
 .studio .gallery .ideas {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-width:750px}
 .studio .gallery .face {aspect-ratio:4/5}
-.studio .bkNav {position:static;height:auto;background:none;border:0;padding:0}
-.bkNav>label {margin:20px 0 12px;max-width:400px}
-.studio .bkNav>div {display:flex;gap:6px;margin:14px 0 20px}
-.studio .bkNav button {border:1px solid var(--line);min-height:44px;font-size:14px}
-.studio .bkNav button[aria-current] {color:#a33017;background:#fff1eb;border-color:#e6b09f}
 .studio .bkBody {padding:0}
 .studio .bkBody section {border:1px solid var(--line);border-radius:14px;padding:clamp(16px,2.4vw,30px)}
 .studio .bkBody section h2 {font:inherit;font-size:20px;font-weight:650;letter-spacing:-.03em}
@@ -811,8 +779,6 @@ body:has(.projectsDialog[open]) {overflow:hidden}
  .wsArt span {position:relative;display:none}
  .workspace .wsTitle {margin-top:22px;padding-top:18px}
  .studio .wsTitle h2 {font-size:18px}
- .studio .bkNav>div {display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
- .studio .bkNav button {font-size:12px;min-width:0;gap:4px;padding:8px 0;flex-direction:column}
  .studio .bkSetup form {grid-template-columns:minmax(0,1fr)}
  .studio .chatDock form,.studio .composer {padding:12px}
  .studio .head :is(select,input) {flex:1;min-width:130px;font-size:16px}
@@ -846,3 +812,6 @@ body:has(.projectsDialog[open]) {overflow:hidden}
 .studio .csVariants select {width:auto; max-width:100%; font-size:16px; min-height:44px}
 .studio .csFields > .csBrandMark {float:none}
 .studio .csFields > details.csRefine {clear:both}
+.studio :is(.bk,.bkDialog) button {min-height:44px}
+.bkDialog header button {min-width:44px}
+.studio .bkDialog input[type=file] {min-height:44px}

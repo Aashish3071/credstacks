@@ -203,5 +203,32 @@ export function holdShot(shot: { camera?: string; light?: string }, part: "frame
   ]);
 }
 
-// For a picture described in free words.
-export const holdStill = (text: string) => say(named(spoken(text), ["size", "angle", "frame", "focus", "light", "colour", "air"], "still"));
+// ---- The Look choice in the studio: the same vocabulary, offered as buttons. Auto is no choice at all.
+const LOOK = "Look I want: ";
+export const MAX_LOOKS = 3;
+const lookTabs: [string, Group[]][] = [["Light", ["light"]], ["Camera", ["size", "angle", "focus"]], ["Layout", ["frame"]], ["Movement", ["move", "time"]], ["Colour", ["colour", "air"]]];
+export const lookChoices = (use: Use) => lookTabs
+  .map(([label, groups]) => ({ label, looks: techniques.filter((x) => groups.includes(x.group) && fits(x, use)).map(({ name, job }) => ({ name, job })) }))
+  .filter((x) => x.looks.length && !(use === "still" && x.label === "Movement"));
+// One of each kind, because two lights or two angles in one shot fight each other. Choosing again takes it away.
+export function pickLook(chosen: string[], name: string): string[] {
+  if (chosen.includes(name)) return chosen.filter((x) => x !== name);
+  const group = techniques.find((x) => x.name === name)?.group;
+  const rest = chosen.filter((x) => techniques.find((t) => t.name === x)?.group !== group);
+  return group && rest.length < MAX_LOOKS ? [...rest, name] : chosen;
+}
+// Goes to the planners as part of the advertiser's own brief.
+export const lookText = (names: string[] = []) => (names.length ? `${LOOK}${names.join(", ")}.` : "");
+export const withLook = (brief: string, names?: string[]) => [brief.trim(), lookText(names)].filter(Boolean).join("\n");
+// Reads the choice back out of a saved brief.
+export function lookIn(text = ""): string[] {
+  const said = text.split(LOOK)[1]?.split(/[.\n]/)[0].split(", ") ?? [];
+  return techniques.filter((x) => said.includes(x.name)).map((x) => x.name).slice(0, MAX_LOOKS);
+}
+
+// For a picture described in free words. A look chosen by name always counts.
+export const holdStill = (text: string) => {
+  const chosen = techniques.filter((x) => lookIn(text).includes(x.name));
+  const groups = (["size", "angle", "frame", "focus", "light", "colour", "air"] as Group[]).filter((g) => !chosen.some((x) => x.group === g));
+  return say([...chosen, ...named(spoken(text), groups, "still")]);
+};

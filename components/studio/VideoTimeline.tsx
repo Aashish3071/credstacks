@@ -23,7 +23,7 @@ type Edit={doc:Doc;size:Size};
 const issue=(e:unknown)=>e instanceof Error?e.message:"Please try again.";
 const seconds=(n:number)=>n.toFixed(1)+"s";
 export function VideoTimeline({item}:{item:Item}){
-  const {add}=useStudio();
+  const {add,draft}=useStudio();
   const [history,record]=useState<Edit[]>([{doc:item.doc,size:item.size}]);
   const [at,cursor]=useState(0);
   const [selected,select]=useState(0);
@@ -78,6 +78,14 @@ export function VideoTimeline({item}:{item:Item}){
     change(styled);setNotice(note);
     if(id){render(styled);setLive(false);}else if(!live)render(styled);
   }
+  // A style chosen on the Edit a video page goes on once, when the video opens.
+  useEffect(()=>{
+    const chosen=draft.current?.editStyle;
+    if(!chosen)return;
+    draft.current={...draft.current!,editStyle:undefined};
+    void pickStyle(chosen);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[]);
   function seek(i:number){
     select(i);setSplitAt("");
     const time=(edit.doc.shots??[]).slice(0,i).reduce((n,s)=>n+s.seconds,0);

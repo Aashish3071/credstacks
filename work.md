@@ -2,6 +2,16 @@
 
 **Updated 2 January 2027 · Merged to main through [PR #59](https://github.com/Aashish3071/credstacks/pull/59)**
 
+## 2 January 2027 · New studio layout, step 1 of 3 (not merged)
+
+- The owner approved the layout in the "Studio layout preview" on the current design. Step 2 is one storyboard page and My ads filters. Step 3 is one editor layout.
+- Menu: Studio, My ads, Brand. Brand opens the brand kit, which no page linked to before, with Products, Avatars, and Logo & colours. `#avatars` still works. The old side menu, its search and the unreachable default-narrator list were removed; saved data is not touched.
+- Studio: one question with four choices (Static ad, Product video, UGC ad, Edit a video). One row under the prompt replaces the two collapsed sections: Product, Avatar, Look, Ads or Length, Brand, Language. Each button shows the current choice and one opens at a time (`Choices.tsx`).
+- Look offers the shot library by name. Auto is the default, with up to three, one of each kind. The choice is added to the advertiser's brief for static ads, variations, storyboards and Assist.
+- Length asks the product video planner for about 15 or 30 seconds. The storyboard still shows the exact length and price before payment.
+- Edit a video is part of the Studio page: upload or pick one of your ads, and choose a style there. The editor puts the style on when it opens.
+- Evidence: 144 unit tests, the typecheck, and local Chromium runs at 1280, 820, 390 and 320 px with no AI, no account and no paid calls. Outstanding: how well real AI follows a chosen look or length, a signed-in run, and a physical phone.
+
 ## 2 January 2027 · Faulty quality checks ([PR #59](https://github.com/Aashish3071/credstacks/pull/59), live)
 
 - From the product audit. Studio screens are unchanged, except that an ad whose product check couldn't decide now carries the existing "Not checked automatically" note in My ads.

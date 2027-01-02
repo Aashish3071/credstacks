@@ -5,9 +5,11 @@ import type { GoalId, Lang } from "@/lib/studio/recipes";
 import { shrink } from "@/lib/studio/media";
 import { saveBlob } from "@/lib/studio/store";
 import { ArtDirector, type CreativeState } from "./ArtDirector";
-import { BlobImg } from "./BrandPage";
 import type { Size } from "@/lib/studio/doc";
-import { useStudio } from "./Studio";
+import type { StyleId } from "@/lib/studio/edit-style";
+import { go, useStudio } from "./Studio";
+import { SymbolIcon } from "./Symbol";
+import { VideoUpload } from "./VideoUpload";
 
 export function usePhotos() {
   const { brand, items } = useStudio();
@@ -32,8 +34,15 @@ export type Draft = {
   source?: string;
   importedPhoto?: string | null;
   creative?: CreativeState;
+  // Chosen in the row under the prompt.
+  look?: string[];
+  seconds?: 15 | 30;
+  // Put on the next video opened in the editor.
+  editStyle?: StyleId | null;
 };
 export const blank: Draft = {subject:"",detail:"",photo:null,goal:null,lang:"en"};
+
+const kinds = [["image","Static ad","image"],["video","Product video","video"],["ugc","UGC ad","person"]] as const;
 
 export function Create({route,sample}:{route:string; sample?:Pick<Draft,"format"|"prompt">}) {
   const { brand, setBrand, say, draft } = useStudio();
@@ -55,6 +64,7 @@ export function Create({route,sample}:{route:string; sample?:Pick<Draft,"format"
   const [busy, setBusy] = useState(false);
   const [over, setOver] = useState(false);
   const photo = d.photo ?? null;
+  const upload = route === "upload";
   useEffect(() => { draft.current = d; }, [d,draft]);
 
   function set(change: Partial<Draft>) {
@@ -112,18 +122,21 @@ export function Create({route,sample}:{route:string; sample?:Pick<Draft,"format"
   }
 
   return <div className="csMake">
-    <div className="studioCreateHead"><div><h1>Create an ad</h1><p>Start with a prompt, product link or image.</p></div><a href="#upload" className="studioEditLink">Edit a video <span aria-hidden="true">↗</span></a></div>
-    <div data-over={over || undefined} onDragOver={e=>{e.preventDefault();setOver(true);}} onDragLeave={()=>setOver(false)} onDrop={drop}>
+    <div className="studioCreateHead"><h1>What do you want to make?</h1><p>{upload ? "Upload a clip or pick an ad you already made. Editing uses no credits." : "Describe it, or paste a product link. The rest is optional."}</p></div>
+    <div className="studioKinds" role="group" aria-label="Choose what to make">
+      {kinds.map(([id,label,icon])=><button key={id} type="button" disabled={busy} aria-pressed={!upload && (d.format ?? "image")===id} onClick={()=>upload ? go(id==="image" ? "static" : id) : set({format:id})}><SymbolIcon name={icon}/>{label}</button>)}
+      <button type="button" disabled={busy} aria-pressed={upload} onClick={()=>go("upload")}><SymbolIcon name="cut"/>Edit a video</button>
+    </div>
+    {upload ? <VideoUpload/> : <><div data-over={over || undefined} onDragOver={e=>{e.preventDefault();setOver(true);}} onDragLeave={()=>setOver(false)} onDrop={drop}>
       {linkOpen && <form className="csImport" onSubmit={e=>{e.preventDefault();void importProduct(link.trim());}}>
         <input type="url" autoFocus required aria-label="Product URL" placeholder="https://…" value={link} disabled={busy} onChange={e=>setLink(e.target.value)}/>
         <button className="btn main" disabled={busy}>Import product</button>
         <button type="button" className="btn" disabled={busy} onClick={()=>{setLink("");open(false);}}>Cancel</button>
       </form>}
-      {(photo || d.source) && <div className="csFiles">
-        {photo && <button disabled={busy} aria-label="Remove reference image" onClick={()=>set({photo:null})}><BlobImg id={photo} alt=""/> ×</button>}
+      {d.source && <div className="csFiles">
         {d.source && <button disabled={busy} aria-label="Remove imported details" onClick={()=>set({source:undefined,subject:"",detail:"",photo:photo===d.importedPhoto ? null : photo,importedPhoto:null})}><span>{d.source}</span> ×</button>}
       </div>}
-      {d.source && <small>Check the product photo, variant and claims before generating. Edit the details below if needed.</small>}
+      {d.source && <small>Check the product photo, variant and claims before generating. Open Product below to change them.</small>}
       <ArtDirector d={d} photo={photo} set={set} busy={busy} pendingLink={linkOpen} setBusy={setBusy} fail={setProblem}
         takePhoto={takePhoto} addLink={()=>open(true)} importProduct={importProduct}/>
     </div>
@@ -136,6 +149,6 @@ export function Create({route,sample}:{route:string; sample?:Pick<Draft,"format"
         }}>Keep brief and use a photo</button>
         {" "}<button type="button" className="link" disabled={busy} onClick={()=>{set({prompt:d.prompt?.replace(failedUrl,"").trim()});setLink(failedUrl);open(true);}}>Edit link</button>
       </>}
-    </p>}
+    </p>}</>}
   </div>;
 }

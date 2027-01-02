@@ -26,8 +26,8 @@ export function Library() {
   const shown = items.filter((i) => (filter === "all" || i.kind === filter) && i.name.toLowerCase().includes(find.trim().toLowerCase())).sort((a,b) => sort === "name" ? a.name.localeCompare(b.name) : sort === "created" ? b.created - a.created : b.updated - a.updated);
   return (
     <>
-      <div className="wsTitle"><h1>My ads</h1><div className="studioLibraryActions"><a className="btn" href="#upload">Edit a video</a><a className="btn main" href="#studio" onClick={()=>{draft.current=null;}}>＋ Create ad</a></div></div>
-      <p className="lead">Edit, duplicate and download your designs. <a href="#boards">Open video storyboards →</a></p>
+      <div className="wsTitle"><h1>My ads</h1><div className="studioLibraryActions"><a className="btn main" href="#studio" onClick={()=>{draft.current=null;}}>＋ Create</a></div></div>
+      <p className="lead">Edit, duplicate and download your designs. <a href="#boards">Open your storyboards →</a></p>
       <div className="head">
         <div className="pills" role="group" aria-label="Show">
           {filters.map((f) => (

@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { businesses } from "@/lib/samples";
 import { fonts, readableOn } from "@/lib/studio/doc";
 import { shrink, shrinkLogo } from "@/lib/studio/media";
 import { getBlob, saveBlob, type Brand } from "@/lib/studio/store";
-import { BrandLibrary } from "./BrandLibrary";
-import { go, useStudio } from "./Studio";
+import { Products, WebsiteSetup } from "./BrandLibrary";
+import { AvatarLibrary } from "./AvatarLibrary";
+import { useStudio } from "./Studio";
 
 export function BlobImg({ id, alt }: { id: string; alt: string }) {
   const [src, setSrc] = useState<string>();
@@ -24,39 +24,25 @@ export function BlobImg({ id, alt }: { id: string; alt: string }) {
   return src ? <img src={src} alt={alt} /> : <span className="blank" />;
 }
 
-export function SampleBusinesses({ title, then }: { title: string; then: string }) {
-  const { setBrand, say } = useStudio();
-  async function use(b: (typeof businesses)[number]) {
-    try {
-      const res = await fetch(b.photo);
-      if (!res.ok) throw new Error();
-      const photo = await saveBlob(await res.blob());
-      setBrand({ name: b.name, type: b.type, main: b.color, on: b.onColor, font: b.font, logo: null, photos: [photo] });
-      go(then);
-    } catch {
-      say("That sample didn't load. Check your connection and try again.");
-    }
-  }
+const types = ["E-commerce", "Automotive", "Spa", "Salon", "Clinic", "Café or restaurant", "Local shop", "Services", "Other"];
+
+const tabs = [["brand", "Products"], ["avatars", "Avatars"], ["brand-look", "Logo & colours"]] as const;
+
+// Saved once here, used by every ad.
+export function BrandPage({ tab }: { tab: string }) {
   return (
-    <div className="samples">
-      <p>{title}</p>
-      <ul>
-        {businesses.map((b) => (
-          <li key={b.id}>
-            <button type="button" onClick={() => use(b)}>
-              <img src={b.photo} alt="" style={{ objectPosition: b.focus }} />
-              <span>{b.type}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <>
+      <div className="wsTitle"><h1>Brand</h1></div>
+      <p className="lead">Save things once here and every ad can use them.</p>
+      <nav className="pills brandTabs" aria-label="Brand">
+        {tabs.map(([id, label]) => <a key={id} href={"#" + id} aria-current={tab === id ? "page" : undefined}>{label}</a>)}
+      </nav>
+      {tab === "avatars" ? <AvatarLibrary /> : <div className="bk"><div className="bkBody">{tab === "brand-look" ? <Identity /> : <Products />}</div></div>}
+    </>
   );
 }
 
-const types = ["E-commerce", "Automotive", "Spa", "Salon", "Clinic", "Café or restaurant", "Local shop", "Services", "Other"];
-
-export function BrandPage({identity}: {identity?: boolean}) {
+function Identity() {
   const { brand, setBrand, say } = useStudio();
   const [busy, setBusy] = useState(false);
   const set = (change: Partial<Brand>) => setBrand({ ...brand, ...change });
@@ -90,7 +76,11 @@ export function BrandPage({identity}: {identity?: boolean}) {
   }
 
   return (
-    <BrandLibrary identity={identity}>
+    <>
+    <WebsiteSetup />
+    <section>
+      <header><h2>Logo and colours</h2></header>
+      <p>Changes save by themselves and apply to new ads.</p>
       <div className="form">
         <label className="field"><span>Website</span>
           <input type="url" value={brand.website ?? ""} placeholder="https://example.com" maxLength={500} onChange={e => set({ website: e.target.value })} />
@@ -149,6 +139,7 @@ export function BrandPage({identity}: {identity?: boolean}) {
           <small>Products, your shop, your team or your work.</small>
         </div>
       </div>
-    </BrandLibrary>
+    </section>
+    </>
   );
 }
