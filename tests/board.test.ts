@@ -71,3 +71,28 @@ test("auto editing picks a style from what is said", () => {
   assert.equal(pickStyle("this mask is what my skin needed all winter long honestly", 3), "gold");
   assert.equal(pickStyle("This mask feels calm", 6), "layers");
 });
+
+test("Auto finds pauses from loudness, text already on screen, and scene changes", async () => {
+  const { loudSpans, textBands, sceneCuts, signature, splitAtCuts } = await import("../lib/studio/auto-edit");
+  const rate = 1000, s = new Float32Array(rate * 6);
+  for (let i = 0; i < s.length; i++) { const t = i / rate; s[i] = (t < 2 || t > 4.5 ? 0.4 : 0.002) * Math.sin(i); }
+  const spans = loudSpans(s, rate);
+  assert.equal(spans.length, 2);
+  assert.ok(spans[0].end > 1.9 && spans[0].end < 2.1 && spans[1].start > 4.4 && spans[1].start < 4.6);
+  const frame = (text: boolean, shade = 120) => {
+    const width = 96, height = 96, data = new Uint8ClampedArray(width * height * 4);
+    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+      const i = (y * width + x) * 4, letter = text && y > 76 && y < 86 && x > 10 && x < 86 && (x % 4 < 2);
+      const v = letter ? 255 : shade + Math.round(20 * Math.sin(x / 9 + y / 11));
+      data[i] = data[i + 1] = data[i + 2] = v; data[i + 3] = 255;
+    }
+    return { data, width, height };
+  };
+  assert.deepEqual(textBands([frame(true), frame(true), frame(true)]), ["bottom"]);
+  assert.deepEqual(textBands([frame(false), frame(false)]), []);
+  const looks = [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4].map((at) => ({ at, sig: signature(frame(false, at < 2.2 ? 40 : 200)) }));
+  assert.deepEqual(sceneCuts(looks), [2.25]);
+  const doc = uploadedDoc([{ blob: "v", seconds: 6 }], "p") as Doc;
+  const split = splitAtCuts(doc, [2.25]);
+  assert.deepEqual(split.shots!.map((x) => [x.sourceStart ?? 0, x.seconds]), [[0, 2.25], [2.25, 3.75]]);
+});

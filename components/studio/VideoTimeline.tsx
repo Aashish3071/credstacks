@@ -2,7 +2,7 @@
 import {useEffect,useRef,useState} from "react";
 import {imageSizes,type Doc,type Size} from "@/lib/studio/doc";
 import {MAX_CAPTION,moveShot,shotCaption,minShotSeconds,trimShot,timelineSeconds,splitShot,audioLevel,clipLevel,editCommand,volumeOf} from "@/lib/studio/video-edit";
-import {exportVideo,speechOf,videoThumbnail} from "@/lib/studio/media";
+import {clipSound,exportVideo,looksOf,speechOf,videoThumbnail} from "@/lib/studio/media";
 import {getBlob} from "@/lib/studio/store";
 import {spokenWords} from "@/lib/studio/api";
 import {exportHyperframes} from "@/lib/studio/hyperframes-export";
@@ -13,7 +13,7 @@ import styles from "./VideoTimeline.module.css";
 import {HyperframesPreview} from "./HyperframesPreview";
 import {StylePicker} from "./StylePicker";
 import {editStyles,setEditStyle,styleOf,withSpokenWords,type StyleId} from "@/lib/studio/edit-style";
-import {autoEdit,pickStyle as styleFor} from "@/lib/studio/auto-edit";
+import {autoEdit,cutSilences,loudSpans,pickStyle as styleFor,sceneCuts,signature,splitAtCuts,textBands} from "@/lib/studio/auto-edit";
 
 function TimelineThumb({blob,start=0}:{blob?:string;start?:number}){
   const [url,setUrl]=useState("");
@@ -88,24 +88,45 @@ export function VideoTimeline({item}:{item:Item}){
   // a generated one already has its words. Then a style that suits the words goes on. One undo takes it all back.
   async function autoStyle(){
     if(lock.current)return;
-    lock.current=true;setListening(true);setNotice("Editing your video…");
-    let next=edit.doc,note="";
+    lock.current=true;setListening(true);setNotice("Watching and listening to your video…");
+    let next=edit.doc;const notes:string[]=[];
     try{
       if(edit.doc.uploadedVideo){
-        const sound=await speechOf(edit.doc);
-        if(!sound)throw Error("This video has no sound, so there is nothing to caption.");
-        const done=autoEdit(edit.doc,await spokenWords(sound));
-        next=done.doc;
-        note=(done.cut?"Cut "+done.cut.toFixed(1)+" seconds of pauses and wrote the captions. ":"Wrote the captions. ")+"Check them for names and brand words. If your clip already shows its own captions, choose No style.";
+        // Look first: scene changes and words already on screen. All of this runs on this device.
+        const looks=await looksOf(edit.doc).catch(()=>[]);
+        const sample=looks.filter((_,i)=>i%Math.max(1,Math.floor(looks.length/8))===0).slice(0,8).map(l=>l.frame);
+        const onScreen=textBands(sample);
+        const cuts=sceneCuts(looks.map(l=>({at:l.at,sig:signature(l.frame)})));
+        next=splitAtCuts(next,cuts);
+        if(next.shots!.length>edit.doc.shots!.length)notes.push("Split it into "+next.shots!.length+" scenes where the picture changes.");
+        // Then listen. Without the words, pauses are still found from the sound alone.
+        let heard:{text:string;start:number;end:number}[]|null=null,why="";
+        try{const sound=await speechOf(next);if(sound)heard=await spokenWords(sound);}
+        catch(e){why=issue(e);}
+        if(heard?.length){
+          const done=autoEdit(next,heard);next=done.doc;
+          if(done.cut)notes.push("Cut "+done.cut.toFixed(1)+" seconds of pauses.");
+        }else{
+          const sound=await clipSound(next).catch(()=>null);
+          const trimmed=sound?cutSilences(next,loudSpans(sound.getChannelData(0),sound.sampleRate)):null;
+          if(trimmed?.cut){next=trimmed.doc;notes.push("Cut "+trimmed.cut.toFixed(1)+" seconds of pauses.");}
+          if(!sound)notes.push("The video has no sound, so there is nothing to caption.");
+          else if(why)notes.push("We couldn’t write captions from the speech here ("+why.replace(/\.$/,"")+").");
+        }
+        if(onScreen.length){
+          // The clip shows its own words; ours would sit on top of them.
+          next={...next,shots:next.shots!.map(s=>{const {line:_l,cues:_c,...plain}=s;void _l;void _c;return {...plain,words:""};})};
+          notes.push("Your video already has words on screen, so we kept them and added no captions or style.");
+        }
       }
       const words=(next.shots??[]).map(s=>s.words).join(" ").trim();
       const id=words?styleFor(words,(next.shots??[]).reduce((n,s)=>n+s.seconds,0)):null;
-      if(id){next=setEditStyle(next,id);note+=(note?" ":"")+editStyles.find(s=>s.id===id)!.label+" style chosen for you. Try another below.";}
-      else note+=(note?" ":"")+"No words to style, so the video is left plain.";
-    }catch(e){note=issue(e)+" Type a caption for a scene, then pick a style.";}
+      if(id){next=setEditStyle(next,id);notes.push("Wrote the captions and chose "+editStyles.find(s=>s.id===id)!.label+". Check names and brand words, or try another style below.");}
+      else if(!notes.some(n=>n.includes("words on screen")))notes.push("No words to style, so the video is left plain. Type a caption to add a style.");
+    }catch(e){notes.push(issue(e)+" Type a caption for a scene, then pick a style.");}
     finally{lock.current=false;setListening(false);}
     if(next!==edit.doc){const styled={...edit,doc:next};change(styled);render(styled);setLive(false);}
-    setNotice(note);
+    setNotice(notes.join(" "));
   }
   // A style chosen on the Edit a video page goes on once, when the video opens.
   useEffect(()=>{
