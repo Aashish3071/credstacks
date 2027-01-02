@@ -42,7 +42,7 @@ export const talks = (view?: View) => view !== "application" && view !== "produc
 // The checker's own words for a product with nothing printed on it, and for counting hands.
 // Added to every review of a presenter picture or clip.
 export const reviewBasics = "Also return labelPresent and maxHands. Set labelPresent false ONLY if the product in the first photo has no visible writing or logo at all. Then use empty strings for every transcription and set allTextMatches true only if the product is still plain. If there is writing you cannot read, labelPresent is true and its transcription is an empty string. maxHands is a whole number: the most hands visible at any single moment, counting partly hidden hands and any hand holding the package. Count each hand separately before deciding.";
-export const twoHands = "One person only, never more than two hands in frame. When both hands are busy, the product stands on a surface and nobody holds it.";
+export const twoHands = "One presenter has only two hands. If two hands interact with the product, make both grips physically plausible and do not introduce a third hand. The packaging may rest on a surface or be held as the approved action requires.";
 
 // One presenter has two hands. A missing or odd count is treated as a failed check.
 const handsAddUp = (v: { maxHands?: unknown }) =>
@@ -91,7 +91,7 @@ export function dailyLimit(value?: string) {
 
 // One plain portrait of an invented person. Everything after it copies this face.
 export const castPrompt = (presenter: string, place: string) =>
-  `A vertical frame from a phone video of an invented adult, nobody famous: ${presenter} Chest up, looking into the phone mid-sentence with the requested expression and delivery. ` +
+  `A vertical identity reference of an invented adult, nobody famous: ${presenter} Chest up, looking into the camera mid-sentence with the requested expression and delivery. ` +
   `Plain clothes without writing. Place: ${place}. Head in the upper middle of the frame, space at the lower edge. ${phoneLook} No product, packaging or hands in frame.`;
 
 // Six plain views of that person. Every talking clip gets this sheet, so the face can't drift.
@@ -115,10 +115,10 @@ export const usePrompt = (shot: Parameters<typeof filmLook>[0]) =>
 // films in several goes, and the person is always doing something small.
 // A talking clip. The sheet carries the face, so the words never describe it: describing it again makes it drift.
 export const talkPrompt = (shot: Parameters<typeof filmLook>[0], _n: number, line: string) =>
-  `One continuous vertical phone video, no cuts. The person in image 1 (a reference sheet, never show the sheet itself) is in the room of image 2, holding the product from images 2 and 3. Follow the approved camera and action exactly; when the camera is unspecified, choose framing that shows the described action clearly. ` +
+  `One continuous vertical advertising shot, no internal cuts. Image 1 is the identity reference sheet (never show it), image 2 is the checked identity and real-product scale reference, image 3 is the original product. Use the approved setting rather than locking the scene to the reference pose or room. Follow the approved camera and action; choose framing that makes the product and the actual hand gesture visible together, not a face-only zoom. Begin in the directed pose, perform the described action while speaking, and finish naturally in the directed position. ` +
   `They say exactly this, once, in the voice, language and pace of the audio reference, lips in time with it: "${line.replace(/"/g, "")}" Then they stop talking. ` +
   `Said the way people talk to a friend: small pauses, natural blinks, brief glances away. Only the quiet sound of the room under the voice, no music. ${filmLook(shot, phoneLook)} ` +
-  `The product stays whole, right way up and identical to image 3, its print unchanged. ${twoHands} No captions, subtitles, logos or added text.`;
+  `Keep the product identical to image 3, including its print. Let it turn or be used naturally when directed, without changing the label or packaging. ${twoHands} No captions, subtitles, logos or added text.`;
 
 // The product being used. The voice is laid over it afterwards.
 export const useMotion = (shot: Parameters<typeof filmLook>[0]) =>
@@ -137,7 +137,7 @@ export const clipReview = (view: View, line: string, action: string) =>
   (talks(view)
     ? `Also lipSync, continuousSpeech and saysLine. saysLine is true only when the person says all of this and nothing else, small pronunciation differences allowed: ${JSON.stringify(line)}. Also allTextMatches: any product print you can read matches photo 1. `
     : `Also naturalHands and useCompleted. useCompleted needs this action to visibly finish: ${JSON.stringify(action)}. `) +
-  "For every view return allTextMatches, naturalHands, reference and labels. Transcribe the visible brand and product name from photo 1 into reference and the same lines at the start, middle and end into labels (three strings). Never infer unreadable text. Mark allTextMatches false for any altered print, naturalHands false for extra or malformed hands. " +
+  "For every view also return actionMatches and cameraMatches, booleans: the approved observable action happens and the requested camera framing/movement is followed (true when no specific camera is requested). Return allTextMatches, naturalHands, reference and labels. Transcribe the visible brand and product name from photo 1 into reference and the same lines at the start, middle and end into labels (three strings). Never infer unreadable text. Mark allTextMatches false for any altered print, naturalHands false for extra or malformed hands. " +
   "Reject malformed fingers, changed print and a changed face. Mark anything uncertain false. " + reviewBasics;
 
 // A single affirmative model flag cannot override contradictory observations.

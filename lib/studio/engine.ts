@@ -7,7 +7,6 @@ import sharp from "sharp";
 import { site } from "@/lib/site";
 import { readFile as portraitFile } from "node:fs/promises";
 import { cast as people, fingerprint, type Creator } from "./intelligence";
-import { camera } from "./creative";
 import { IMAGE_CREDITS, PRODUCT_VIDEO_CREDITS, roundsFor, shotCredits, SINGLE_CLIP_CREDITS, SINGLE_CLIP_SECONDS, UGC_CREDITS, videoSeconds } from "./credits";
 import { cuesOf, newDoc, readFacts, type Doc, type Layout } from "./doc";
 import { chooseLayouts } from "./choose";
@@ -20,7 +19,8 @@ import { clean, goals, PACK_IMAGES, writePrompt, type Brief, type Pack } from ".
 import { clipLength, models, type VideoModel } from "./routing";
 import { mailOn } from "./mail";
 import { backend, filePath } from "./server";
-import { clipSound, soundSeconds, timed } from "./sound";
+import { clipSound, clipVideoInfo, soundSeconds, timed } from "./sound";
+import { creatorActionIssue, productMotionIssue, productMotionReview, shotDurationIssue } from "./motion-quality";
 import type { Brand, Item } from "./store";
 import {
   castPrompt, clipIssue, clipReview, dailyLimit, demoAction, demoViews, fitSpeech, holdPrompt, reviewBasics, sheetPrompt, talkPrompt, talks,
@@ -561,7 +561,7 @@ async function makeSound(pool: Pool, job: Job & { was: string }) {
     if (heard <= 0) throw new Shown("The voice came back empty. Please try again.");
     // A presenter's own shots get their caption times from the finished clip instead.
     const words = overlay && talks(s.view ?? demoViews[n]) ? [] : await hear(audio);
-    if (overlay && !talks(s.view ?? demoViews[n])) {
+    if (!overlay || !talks(s.view ?? demoViews[n])) {
       const issue=speechIssue(s.line,words,heard);
       if(issue) throw new Shown("Shot "+(n+1)+". "+issue+". Credits returned. Review the line before retrying.");
     }
@@ -682,9 +682,10 @@ async function creatorShot(pool: Pool, job: Job, shot: Concept["shots"][number])
   const clip = await collect(pool, job);
   if (!clip) return;
   const [product, person] = await Promise.all([readFile(job).then((b) => jpeg(b, 1200)), readBlob(user, hold).then((b) => jpeg(b, 1024))]);
-  const answer = clip.length <= 20_000_000 ? await think(clipReview(view, line, action), "Check the whole clip.", [asPhoto(product), asPhoto(person)], clip).catch(() => "") : "";
+  const answer = clip.length <= 20_000_000 ? await think(clipReview(view, line, action)+" Approved camera and action: "+JSON.stringify({camera:shot.camera,action}), "Check the whole clip.", [asPhoto(product), asPhoto(person)], clip).catch(() => "") : "";
   const reject = (reason:string) => end(pool,job,`Shot ${n+1}. ${reason}. Its credits are back. Resume to film it again.`,true);
-  const issue=clipIssue(answer,view);
+  const info=await clipVideoInfo(clip).catch(()=>({seconds:0,decodable:false}));
+  const issue=shotDurationIssue(seconds,info.seconds,info.decodable)??clipIssue(answer,view)??creatorActionIssue(answer);
   if(issue) return reject(issue);
   const change: Partial<Found> = {};
   if (talks(view)) {
@@ -712,17 +713,21 @@ async function productShot(pool: Pool, job: Job, shot: Concept["shots"][number])
     return void (await later(pool, job, "queued", 0, { key: await keep(pool, job, picture, "image/jpeg"), fix: undefined }));
   }
   if (!job.outside_id) {
-    const brand = await brandOf(pool, job.user_id);
-    const count = pack.story!.shots.length;
-    const { first, last } = await clipFrames(await readBlob(job.user_id, key!, "The first frame of this shot is missing. Please try again."), brand.main ?? "#121212");
-    // Only the last shot ends on the end card, and only when none of its clip is cut off. The others cut to the next shot.
-    const final = n === count - 1 && clipLength(seconds) === seconds;
-    const [a, b] = await Promise.all([first, ...(final ? [last] : [])].map(async (p) => lend(job.user_id, await keep(pool, job, new Uint8Array(p.bytes), p.type), p.type)));
-    const prompt = shotPrompt(shot, pack.subject) + (shot.camera ? "" : " " + camera(n, count)) + (final ? " In the final second settle on the supplied end frame." : "");
-    return started(pool, job, models.product, await startVideo({ model: models.product, prompt, seconds, first: a, last: b }));
+    // Every moving shot follows its own checked keyframe and approved direction.
+    // The real product end card is composed separately, not forced into a model transition.
+    const first = await lend(job.user_id,key!,"image/jpeg");
+    return started(pool, job, models.product, await startVideo({model:models.product,prompt:shotPrompt(shot,pack.subject),seconds,first}));
   }
-  const clip = await collect(pool, job);
-  if (clip) return finishShot(pool, job, await keep(pool, job, clip, "video/mp4"));
+  const clip=await collect(pool,job);
+  if(!clip) return;
+  const info=await clipVideoInfo(clip).catch(()=>({seconds:0,decodable:false}));
+  const original=asPhoto(await jpeg(await readFile(job),1200));
+  const timingIssue=shotDurationIssue(seconds,info.seconds,info.decodable);
+  const answer=!timingIssue&&clip.length<=20_000_000
+    ? await think(productMotionReview(shot),"Review the completed shot.",[original],clip).catch(()=>"") : "";
+  const issue=timingIssue??productMotionIssue(answer);
+  if(issue) return end(pool,job,`Shot ${n+1}. ${issue}. Its credits are back. Resume to film it again.`,true);
+  return finishShot(pool,job,await keep(pool,job,clip,"video/mp4"));
 }
 
 async function finishShot(pool: Pool, job: Job, blob: string, change: Partial<Found> = {}) {
