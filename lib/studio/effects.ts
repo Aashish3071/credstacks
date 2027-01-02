@@ -7,13 +7,14 @@ export const moves = [["none", "Still"], ["beat", "Punch on every beat"], ["punc
 export const sounds = [["none", "None"], ["whoosh", "Whoosh"], ["pop", "Pop"], ["hit", "Deep hit"]] as const;
 export type Move = (typeof moves)[number][0];
 export type Sound = (typeof sounds)[number][0];
-export type Effects = { move?: Move; sound?: Sound; pop?: string; popAt?: number };
+// popAuto: Auto wrote the card, so a style that already shows the number large can leave it out.
+export type Effects = { move?: Move; sound?: Sound; pop?: string; popAt?: number; popAuto?: boolean };
 export const MAX_POP = 28;
 const POP_SECONDS = 2.2;
 
 export function setEffects(doc: Doc, index: number, change: Effects): Doc {
   if (!doc.shots?.[index]) return doc;
-  return { ...doc, editedTimeline: true, shots: doc.shots.map((s, i) => (i === index ? { ...s, fx: { ...s.fx, ...change } } : s)) };
+  return { ...doc, editedTimeline: true, shots: doc.shots.map((s, i) => (i === index ? { ...s, fx: { ...s.fx, ...change, ...(change.pop !== undefined && { popAuto: false }) } } : s)) };
 }
 export const hasEffects = (doc: Doc) => !!doc.shots?.some((s) => (s.fx?.move && s.fx.move !== "none") || (s.fx?.sound && s.fx.sound !== "none") || s.fx?.pop);
 export const clearEffects = (doc: Doc): Doc => ({ ...doc, shots: doc.shots?.map(({ fx: _fx, ...s }) => s) });
@@ -49,7 +50,7 @@ export function addEffects(doc: Doc, textOnScreen = false): Doc {
     const sound: Sound = i === 0 ? "hit" : at - sounded >= 3 ? "whoosh" : "none";
     if (sound !== "none") sounded = at;
     at += s.seconds;
-    const fx: Effects = { move, sound, ...(pop ?? {}) };
+    const fx: Effects = { move, sound, ...(pop && { ...pop, popAuto: true }) };
     return { ...s, fx };
   });
   return { ...doc, editedTimeline: true, shots };
@@ -93,12 +94,20 @@ export function camera() {
 
 // ---- Pop-up card ----
 
+// Styles that set the strongest word of each phrase very large, and a number is always the strongest.
+const BIG = new Set(["billboard", "layers", "neon", "velvet", "gold", "retro", "collage"]);
+export const popRepeats = (doc: Doc, shot: Shot) => !!shot.fx?.popAuto && BIG.has(doc.editStyle?.id ?? "") && /\p{N}/u.test(shot.words);
+// Seconds since the card came in, or null while there is none on screen.
+export function popAge(doc: Doc, shot: Shot | undefined, t: number): number | null {
+  if (!shot?.fx?.pop?.trim() || popRepeats(doc, shot)) return null;
+  const age = t - Math.min(shot.fx.popAt ?? 0.2, Math.max(0, shot.seconds - 0.8));
+  return age < 0 || age > POP_SECONDS ? null : age;
+}
+
 export function drawPop(pen: CanvasRenderingContext2D, width: number, height: number, doc: Doc, shot: Shot | undefined, t: number) {
-  const text = shot?.fx?.pop?.trim();
-  if (!shot || !text) return;
-  const at = Math.min(shot.fx!.popAt ?? 0.2, Math.max(0, shot.seconds - 0.8));
-  const age = t - at;
-  if (age < 0 || age > POP_SECONDS) return;
+  const age = popAge(doc, shot, t);
+  if (age === null) return;
+  const text = shot!.fx!.pop!.trim();
   // Springs in past full size, settles, then shrinks away.
   const into = Math.min(1, age / 0.28), out = Math.min(1, Math.max(0, (POP_SECONDS - age) / 0.2));
   const scale = (1 + 2.7 * (into - 1) ** 3 + 1.7 * (into - 1) ** 2) * (0.85 + 0.15 * out);
