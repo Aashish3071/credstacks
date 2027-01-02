@@ -40,6 +40,10 @@ export function Page({ current, children }: { current?: string; children: ReactN
           <div>
             {links.map((l) => <a key={l.href} href={l.href}>{l.label}</a>)}
             <a href="/for">Ads by industry</a>
+            <a href="/hindi-ads">Hindi ads</a>
+            <a href="/about">About</a>
+            <a href="/contact">Contact</a>
+            <a href="/terms">Terms</a>
             <a href="/privacy">Privacy</a>
             <a href={`mailto:${site.email}`}>{site.email}</a>
           </div>

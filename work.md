@@ -521,6 +521,16 @@ The preview and both GitHub checks passed. Before merge, 27 offline tests passed
 - **Checked.** 43 offline tests, the type check and a production build pass. In Chromium at 402 px, Free testing assembled a 30.02-second WebM from test patterns.
 - **Outstanding.** No AI was called and provider spend was $0. How reliably the vision model counts hands or recognises a plain product is unverified. Clips in product videos made outside UGC mode still get no automatic review after filming, only on their first frame.
 
+## Search visibility changes · 28 December 2026 (pull request open)
+
+- **New pages.** About, Contact and Terms replace old redirects to the homepage. A Hindi and Hinglish ads page shows three layout examples, which are not AI generations. All are in the footer and sitemap. The Terms are a plain-language draft for the owner to review, without liability or governing-law clauses.
+- **One address.** credstacks.com permanently redirects to www.credstacks.com. The studio, API and files still open on the bare domain, so ads saved in a browser there are not lost.
+- **Search text.** The homepage title names UGC. Shared links get a preview image, and the business details include a logo and description.
+- **Pricing.** This branch's earlier pricing wording was dropped in favour of the credit plans from pull request 31.
+- **Checked.** All 137 offline tests pass after merging main through pull request 60 (one new, for sitemap pages that are redirected). The type check and a production build pass. Redirects were tested on the local production build. Pages were viewed in Chromium at 390 and 1280 px.
+- **Matched to the new Studio.** The new pages no longer say ads from your own photos are free, and don't promise free wording changes, because AI now draws the text into the picture by default. The Hindi steps use the editable layers option.
+- **Outstanding.** Search Console and Bing setup, live redirect check after release, and owner review of the Terms and Hindi wording.
+
 ## Support email · 28 December 2026 (live)
 
 Pull request 34 (https://github.com/Aashish3071/credstacks/pull/34), merged as b8895241d34c6c3f8b295554fbe7df9601b0624e. Type check, 51 of 51 tests, production build and pull request checks passed; the production deployment is ready. Outstanding: a test message to the support mailbox, and the owner's image test in the live studio.

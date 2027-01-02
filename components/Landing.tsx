@@ -115,7 +115,7 @@ export function Landing() {
             </button>
           </div>
         </section>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "Organization", name: site.name, url: site.url, email: site.email }) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "Organization", name: site.name, url: site.url, email: site.email, description: site.about, logo: site.url + "/logo.png" }) }} />
       <Gallery />
       <Product />
       <EditorSample />
