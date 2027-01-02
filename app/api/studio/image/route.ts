@@ -39,13 +39,14 @@ export async function POST(req: Request) {
     try {
       let regions = "[]";
       let markRegions="null";
+      let check="";
       const made = await makeSingleImage(brief, photo, brief.art && photo ? value=>{
         regions=JSON.stringify(readRegions(value).map(r=>[r.x,r.y,r.w,r.h]));
-      } : undefined,logo,artwork,value=>{markRegions=JSON.stringify(value?.map(r=>[r.x,r.y,r.w,r.h])??null);});
+      } : undefined,logo,artwork,value=>{markRegions=JSON.stringify(value?.map(r=>[r.x,r.y,r.w,r.h])??null);},value=>{check=value;});
       // Preserve the original bytes and send an image type accepted by private storage.
       const contentType=made[0]===0x89 && made[1]===0x50 ? "image/png" : "image/jpeg";
       // Streamed, because Vercel caps ordinary answers at 4.5 MB.
-      return new Response(new Blob([new Uint8Array(made)]).stream(), { headers: { "X-Studio-Regions": regions, "X-Studio-Mark-Regions":markRegions, "Content-Type": contentType, "Cache-Control": "no-store" } });
+      return new Response(new Blob([new Uint8Array(made)]).stream(), { headers: { "X-Studio-Regions": regions, "X-Studio-Mark-Regions":markRegions, "X-Studio-Check":check, "Content-Type": contentType, "Cache-Control": "no-store" } });
     } catch (err) {
       await giveBackOne(user, ref);
       throw err;

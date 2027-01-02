@@ -114,3 +114,29 @@ test("quality checks cap correction at one and never repeat after an ambiguous f
     assert.equal(made, mode === "mismatch" ? 2 : 1);
   }
 });
+
+test("a normal static ad is compared with its photo, remade once, and never delivered with a known change", async t => {
+  const brief: Brief = { kind: "image", scene: "studio", motion: "reveal", goal: "intro", subject: "wooden chair", business: "", color: "#ffffff", hasPhoto: true, complete: { size: "1:1", logo: false, intent: { style: "Warm light" } } as Brief["complete"] };
+  let mode = "", made = 0;
+  answer(t, ({ path }) => {
+    if (path.includes("language-model")) {
+      if (mode === "down") throw new Error("timeout");
+      return said(JSON.stringify({ same_subject: mode === "good" || (mode === "repair" && made === 2), label_changed: mode === "small" ? null : false, extra_hands: false, reference: "", candidate: "" }).replace('"same_subject":false', mode === "small" ? '"same_subject":true' : '"same_subject":false'));
+    }
+    made++;
+    return { images: [Buffer.from(photo.bytes).toString("base64")] };
+  });
+  for (const [name, pictures, result] of [["good", 1, "passed"], ["repair", 2, "passed"], ["small", 1, "unchecked"], ["down", 1, "unchecked"]] as const) {
+    mode = name; made = 0;
+    let check = "";
+    await makeSingleImage(brief, photo, undefined, null, null, undefined, c => { check = c; });
+    assert.deepEqual([name, made, check], [name, pictures, result]);
+  }
+  mode = "mismatch"; made = 0;
+  await assert.rejects(makeSingleImage(brief, photo), /credit has been returned/);
+  assert.equal(made, 2);
+  // Nothing to compare with, so no check is paid for.
+  made = 0; calls.length = 0;
+  await makeSingleImage(brief, null);
+  assert.deepEqual([made, calls.length], [1, 1]);
+});

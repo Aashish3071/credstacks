@@ -2,6 +2,16 @@
 
 **Updated 2 January 2027 · Merged to main through [PR #57](https://github.com/Aashish3071/credstacks/pull/57)**
 
+## 2 January 2027 · Faulty quality checks (PR pending, not merged)
+
+- From the product audit. Studio screens are unchanged, except that an ad whose product check couldn't decide now carries the existing "Not checked automatically" note in My ads.
+- Speech check: number words equal digits, and UK/US spelling, okay/OK, rupee amounts, Hindi in Roman or Devanagari letters and near-miss hearing of a capitalised brand name no longer fail a correct recording. Missing, extra or changed words and numbers still fail.
+- Label checks (pictures, presenter holds and clips): capitals, spaces and punctuation are ignored. Letters, numbers, decimals, % and + are not.
+- Claims check: lines such as "Works best on damp skin", "mess-free" and "rinse it off" are kept. Unsupplied best, free, guarantee, cure, discount and number claims are still dropped.
+- Normal static ads are now compared with the product photo (shape, label, hands). A known mismatch is remade once at our cost, then refunded. An undecided check delivers the ad with the note. This adds one vision call per static ad with a photo, already counted in `staticCost`, and some waiting time.
+- Accounts in STUDIO_TEAM_EMAILS no longer meet the monthly concept limit. The per-minute limit stays, and other accounts are unchanged.
+- Evidence: 131 unit tests and the typecheck pass with simulated AI answers only; zero paid model calls. Outstanding: real static ads from a labelled product to measure how often the new check remakes or refunds, real Hindi and English voice recordings, and the Vercel deployment.
+
 ## 2 January 2027 · Video timeline and native QA ([PR #57](https://github.com/Aashish3071/credstacks/pull/57))
 
 - PR #56 production verified with the supplied 18-second vertical StacksGPT reel (1080×1920 H.264/AAC, 3.2 MB). Imported to a signed-in Studio account, added caption, trimmed to 15 seconds, rendered and downloaded, saved a separate edited copy; desktop HyperFrames playback advanced to 9/15 seconds. Output 15.02s, 1080×1920 VP9/Opus WebM; full FFmpeg decode and caption frame passed. No black interval or added audio gap detected. Source RMS -32.09 dBFS and silence near end; edited RMS -31.31 dBFS, Bloodshot reported no silent interval. MP4 encoding unavailable in this browser; actual iPhone Safari pending. Zero paid model calls.

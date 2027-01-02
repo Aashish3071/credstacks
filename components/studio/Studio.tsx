@@ -146,7 +146,7 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
               if(doc.art) doc={...doc,art:{...doc.art,reviewWarning:"Automatic review unavailable. Check text, logo and crop before export."}};
             }
           }
-          await patch(id, { status: "ready", doc: { ...doc, media: { blob, kind: "image" } } });
+          await patch(id, { status: "ready", note: made.unchecked ? "Not checked automatically. Compare it with your photo before you use it." : undefined, doc: { ...doc, media: { blob, kind: "image" } } });
         } else {
           let job = item.job;
           if (!job) {

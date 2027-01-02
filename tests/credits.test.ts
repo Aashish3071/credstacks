@@ -67,3 +67,9 @@ test("a product video stays between 15 and 30 seconds, and long lines are paid f
   assert.deepEqual(readConcept(plan, pack, undefined, { voice: true, presenter: true }), plan);
   assert.equal(make(3, 5).presenter, undefined);
 });
+
+test("only accounts without a credit limit skip the monthly concept limit", () => {
+  assert.equal(c.roundsFor(0), 10);
+  assert.equal(c.roundsFor(30), 20);
+  assert.equal(c.roundsFor(0, true), Infinity);
+});
