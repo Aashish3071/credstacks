@@ -1,8 +1,8 @@
 # Credstacks — development log
 
-**Updated 2 January 2027 · Merged to main through [PR #59](https://github.com/Aashish3071/credstacks/pull/59)**
+**Updated 2 January 2027 · Merged to main through [PR #63](https://github.com/Aashish3071/credstacks/pull/63)**
 
-## 2 January 2027 · New studio layout, step 1 of 3 (not merged)
+## 2 January 2027 · New studio layout, step 1 of 3 ([PR #63](https://github.com/Aashish3071/credstacks/pull/63), live)
 
 - The owner approved the layout in the "Studio layout preview" on the current design. Step 2 is one storyboard page and My ads filters. Step 3 is one editor layout.
 - Menu: Studio, My ads, Brand. Brand opens the brand kit, which no page linked to before, with Products, Avatars, and Logo & colours. `#avatars` still works. The old side menu, its search and the unreachable default-narrator list were removed; saved data is not touched.
@@ -11,6 +11,7 @@
 - Length asks the product video planner for about 15 or 30 seconds. The storyboard still shows the exact length and price before payment.
 - Edit a video is part of the Studio page: upload or pick one of your ads, and choose a style there. The editor puts the style on when it opens.
 - Evidence: 144 unit tests, the typecheck, and local Chromium runs at 1280, 820, 390 and 320 px with no AI, no account and no paid calls. Outstanding: how well real AI follows a chosen look or length, a signed-in run, and a physical phone.
+- Merged into main as `b62c3276ad2e09e8b20ad875aaa59b9aec4fe511` on the owner's choice "Go live and build step 2". All pull request checks passed, and the production deployment and the tests on main succeeded. The live pages were not opened by hand.
 
 ## 2 January 2027 · Faulty quality checks ([PR #59](https://github.com/Aashish3071/credstacks/pull/59), live)
 
