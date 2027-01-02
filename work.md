@@ -2,7 +2,7 @@
 
 **Updated 2 January 2027 · Merged to main through [PR #65](https://github.com/Aashish3071/credstacks/pull/65)**
 
-## 2 January 2027 · Simpler video editor and the iPhone "Decoder failure" (not merged)
+## 2 January 2027 · Simpler video editor and the iPhone "Decoder failure"
 
 - Owner's report from an iPhone, 21:15 IST, on the live site: too many options, what is HyperFrames export for, and choosing a style ends in "Preview unavailable · Decoder failure".
 - The editor now shows the styles, the video and one button (make the file, then download). Scenes, captions, sound, end card, size and the timeline are folded under "More editing". The HyperFrames export button is gone from the editor and the finished ad.
@@ -607,7 +607,7 @@ Merged into main as `aff1fa83a4ae772b188c04a2a1a836a303a3d5fe` on the owner's re
 
 Merged into main as `715a7d961c48918af558fe3f83a7a1a7c7e1e0be` on the owner's "Merge and go live". [Production deployment](https://vercel.com/aarav-sharmas-projects-e6441fbe/credstacks/Ev7FE7YDZdXwdY3KSjjMXotHxP8D) succeeded. On www.credstacks.com, the style tiles, the cut-out model and its runtime load, and `/api/studio/words` refuses requests that aren't logged in. Before merge, all pull request checks passed. Not yet done on the live site: a styled export from a real clip, and a real transcription call.
 
-### Added to the same change: Orion-like edits and an editor for them (not merged)
+### Added to the same change: Orion-like edits and an editor for them
 
 - Auto now adds, on this device and with no AI cost: a camera move on every scene (punches on each caption beat), sound effects on cuts (made in code), and a pop-up card for a price or number that is actually said.
 - Pauses over 0.8 seconds are cut (was 1.2). "Um" and "uh" are cut when the transcript contains them; speech-to-text often leaves them out, so this will not catch all of them.
@@ -615,3 +615,5 @@ Merged into main as `715a7d961c48918af558fe3f83a7a1a7c7e1e0be` on the owner's "M
 - A clip with words already burned in gets gentle zooms and no cards.
 - Checked: unit tests, type check, and one render in headless Chromium with stubbed speech (WebM). Not checked: iPhone, real speech.
 - Next: bring the nine styles up to the features on Orion's skill pages (screenshots sent 2 Jan). Vox Collage there makes a film from a script with no clip, which is a separate, paid generation feature.
+
+**Merged and live:** PR 68 was merged on 2 Jan (61f1190), on the person's "Go live". It covers the simpler editor, the iPhone decoding fix and the Orion-like edits with their editor.
