@@ -24,7 +24,7 @@ export async function POST(req: Request) {
             [user, id, MAX_FILES],
           );
           if (!rowCount) throw new Shown("Your storage is full. Delete some ads and photos, then try again tomorrow.", 409);
-          return { allowedContentTypes: ["image/jpeg", "image/png", "video/mp4"], maximumSizeInBytes: 50 * 1024 * 1024, addRandomSuffix: false, allowOverwrite: true };
+          return { allowedContentTypes: ["image/jpeg", "image/png", "video/mp4", "video/webm"], maximumSizeInBytes: 50 * 1024 * 1024, addRandomSuffix: false, allowOverwrite: true };
         },
       }),
     );

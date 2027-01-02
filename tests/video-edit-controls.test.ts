@@ -23,3 +23,16 @@ describe("non destructive upload timeline",()=>{
   assert.equal(editCommand(doc,0,"unknown").doc,doc);
  });
 });
+
+import {applyCues,wordCues} from "../lib/studio/video-edit";
+import {captionAt} from "../lib/studio/doc";
+
+it("validates caption timing and leaves narration unchanged",()=>{
+ const doc=uploadedDoc([{blob:"clip",seconds:18}],"poster");
+ const cues=wordCues([{text:"Hello",start:0,end:.5},{text:"world",start:.6,end:1}],18);
+ const updated=applyCues(doc,0,cues);
+ assert.equal(captionAt(updated.shots![0],.7),"Hello world");
+ assert.equal(captionAt(updated.shots![0],2),"");
+ assert.equal(applyCues(doc,0,[{at:17,until:19,text:"invalid"}]),doc);
+ assert.equal(splitShot(updated,0,5),updated);
+});

@@ -25,7 +25,16 @@ try{
   await page.getByRole("heading",{name:"Scene 1"}).waitFor({timeout:60000});
   await page.locator("hyperframes-player").waitFor({timeout:60000});
   await page.waitForFunction(()=>document.querySelector("hyperframes-player")?.ready===true,{timeout:60000});
-  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Editor must fit mobile");
+  for(const width of [320,390,430,1280]){
+    await page.setViewportSize({width,height:844});
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Editor must fit "+width);
+  }
+  await page.setViewportSize({width:390,height:844});
+  await page.getByRole("button",{name:"Audio",exact:true}).click();
+  await page.getByLabel("Source audio volume").waitFor();
+  await page.getByRole("button",{name:"Finish",exact:true}).click();
+  await page.getByLabel("Horizontal framing").waitFor();
+  await page.getByRole("button",{name:"Scene",exact:true}).click();
   await page.getByRole("button",{name:"Move later"}).click();
   await page.getByLabel("Caption",{exact:true}).fill("Test caption");
   await page.getByLabel("Caption",{exact:true}).press("Tab");

@@ -270,7 +270,7 @@ export async function exportVideo(doc: Doc, size: Size, onProgress: (n: number) 
   const videoConfig = { width: w, height: h };
   const audioConfig = { numberOfChannels: 2, sampleRate: RATE };
   // Prefer H.264/AAC. On browsers without AAC, export a correctly identified WebM rather than MP4/Opus.
-  const compatible = !!local || !!doc.productOverlay || !!doc.uploadedVideo;
+  const compatible = true; // Prefer H.264/AAC for every advertising export; the editor can convert WebM privately.
   let webm = compatible && !(await getFirstEncodableAudioCodec(["aac"], audioConfig));
   let codec = typeof VideoEncoder === "undefined" ? null : await getFirstEncodableVideoCodec(webm ? ["vp9", "vp8"] : compatible ? ["avc"] : ["avc", "hevc", "vp9"], videoConfig);
   if(!codec&&compatible&&!webm&&typeof VideoEncoder!=="undefined"){webm=true;codec=await getFirstEncodableVideoCodec(["vp9","vp8"],videoConfig);}
@@ -487,4 +487,12 @@ export async function videoThumbnail(blob:Blob,start=0):Promise<Blob>{
     c.getContext("2d")!.drawImage(frame.canvas,0,0,c.width,c.height);
     return toBlob(c,"image/jpeg",.8);
   }finally{input.dispose();}
+}
+
+/** Bounded display envelope over the actual mixed source samples. */
+export function audioPeaks(buffer:AudioBuffer,count=120):number[]{
+ const channel=buffer.getChannelData(0), step=Math.max(1,Math.ceil(channel.length/count));
+ const peaks:number[]=[];
+ for(let start=0;start<channel.length;start+=step){let max=0;for(let i=start;i<Math.min(channel.length,start+step);i+=4)max=Math.max(max,Math.abs(channel[i]));peaks.push(max);}
+ const scale=Math.max(.05,...peaks);return peaks.map(n=>Math.min(1,n/scale));
 }

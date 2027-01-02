@@ -1,0 +1,10 @@
+FROM node:22-bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg curl ca-certificates libglu1-mesa libopengl0 libxcb-randr0 libcairo2 libfontconfig1 libharfbuzz0b libexif12 libwayland-client0 libxkbcommon0 libatomic1 && rm -rf /var/lib/apt/lists/*
+RUN curl -fsSL --retry 2 https://anoma.ly/release/bloodshot/cli/stable/install -o /tmp/install.sh && echo 'fc408c7b45d4fc534a6312385dc499cad100f97a9c698edea725ae2440562902  /tmp/install.sh' | sha256sum -c - && BLOODSHOT_INSTALL_DIR=/opt/bloodshot/bin sh /tmp/install.sh && test "$(/opt/bloodshot/bin/bloodshot --version)" = "bloodshot 0.1.2" && rm /tmp/install.sh
+WORKDIR /app
+COPY lib/studio/native-video.mjs lib/studio/native-video.mjs
+COPY scripts/video-qa-worker.mjs scripts/video-qa-worker.mjs
+ENV BLOODSHOT_BIN=/opt/bloodshot/bin/bloodshot
+USER node
+EXPOSE 8080
+CMD ["node","scripts/video-qa-worker.mjs"]

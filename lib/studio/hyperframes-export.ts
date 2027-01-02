@@ -17,7 +17,7 @@ export async function hyperframesProject(doc:Doc,size:Size){
     const ext=still?(b.type.includes("png")?"png":b.type.includes("webp")?"webp":"jpg"):(b.type.includes("webm")?"webm":"mp4");
     const file="assets/shot-"+(i+1)+"."+ext;
     assets.push({name:file,data:b});
-    clips.push({file,still,seconds:s.seconds,sourceStart:s.sourceStart,words:s.words,heard:s.words===s.line?s.heard:undefined,cues:s.words===s.line?s.cues:undefined});
+    clips.push({file,still,seconds:s.seconds,sourceStart:s.sourceStart,crop:doc.uploadedVideo?doc.crop[size]:undefined,words:s.words,heard:s.words===s.line?s.heard:undefined,cues:s.timedCaptions||s.words===s.line?s.cues:undefined});
   }
   if(endsWithCard(doc)){
     const name="assets/end-card.png";assets.push({name,data:await exportImage(asEndCard(doc),size)});
