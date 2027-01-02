@@ -4,6 +4,7 @@ import "@fontsource-variable/schibsted-grotesk/wght.css";
 import "@fontsource-variable/anek-devanagari/wght.css";
 import "@fontsource-variable/cormorant-garamond/wght.css";
 import "@fontsource/barlow-condensed/600.css";
+import "@fontsource-variable/cormorant-garamond/wght-italic.css";
 import "./globals.css";
 import Script from "next/script";
 import { site } from "@/lib/site";

@@ -1,5 +1,6 @@
 import { parseVariants, variantRules } from "@/lib/studio/variant-plan";
 import { ASSIST_RULES, assistedPrompt } from "@/lib/studio/assist";
+import { shotGuide } from "@/lib/studio/cinema";
 import { countImageRound } from "@/lib/studio/engine";
 import { readIntent } from "@/lib/studio/direction";
 import { answerError, readPhoto, Shown, think, type Photo } from "@/lib/studio/providers";
@@ -39,7 +40,7 @@ export async function POST(req: Request) {
         roles.push(key);
       }
       await countImageRound(who);
-      const raw=await think(ASSIST_RULES,JSON.stringify({intent,format,size,subject,imagesInOrder:roles}),images);
+      const raw=await think(ASSIST_RULES+shotGuide(format==="ugc"?"ugc":format==="video"?"product":"still",false),JSON.stringify({intent,format,size,subject,imagesInOrder:roles}),images);
       let prompt:string;
       try { prompt=assistedPrompt(raw); }
       catch { throw new Shown("Couldn’t prepare a usable prompt. Your original is unchanged."); }
@@ -52,7 +53,7 @@ export async function POST(req: Request) {
       const brief=String(data.get("brief")||"").slice(0,4500);
       if(!brief.trim()) throw new Shown("Add a brief.",400);
       await countImageRound(who);
-      const raw=await think(variantRules(count,campaign),brief,photo?[photo]:[]);
+      const raw=await think(variantRules(count,campaign)+shotGuide("still"),brief,photo?[photo]:[]);
       const directions=parseVariants(JSON.parse(raw)?.directions,count);
       if(!directions) throw new Shown("Couldn’t prepare the full set. No images were submitted.");
       return Response.json({directions:directions.map(d=>d.slice(0,1000))},{headers:{"Cache-Control":"no-store"}});

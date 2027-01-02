@@ -70,3 +70,10 @@ export const videoFile = async (job: string): Promise<Blob> => {
   const blob = await (await reach(`/api/studio/video/file?job=${encodeURIComponent(job)}`)).blob();
   return new Blob([blob], { type: "video/mp4" });
 };
+
+// The words said in a clip, with when each one is heard.
+export async function spokenWords(sound: Blob): Promise<{ text: string; start: number; end: number }[]> {
+  const res = await reach("/api/studio/words", { method: "POST", headers: { "Content-Type": "audio/wav" }, body: sound });
+  const { words } = await res.json();
+  return Array.isArray(words) ? words : [];
+}

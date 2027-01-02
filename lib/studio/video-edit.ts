@@ -9,9 +9,20 @@ export function moveShot(doc:Doc,index:number,by:-1|1):Doc {
   const next=[...shots];[next[index],next[to]]=[next[to],next[index]];
   return {...doc,editedTimeline:true,shots:next,media:doc.media&&next[0].blob?{...doc.media,blob:next[0].blob}:doc.media};
 }
-export function shotCaption(doc:Doc,index:number,words:string):Doc{
-  if(!doc.shots?.[index])return doc;
-  return {...doc,editedTimeline:true,shots:doc.shots.map((s,i)=>i===index?{...s,words:words.slice(0,200)}:s)};
+// A minute of fast speech in one clip fits.
+export const MAX_CAPTION=1500;
+export function shotCaption(doc:Doc,index:number,input:string):Doc{
+  const shot=doc.shots?.[index];
+  if(!shot||!doc.shots)return doc;
+  const words=input.slice(0,MAX_CAPTION);
+  // Fixing a word heard wrongly in an uploaded clip keeps the measured timing, as long as the number of words is the same.
+  const said=words.split(/\s+/).filter(Boolean);
+  if(doc.uploadedVideo&&shot.cues?.length&&shot.words===shot.line&&said.length===count(shot.cues)){
+    let used=0;
+    const line=said.join(" "),cues=shot.cues.map(c=>({...c,text:said.slice(used,used+=count([c])).join(" ")}));
+    return {...doc,editedTimeline:true,shots:doc.shots.map((s,i)=>i===index?{...s,words:line,line,cues}:s)};
+  }
+  return {...doc,editedTimeline:true,shots:doc.shots.map((s,i)=>i===index?{...s,words}:s)};
 }
 export function minShotSeconds(shot:Shot):number{
   // No trim is possible for a voiced shot without measured speech length.
@@ -25,12 +36,20 @@ export function trimShot(doc:Doc,index:number,seconds:number,max:number):Doc{
 }
 export function timelineSeconds(doc:Doc){return (doc.shots??[]).reduce((n,s)=>n+s.seconds,0)+(doc.media?.kind==="video"&&doc.ending!==false?3:0);}
 
+const count=(cues:{text:string}[])=>cues.reduce((n,c)=>n+c.text.split(/\s+/).filter(Boolean).length,0);
+// Captions written from speech stay with the half they are heard in.
+function splitWords(shot:Shot,cut:number):[Partial<Shot>,Partial<Shot>]{
+  if(!shot.cues?.length||shot.words!==shot.line)return [{},{}];
+  const half=(cues:NonNullable<Shot["cues"]>)=>{const line=cues.map(c=>c.text).join(" ");return {words:line,line,cues};};
+  return [half(shot.cues.filter(c=>c.at<cut)),half(shot.cues.filter(c=>c.at>=cut).map(c=>({...c,at:c.at-cut,...(c.until===undefined?{}:{until:c.until-cut})})))];
+}
 /** Non-destructive split of uploaded media, keeping source timestamps. */
 export function splitShot(doc:Doc,index:number,at:number):Doc {
   const s=doc.shots?.[index];
   if(!doc.uploadedVideo||!s||!Number.isFinite(at)||at<1||s.seconds-at<1||doc.shots!.length>=30)return doc;
   const cut=Math.round(at*1000)/1000;
-  return {...doc,editedTimeline:true,shots:doc.shots!.flatMap((shot,i)=>i===index?[{...shot,seconds:cut},{...shot,sourceStart:(shot.sourceStart??0)+cut,seconds:shot.seconds-cut}]:[shot])};
+  const [before,after]=splitWords(s,cut);
+  return {...doc,editedTimeline:true,shots:doc.shots!.flatMap((shot,i)=>i===index?[{...shot,...before,seconds:cut},{...shot,...after,sourceStart:(shot.sourceStart??0)+cut,seconds:shot.seconds-cut}]:[shot])};
 }
 export function volumeOf(value:number|undefined){return value===undefined||!Number.isFinite(value)?1:Math.max(0,Math.min(1,value));}
 export function audioLevel(doc:Doc,track:"source"|"voice"|"music",value:number):Doc{

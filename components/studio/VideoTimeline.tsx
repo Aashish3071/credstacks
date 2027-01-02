@@ -1,15 +1,18 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
 import {imageSizes,type Doc,type Size} from "@/lib/studio/doc";
-import {moveShot,shotCaption,minShotSeconds,trimShot,timelineSeconds,splitShot,audioLevel,clipLevel,editCommand,volumeOf} from "@/lib/studio/video-edit";
-import {exportVideo,videoThumbnail} from "@/lib/studio/media";
+import {MAX_CAPTION,moveShot,shotCaption,minShotSeconds,trimShot,timelineSeconds,splitShot,audioLevel,clipLevel,editCommand,volumeOf} from "@/lib/studio/video-edit";
+import {exportVideo,speechOf,videoThumbnail} from "@/lib/studio/media";
 import {getBlob} from "@/lib/studio/store";
+import {spokenWords} from "@/lib/studio/api";
 import {exportHyperframes} from "@/lib/studio/hyperframes-export";
 import {type Item} from "@/lib/studio/store";
 import {viewLabels} from "@/lib/studio/ugc";
 import {go,useStudio} from "./Studio";
 import styles from "./VideoTimeline.module.css";
 import {HyperframesPreview} from "./HyperframesPreview";
+import {StylePicker} from "./StylePicker";
+import {setEditStyle,styleOf,withSpokenWords,type StyleId} from "@/lib/studio/edit-style";
 
 function TimelineThumb({blob,start=0}:{blob?:string;start?:number}){
   const [url,setUrl]=useState("");
@@ -37,6 +40,7 @@ export function VideoTimeline({item}:{item:Item}){
   const [notice,setNotice]=useState("");
   const [command,setCommand]=useState("");
   const [splitAt,setSplitAt]=useState("");
+  const [listening,setListening]=useState(false);
   const player=useRef<HTMLVideoElement>(null);
   const lock=useRef(false);
   const shot=edit.doc.shots?.[selected];
@@ -46,6 +50,34 @@ export function VideoTimeline({item}:{item:Item}){
     record([...history.slice(0,at+1),next]);cursor(at+1);setNotice("");
   }
   function doc(next:Doc){change({...edit,doc:next});}
+  const silent=!edit.doc.shots?.some(s=>s.words.trim());
+  async function listen(from:Doc){
+    const sound=await speechOf(from);
+    if(!sound)throw Error("This video has no sound.");
+    return withSpokenWords(from,await spokenWords(sound));
+  }
+  async function captionSpeech(){
+    if(lock.current)return;
+    lock.current=true;setListening(true);setNotice("");
+    try{const next={...edit,doc:await listen(edit.doc)};change(next);if(!live)render(next);setNotice("Captions added. Check them for names and brand words.");}
+    catch(e){setNotice(issue(e));}
+    finally{lock.current=false;setListening(false);}
+  }
+  // One tap: a style is painted around the words, so an uploaded clip without captions gets them from its speech first.
+  async function pickStyle(id:StyleId|null,accent?:string){
+    if(lock.current)return;
+    let next=setEditStyle(edit.doc,id,accent),note="";
+    if(next===edit.doc)return;
+    if(id&&edit.doc.uploadedVideo&&silent){
+      lock.current=true;setListening(true);setNotice("");
+      try{next=await listen(next);note="Captions were written from the speech. Check them for names and brand words.";}
+      catch(e){note=issue(e)+" A style needs words: type a caption for each scene.";}
+      finally{lock.current=false;setListening(false);}
+    }
+    const styled={...edit,doc:next};
+    change(styled);setNotice(note);
+    if(id){render(styled);setLive(false);}else if(!live)render(styled);
+  }
   function seek(i:number){
     select(i);setSplitAt("");
     const time=(edit.doc.shots??[]).slice(0,i).reduce((n,s)=>n+s.seconds,0);
@@ -75,7 +107,7 @@ export function VideoTimeline({item}:{item:Item}){
         const zip=await exportHyperframes(edit.doc,edit.size);
         const href=URL.createObjectURL(zip),a=document.createElement("a");
         a.href=href;a.download="credstacks-hyperframes.zip";a.click();setTimeout(()=>URL.revokeObjectURL(href),30000);
-        setNotice("Project downloaded.");
+        setNotice(styleOf(edit.doc)?"Project downloaded. It has the clips and plain captions. The edit style is only in the rendered video.":"Project downloaded.");
       }else{
         const copy=await add({name:(item.name.slice(0,48)+" · Edited"),kind:"video",status:"ready",doc:edit.doc,size:edit.size,parentId:item.id,note:item.note,made:item.made});
         go("edit-"+copy.id);
@@ -93,11 +125,13 @@ export function VideoTimeline({item}:{item:Item}){
       <button type="button" disabled={at===history.length-1||busy} onClick={()=>{cursor(at+1);select(0);}}>Redo</button>
       <button type="button" disabled={busy||(!item.doc.uploadedVideo&&(!isCurrent||!url||!!error))} onClick={()=>save(false)}>Save copy</button>
     </div></header>
+    <StylePicker doc={edit.doc} size={edit.size} scene={selected} busy={busy||listening} listening={listening} onPick={pickStyle}/>
+    {notice&&<p role="status" className={styles.notice}>{notice}</p>}
     <div className={styles.workspace}>
       <section className={styles.canvas} aria-label="Video preview">
         <div className={styles.toolbar}><label>Format <select value={edit.size} onChange={e=>change({...edit,size:e.target.value as Size})}>{imageSizes.map(s=><option key={s.id} value={s.id}>{s.label} · {s.id}</option>)}</select></label><span>{seconds(timelineSeconds(edit.doc))}</span></div>
         <div className={styles.actions}><button type="button" aria-pressed={!live} onClick={()=>{render(edit);setLive(false);}}>Render for export</button><button type="button" aria-pressed={live} onClick={()=>setLive(true)}>Live timeline</button></div>
-        {live?<HyperframesPreview doc={edit.doc} size={edit.size} seek={seekRequest}/>:url?<video controls playsInline src={url} ref={player} onError={()=>setError("Video playback failed on this device.")}/>:<div className={styles.placeholder}><p role="status">{error?"Preview unavailable":status}</p></div>}
+        {live?<><HyperframesPreview doc={edit.doc} size={edit.size} seek={seekRequest}/>{styleOf(edit.doc)&&<p role="status">The live timeline plays your clips without the {styleOf(edit.doc)!.label} style. Choose Render for export to see it.</p>}</>:url?<video controls playsInline src={url} ref={player} onError={()=>setError("Video playback failed on this device.")}/>:<div className={styles.placeholder}><p role="status">{error?"Preview unavailable":status}</p></div>}
         {!live&&error&&<p role="alert">{error}</p>}
         {!live&&!isCurrent&&<p role="status">The timeline changed. Update the preview before exporting.</p>}
         {!live&&<div className={styles.actions}>
@@ -110,7 +144,8 @@ export function VideoTimeline({item}:{item:Item}){
         {shot&&<>
           <p>{shot.view?viewLabels[shot.view]:item.doc.uploadedVideo?"Uploaded clip":"Product shot"} · {seconds(shot.seconds)}</p>
           <div className={styles.actions}><button type="button" disabled={selected===0||busy} onClick={()=>move(-1)}>← Move earlier</button><button type="button" disabled={selected===(edit.doc.shots?.length??0)-1||busy} onClick={()=>move(1)}>Move later →</button></div>
-          <label>Caption<textarea key={selected+":"+shot.words} defaultValue={shot.words} maxLength={200} onBlur={e=>{if(e.target.value!==shot.words)doc(shotCaption(edit.doc,selected,e.target.value));}}/></label>
+          <label>Caption<textarea key={selected+":"+shot.words} defaultValue={shot.words} maxLength={MAX_CAPTION} onBlur={e=>{if(e.target.value!==shot.words)doc(shotCaption(edit.doc,selected,e.target.value));}}/></label>
+          {edit.doc.uploadedVideo&&<button type="button" disabled={busy||listening} onClick={captionSpeech}>{listening?"Listening…":"Write captions from speech"}</button>}
           <small>{item.doc.uploadedVideo?"Captions do not change source audio.":"Changing captions does not change the recorded dialogue."}</small>
           <label>Trim end (seconds)<input key={selected+":"+shot.seconds} type="number" min={minShotSeconds(shot)} max={shot.seconds} step="any" defaultValue={shot.seconds} onBlur={e=>{
             if(e.target.value==="")return;
@@ -139,7 +174,6 @@ export function VideoTimeline({item}:{item:Item}){
       <div className={styles.scenes}>{edit.doc.shots?.map((s,i)=><button type="button" key={i} aria-pressed={selected===i} className={styles.scene} style={{flexGrow:s.seconds,flexBasis:Math.max(96,s.seconds*18)}} onClick={()=>seek(i)}><strong>{i+1} · {s.view?viewLabels[s.view]:item.doc.uploadedVideo?"Uploaded clip":"Product shot"}</strong><span>{seconds(s.seconds)}</span><TimelineThumb blob={s.blob||edit.doc.media?.poster} start={s.sourceStart}/><span>{s.words||"No caption"}</span></button>)}{edit.doc.ending!==false&&<div className={styles.end}><b>End card</b><span>3s</span></div>}</div>
       <form className={styles.command} onSubmit={e=>{e.preventDefault();const result=editCommand(edit.doc,selected,command);doc(result.doc);setNotice(result.message);setCommand("");select(0);}}><label htmlFor="videoCommand">Quick edit by message</label><div className={styles.actions}><input id="videoCommand" value={command} onChange={e=>setCommand(e.target.value)} placeholder="e.g. Split at 5 seconds" maxLength={240}/><button type="submit" disabled={!command.trim()}>Apply edit</button></div><small>Supported local editing commands; no AI generation or credits.</small></form>
       <small>Edits use existing footage. No AI credits. The original ad is preserved when you save a copy.</small>
-      {notice&&<p role="status">{notice}</p>}
     </section>
   </div>;
 }

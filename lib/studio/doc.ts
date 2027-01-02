@@ -71,6 +71,8 @@ export type Doc = {
   importedDemo?: boolean;
   // User-uploaded video source; no generated soundtrack or automatic end card.
   uploadedVideo?: boolean;
+  // A one-tap look for the whole video (see edit-style.ts).
+  editStyle?: { id: import("./edit-style").StyleId; accent?: string };
   audioMix?: { source?: number; voice?: number; music?: number };
   handsOn?: boolean;
   heldPhoto?: string;
