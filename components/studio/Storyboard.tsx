@@ -1,9 +1,8 @@
-import type { Concept } from "@/lib/studio/story";
+import type { Shot } from "@/lib/studio/story";
 
-// Draw the planned opening with a few safe primitives. No model-provided markup or preview render.
-export function Storyboard({ concept }: { concept: Concept }) {
-  const shot = concept.shots[0];
-  const scene = [concept.title, shot.action, shot.setting].join(" ");
+// Draw a planned scene with a few safe primitives. No model-provided markup or preview render.
+export function Storyboard({ shot, title = "" }: { shot: Shot; title?: string }) {
+  const scene = [title, shot.action, shot.setting].join(" ");
   const host = shot.presenter || /presenter|creator|host|speaks to/i.test(scene);
   const hands = !host && /hands?|fingers?|pick(s|ed)? up|pour|hold(s|ing)?/i.test(scene);
   const zoom = /close|detail|macro|texture|tight|zoom/i.test(scene);

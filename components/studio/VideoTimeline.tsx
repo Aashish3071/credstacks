@@ -12,7 +12,8 @@ import {go,useStudio} from "./Studio";
 import styles from "./VideoTimeline.module.css";
 import {HyperframesPreview} from "./HyperframesPreview";
 import {StylePicker} from "./StylePicker";
-import {setEditStyle,styleOf,withSpokenWords,type StyleId} from "@/lib/studio/edit-style";
+import {editStyles,setEditStyle,styleOf,withSpokenWords,type StyleId} from "@/lib/studio/edit-style";
+import {autoEdit,pickStyle as styleFor} from "@/lib/studio/auto-edit";
 
 function TimelineThumb({blob,start=0}:{blob?:string;start?:number}){
   const [url,setUrl]=useState("");
@@ -78,12 +79,35 @@ export function VideoTimeline({item}:{item:Item}){
     change(styled);setNotice(note);
     if(id){render(styled);setLive(false);}else if(!live)render(styled);
   }
+  // Auto: the studio edits the video itself. An uploaded clip is listened to, its pauses cut and its captions written;
+  // a generated one already has its words. Then a style that suits the words goes on. One undo takes it all back.
+  async function autoStyle(){
+    if(lock.current)return;
+    lock.current=true;setListening(true);setNotice("Editing your video…");
+    let next=edit.doc,note="";
+    try{
+      if(edit.doc.uploadedVideo){
+        const sound=await speechOf(edit.doc);
+        if(!sound)throw Error("This video has no sound, so there is nothing to caption.");
+        const done=autoEdit(edit.doc,await spokenWords(sound));
+        next=done.doc;
+        note=(done.cut?"Cut "+done.cut.toFixed(1)+" seconds of pauses and wrote the captions. ":"Wrote the captions. ")+"Check them for names and brand words.";
+      }
+      const words=(next.shots??[]).map(s=>s.words).join(" ").trim();
+      const id=words?styleFor(words,(next.shots??[]).reduce((n,s)=>n+s.seconds,0)):null;
+      if(id){next=setEditStyle(next,id);note+=(note?" ":"")+editStyles.find(s=>s.id===id)!.label+" style chosen for you. Try another below.";}
+      else note+=(note?" ":"")+"No words to style, so the video is left plain.";
+    }catch(e){note=issue(e)+" You can still pick a style and type captions.";}
+    finally{lock.current=false;setListening(false);}
+    if(next!==edit.doc){const styled={...edit,doc:next};change(styled);render(styled);setLive(false);}
+    setNotice(note);
+  }
   // A style chosen on the Edit a video page goes on once, when the video opens.
   useEffect(()=>{
     const chosen=draft.current?.editStyle;
     if(!chosen)return;
     draft.current={...draft.current!,editStyle:undefined};
-    void pickStyle(chosen);
+    void (chosen==="auto"?autoStyle():pickStyle(chosen));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   },[]);
   function seek(i:number){

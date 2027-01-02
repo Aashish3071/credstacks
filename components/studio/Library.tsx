@@ -7,27 +7,52 @@ import { Versions } from "./Versions";
 import { AdCanvas } from "./AdCanvas";
 import { Download } from "./Download";
 import { go, useStudio } from "./Studio";
+import { BlobImg } from "./BrandPage";
+import { projects } from "@/lib/studio/api";
+import { kindLabels, kindOf, unfinished } from "@/lib/studio/board";
+import type { Project } from "@/lib/studio/project";
 
 const filters = [
   { id: "all", label: "All" },
-  { id: "image", label: "Images" },
-  { id: "video", label: "Videos" },
+  { id: "static", label: "Static" },
+  { id: "video", label: "Product video" },
+  { id: "ugc", label: "UGC" },
+  { id: "edit", label: "Edited" },
+  { id: "board", label: "Storyboards" },
 ] as const;
+type Filter = (typeof filters)[number]["id"];
 
 const day = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short" });
 
-export function Library() {
+type Row = { id: string; name: string; created: number; updated: number; item?: Item; plan?: Project };
+
+// Finished ads, storyboards nobody has generated yet, and edited videos, in one place.
+export function Library({ account, initial = "all" }: { account: boolean; initial?: Filter }) {
   const { items, draft } = useStudio();
-  const [filter, setFilter] = useState<(typeof filters)[number]["id"]>("all");
+  const [filter, setFilter] = useState<Filter>(initial);
   const [sort, order] = useState("updated");
   const [find, setFind] = useState("");
   const [saving, setSaving] = useState<Item | null>(null);
+  const [plans, setPlans] = useState<Project[]>([]);
+  const [missing, setMissing] = useState(false);
+  useEffect(() => {
+    let active = true;
+    if (account) projects().then((rows) => { if (active) setPlans(rows); }).catch(() => { if (active) setMissing(true); });
+    return () => { active = false; };
+  }, [account]);
 
-  const shown = items.filter((i) => (filter === "all" || i.kind === filter) && i.name.toLowerCase().includes(find.trim().toLowerCase())).sort((a,b) => sort === "name" ? a.name.localeCompare(b.name) : sort === "created" ? b.created - a.created : b.updated - a.updated);
+  const rows: Row[] = [
+    ...items.map((item) => ({ id: item.id, name: item.name, created: item.created, updated: item.updated, item })),
+    ...unfinished(plans, items).map((plan) => ({ id: plan.id, name: plan.pack.subject + " · " + plan.concepts[plan.selected].title,
+      created: plan.updated, updated: plan.updated, plan })),
+  ];
+  const fits = (r: Row) => filter === "all" || (filter === "board" ? !!r.plan : !!r.item && kindOf(r.item) === filter);
+  const shown = rows.filter((r) => fits(r) && r.name.toLowerCase().includes(find.trim().toLowerCase()))
+    .sort((a,b) => sort === "name" ? a.name.localeCompare(b.name) : sort === "created" ? b.created - a.created : b.updated - a.updated);
   return (
     <>
       <div className="wsTitle"><h1>My ads</h1><div className="studioLibraryActions"><a className="btn main" href="#studio" onClick={()=>{draft.current=null;}}>＋ Create</a></div></div>
-      <p className="lead">Edit, duplicate and download your designs. <a href="#boards">Open your storyboards →</a></p>
+      <p className="lead">Finished ads, storyboards you haven’t generated, and videos you edited.</p>
       <div className="head">
         <div className="pills" role="group" aria-label="Show">
           {filters.map((f) => (
@@ -39,16 +64,30 @@ export function Library() {
           <option value="updated">Last edited</option><option value="created">Newest first</option><option value="name">Name A–Z</option>
         </select>
       </div>
-      {!items.length ? <div className="wsEmpty"><b>No saved ads yet</b><p>Generate your first ad from a link, image or prompt.</p><a href="#static">Start a static ad →</a></div> : shown.length ? (
+      {missing && <p role="alert">Couldn’t load your storyboards. Check your connection and open My ads again.</p>}
+      {!rows.length ? <div className="wsEmpty"><b>No saved ads yet</b><p>Write what you want and the studio makes it.</p><a href="#studio">Make your first ad →</a></div> : shown.length ? (
         <ul className="grid">
-          {shown.map((i) => <Card key={i.id} item={i} onDownload={() => setSaving(i)} />)}
+          {shown.map((r) => r.item ? <Card key={r.id} item={r.item} onDownload={() => setSaving(r.item!)} /> : <Draft key={r.id} plan={r.plan!} />)}
         </ul>
       ) : (
-        <p className="none">No ads match. <button type="button" className="link" onClick={() => { setFilter("all"); setFind(""); }}>Show all</button></p>
+        <p className="none">{filter === "board" && !find ? "No storyboards waiting. Every one you planned has been made." : "No ads match."} <button type="button" className="link" onClick={() => { setFilter("all"); setFind(""); }}>Show all</button></p>
       )}
       {saving && <Download item={saving} onClose={() => setSaving(null)} />}
     </>
   );
+}
+
+// A storyboard that hasn't been generated. Continue opens it where it was left.
+function Draft({ plan }: { plan: Project }) {
+  const idea = plan.concepts[plan.selected];
+  return <li>
+    <div className="tile"><a href={"#board-" + plan.id} aria-label={"Continue " + plan.pack.subject}>
+      {idea.preview ? <BlobImg id={idea.preview} alt="" /> : <BlobImg id={plan.pack.photo} alt="" />}</a>
+      <span className="kind">Storyboard</span></div>
+    <div className="under"><div><b>{plan.pack.subject} · {idea.title}</b>
+      <span>{plan.pack.adType === "ugc" ? "UGC" : "Product video"}, not generated yet, {day.format(plan.updated)}</span></div></div>
+    <div className="wsActions"><a href={"#board-" + plan.id}>Continue</a></div>
+  </li>;
 }
 
 export function Card({ item, onDownload }: { item: Item; onDownload: () => void }) {
@@ -106,6 +145,7 @@ export function Card({ item, onDownload }: { item: Item; onDownload: () => void 
             <button type="button" className="btn" onClick={() => retry(item)}>Try again</button>
           </div>
         )}
+        {status === "ready" && <span className="kind">{kindLabels[kindOf(item)]}</span>}
       </div>
       <div className="under">
         {naming ? (
@@ -117,7 +157,7 @@ export function Card({ item, onDownload }: { item: Item; onDownload: () => void 
         ) : (
           <div>
             <b>{item.name}</b>
-            <span>{item.kind === "video" ? "Video" : "Image"}, {sizes.find((s) => s.id === item.size)!.label.toLowerCase()}, {day.format(item.created)}</span>
+            <span>{kindLabels[kindOf(item)]}, {sizes.find((s) => s.id === item.size)!.label.toLowerCase()}, {day.format(item.created)}</span>
           </div>
         )}
         <div className="more-menu" ref={box}>

@@ -2,6 +2,16 @@
 
 **Updated 2 January 2027 · Merged to main through [PR #63](https://github.com/Aashish3071/credstacks/pull/63)**
 
+## 2 January 2027 · New studio layout, step 2 of 3 (not merged)
+
+- The owner's rule from 2 January, 20:08 IST: model first, user next. The engine makes and edits every creative; the person writes a prompt and does as little as possible. This step follows it.
+- One storyboard page for product videos and UGC ads (`StoryboardPage.tsx`), replacing the chat page and the four-stage UGC director. The engine's first idea is already picked and every scene is written, so Generate is the only required tap. Another idea, a scene change (words, action, place, camera, light, and for UGC shot type, length and position), the end card words, avatar, voice, delivery, captions, music, scene previews and "ask for new ideas" are optional and saved to the account at once. After Generate the same page shows progress, Finish for failed scenes, Film again per scene, and the finished video with sizes, captions, end card variations and downloads (`FinishedAd.tsx`).
+- The old page's product photo picker, product link import and earlier-brief list are gone from the storyboard; "Change the brief" goes back to the Studio page with the brief filled in.
+- My ads: filters All, Static, Product video, UGC, Edited, Storyboards. Storyboards nobody has generated are listed with Continue; every tile names its kind. `#boards` opens the Storyboards filter.
+- Edit a video: Auto is the default. The studio listens to an uploaded clip (the existing free speech-to-words call, 60 a month), cuts pauses longer than 1.2 seconds, writes the captions and picks a style from the words by rules (`auto-edit.ts`: price or offer → Billboard, how-to or list → Notes, fast talk → Gold, otherwise Layers). A generated video keeps its words and only gets a style. One Undo takes it all back. "No style" is still there.
+- Evidence: 151 unit tests (7 new) and the typecheck pass. Local Chromium at 1280, 820, 390 and 320 px with a mocked signed-in account and mocked storyboards: filters, Continue, picking an idea, changing and moving a scene, changing the avatar, all saved; 0 layout issues. The CI editor browser test passes locally. Auto edit ran on a 5-second clip with simulated speech: 1.9 seconds cut, captions written, Billboard chosen. No AI was called and nothing was paid.
+- Outstanding: a real signed-in run, real speech recognition on real clips, whether the style rules suit real ads, and a physical phone.
+
 ## 2 January 2027 · New studio layout, step 1 of 3 ([PR #63](https://github.com/Aashish3071/credstacks/pull/63), live)
 
 - The owner approved the layout in the "Studio layout preview" on the current design. Step 2 is one storyboard page and My ads filters. Step 3 is one editor layout.

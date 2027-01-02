@@ -38,7 +38,7 @@ export type Draft = {
   look?: string[];
   seconds?: 15 | 30;
   // Put on the next video opened in the editor.
-  editStyle?: StyleId | null;
+  editStyle?: StyleId | "auto" | null;
 };
 export const blank: Draft = {subject:"",detail:"",photo:null,goal:null,lang:"en"};
 

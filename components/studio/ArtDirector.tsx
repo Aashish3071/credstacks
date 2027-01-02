@@ -3,11 +3,10 @@
 import { planVariations } from "./ModelTools";
 import { Choices, type Panel } from "./Choices";
 import { useRef, useState } from "react";
-import { projects } from "./Conversation";
 import { SymbolIcon } from "./Symbol";
 import { ASSIST_LIMIT } from "@/lib/studio/assist";
 import { applyAvatar, avatarDirection } from "@/lib/studio/avatar";
-import { concepts } from "@/lib/studio/api";
+import { concepts, projects } from "@/lib/studio/api";
 import { withLook } from "@/lib/studio/cinema";
 import { langs, type Pack } from "@/lib/studio/recipes";
 import { END_CARD_SECONDS, IMAGE_CREDITS, UGC_CREDITS, PRODUCT_VIDEO_CREDITS } from "@/lib/studio/credits";
