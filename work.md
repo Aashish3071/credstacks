@@ -2,7 +2,7 @@
 
 **Updated 2 January 2027 · Merged to main through [PR #57](https://github.com/Aashish3071/credstacks/pull/57)**
 
-## 2 January 2027 · Faulty quality checks (PR pending, not merged)
+## 2 January 2027 · Faulty quality checks ([PR #59](https://github.com/Aashish3071/credstacks/pull/59), not merged)
 
 - From the product audit. Studio screens are unchanged, except that an ad whose product check couldn't decide now carries the existing "Not checked automatically" note in My ads.
 - Speech check: number words equal digits, and UK/US spelling, okay/OK, rupee amounts, Hindi in Roman or Devanagari letters and near-miss hearing of a capitalised brand name no longer fail a correct recording. Missing, extra or changed words and numbers still fail.
