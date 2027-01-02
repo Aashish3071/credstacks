@@ -468,6 +468,8 @@ export function drawStyled(target: Canvas, doc: Doc, size: Size, clip: Canvas, c
   }
   let beats = timed.get(shot);
   if (!beats) timed.set(shot, (beats = beatsOf(shot)));
+  // A style is drawn around words. Without any, its decoration alone looks broken, so the clip plays as it is.
+  if (!beats.length) { pen.drawImage(clip, 0, 0, target.width, target.height); return; }
   const now = beatAt(beats, at.time);
   const h = heightOf(size), unit = target.width / 100, tall = size === "9:16";
   const safeTop = tall ? 15 : h < 70 ? 4 : 6;

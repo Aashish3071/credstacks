@@ -583,3 +583,9 @@ Merged into main as `aff1fa83a4ae772b188c04a2a1a836a303a3d5fe` on the owner's re
 ### [PR #60](https://github.com/Aashish3071/credstacks/pull/60) · merged 2 January 2027
 
 Merged into main as `715a7d961c48918af558fe3f83a7a1a7c7e1e0be` on the owner's "Merge and go live". [Production deployment](https://vercel.com/aarav-sharmas-projects-e6441fbe/credstacks/Ev7FE7YDZdXwdY3KSjjMXotHxP8D) succeeded. On www.credstacks.com, the style tiles, the cut-out model and its runtime load, and `/api/studio/words` refuses requests that aren't logged in. Before merge, all pull request checks passed. Not yet done on the live site: a styled export from a real clip, and a real transcription call.
+
+## Edit styles on a video without words · 2 January 2027
+
+- **Fault.** On the owner's own 21-second upload, styles showed only their decoration, such as the Layers dial. The clip had no captions, and the speech step was refused on the pull request preview, which has no accounts. A style with no words now leaves that scene as it was filmed. The editor's message when no words are found belongs to PR 65.
+- **Checked.** Type check and offline tests. All nine styles were drawn on a frame from the owner's video with words added. The person cut-out worked on it.
+- **Outstanding.** The owner's video already has its own caption burned in near the bottom, and ours sits over it. Not fixed. Speech captions on the live site are still untested with real speech.
