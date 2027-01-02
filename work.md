@@ -627,3 +627,9 @@ Merged into main as `715a7d961c48918af558fe3f83a7a1a7c7e1e0be` on the owner's "M
 - Checked in headless Chromium with stubbed speech on one close-up clip, so the things drawn behind the speaker mostly can't be seen in that test. Not checked: iPhone, real speech. Collage renders slowly here (about 150 s for 10 s of video, software graphics).
 
 **Merged and live:** PR 70 was merged on 2 Jan (3b4b207), on the person's "Go live".
+
+## 2 January 2027 · All nine styles tested after the merge, and what that fixed (not merged)
+
+- On the person's "test all skills": rendered all nine with Auto's camera moves, sounds and pop-up on a test clip with room above the head. All nine rendered with sound.
+- Fixed: the pop-up card hid chips, cards, stamps and count-ups for the whole scene; now only while it is on screen. It covered Ribbon's glass card. In styles that already show a number huge, Auto's card is left out. Layers and Gold drew a counting number over the same big word. Velvet's phone card moved up.
+- Headless Chromium with stubbed speech only. Not checked: iPhone, real speech. Renders take about 85 s per 10 s of video here (software graphics); phone speed is unmeasured.

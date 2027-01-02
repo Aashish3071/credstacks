@@ -109,7 +109,7 @@ test("The AI's read of a clip is checked before it is used", async () => {
 });
 
 test("effects copy only what is said, keep the camera inside the clip and cut filler words", async () => {
-  const { addEffects, clearEffects, cues, hasEffects, popIn, synth, zoomAt } = await import("../lib/studio/effects");
+  const { addEffects, clearEffects, cues, hasEffects, popAge, popIn, setEffects, synth, zoomAt } = await import("../lib/studio/effects");
   const doc = uploadedDoc([{ blob: "clip", seconds: 12 }], "poster") as Doc;
   const done = autoEdit(doc, heard([["Now", 1], ["just", 1.4], ["499", 1.8], ["rupees.", 2.2], ["um", 2.6], ["Buy", 3], ["it", 3.4], ["today.", 3.8]]));
   assert.equal(done.doc.shots!.map((s) => s.words).join(" "), "Now just 499 rupees. Buy it today.");
@@ -120,5 +120,9 @@ test("effects copy only what is said, keep the camera inside the clip and cut fi
   for (const shot of edited.shots!) for (let t = 0; t < shot.seconds; t += 0.1) { const z = zoomAt(shot, t); assert.ok(z >= 1 && z <= 1.2); }
   assert.ok(addEffects(done.doc, true).shots!.every((s) => !s.fx!.pop && s.fx!.move !== "beat"));
   assert.ok(!hasEffects(clearEffects(edited)));
+  const first = edited.shots![0], at = first.fx!.popAt! + 0.5;
+  assert.ok(popAge(edited, first, at) !== null && popAge(edited, first, first.fx!.popAt! + 3) === null);
+  assert.equal(popAge({ ...edited, editStyle: { id: "gold" } }, first, at), null);
+  assert.ok(popAge({ ...setEffects(edited, 0, { pop: "Today only" }), editStyle: { id: "gold" } }, setEffects(edited, 0, { pop: "Today only" }).shots![0], at) !== null);
   for (const sound of ["whoosh", "pop", "hit"] as const) { const wave = synth(sound, 48000); assert.ok(wave.every((v) => Math.abs(v) <= 1) && wave.some((v) => Math.abs(v) > 0.05)); }
 });

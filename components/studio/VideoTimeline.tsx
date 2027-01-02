@@ -11,7 +11,7 @@ import {go,useStudio} from "./Studio";
 import styles from "./VideoTimeline.module.css";
 import {HyperframesPreview} from "./HyperframesPreview";
 import {StylePicker} from "./StylePicker";
-import {addEffects,clearEffects,hasEffects,moves,setEffects,sounds,MAX_POP,type Move,type Sound} from "@/lib/studio/effects";
+import {addEffects,clearEffects,hasEffects,moves,popRepeats,setEffects,sounds,MAX_POP,type Move,type Sound} from "@/lib/studio/effects";
 import {editStyles,setEditStyle,styleOf,withSpokenWords,type StyleId} from "@/lib/studio/edit-style";
 import {autoEdit,cutSilences,loudSpans,pickStyle as styleFor,sceneCuts,signature,splitAtCuts,textBands} from "@/lib/studio/auto-edit";
 
@@ -217,7 +217,7 @@ export function VideoTimeline({item}:{item:Item}){
         {edit.doc.shots?.map((s,i)=><fieldset key={i}><legend>Scene {i+1} · {seconds(s.seconds)}{s.words?" · "+s.words.slice(0,40):""}</legend>
           <label>Camera<select value={s.fx?.move??"none"} onChange={e=>doc(setEffects(edit.doc,i,{move:e.target.value as Move}))}>{moves.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>
           <label>Sound<select value={s.fx?.sound??"none"} onChange={e=>doc(setEffects(edit.doc,i,{sound:e.target.value as Sound}))}>{sounds.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>
-          <label>Pop-up text<input key={i+":"+(s.fx?.pop??"")} defaultValue={s.fx?.pop??""} maxLength={MAX_POP} placeholder="None" onBlur={e=>{const pop=e.target.value.trim();if(pop!==(s.fx?.pop??""))doc(setEffects(edit.doc,i,{pop}));}}/></label>
+          <label>Pop-up text<input key={i+":"+(s.fx?.pop??"")} defaultValue={s.fx?.pop??""} maxLength={MAX_POP} placeholder="None" onBlur={e=>{const pop=e.target.value.trim();if(pop!==(s.fx?.pop??""))doc(setEffects(edit.doc,i,{pop}));}}/>{popRepeats(edit.doc,s)&&<small>This style already shows the number large, so no card is added.</small>}</label>
           <button type="button" disabled={busy||edit.doc.shots!.length<2} onClick={()=>{doc({...edit.doc,editedTimeline:true,shots:edit.doc.shots!.filter((_,n)=>n!==i)});select(0);}}>Remove scene</button>
         </fieldset>)}
       </div>

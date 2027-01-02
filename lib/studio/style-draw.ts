@@ -1,6 +1,7 @@
 // Paints one frame of a video in an edit style. Like draw.ts, numbers are hundredths of the video's width.
 // The designs are our own, drawn in code, so there are no stock files to license.
 import { fontCss, heightOf, lightness, mix, readableOn, type Doc, type Font, type Shot, type Size } from "./doc";
+import { popAge } from "./effects";
 import { accentOf, beatAt, beatsOf, shout, styleOf, type Beat } from "./edit-style";
 import type { Cut } from "./cutout";
 
@@ -23,7 +24,7 @@ type Scene = {
   // Where the person is painted: scaled up from the bottom edge.
   fit: { s: number; x: number };
   safeTop: number; line: number; shotSeconds: number;
-  // A pop-up card has the top of this shot.
+  // A pop-up card has the top of the frame right now.
   taken: boolean;
 };
 
@@ -154,9 +155,11 @@ function plate(s: Scene) {
   write(pen, text, x + 13, y + 6.5 + px * 0.35, f, px, "#161616", "left");
   pen.restore();
 }
+// Whether the number in this phrase counts up. The big word then stands aside, so the number is not shown twice.
+const counting = (s: Scene) => !!s.now && !s.taken && /^\D*\d+\D*$/u.test(key(s.now.beat));
 // A number said out loud, counting up large.
 function counter(s: Scene, color: string) {
-  if (!s.now || s.taken) return false;
+  if (!s.now || !counting(s)) return false;
   const { pen, now } = s, word = key(now.beat);
   const found = word.match(/^(\D*)(\d+)(\D*)$/u);
   if (!found) return false;
@@ -360,7 +363,7 @@ const painters: Record<string, (s: Scene) => void> = {
     pen.strokeStyle = alpha(s.accent, 0.75); pen.lineWidth = 1.5; shade(s, 2, 0.5, s.accent);
     pen.beginPath(); pen.arc(cx, cy, r - 3, Math.PI, turn); pen.stroke();
     pen.restore();
-    const front = bigWord(s, { font: "condensed", weight: 600 }, s.accent, { upper: true, most: 44 });
+    const front = counting(s) ? () => {} : bigWord(s, { font: "condensed", weight: 600 }, s.accent, { upper: true, most: 44 });
     person(s); floor(s); front();
     if (!counter(s, "#ffffff")) plate(s);
     karaoke(s, { f: { font: "sans", weight: 600 }, px: 6, on: "#ffffff", off: "#ffffff88", y: s.line + 5, strong: { font: "serif", weight: 600, italic: true, color: s.accent } });
@@ -386,7 +389,7 @@ const painters: Record<string, (s: Scene) => void> = {
     strand(false);
     // A glass card collects the strong words.
     const words = [...s.past, ...(s.now ? [s.now.beat] : [])].slice(-3);
-    if (words.length) {
+    if (words.length && !s.taken) {
       const w = s.head && s.head.top * h < s.safeTop + 14 ? 33 : 47, x = (s.head?.x ?? 0.5) > 0.5 ? 6 : 94 - w, y = s.safeTop, tall = 7 + words.length * 8.4;
       pen.save(); pen.translate(x + w / 2, y); pen.rotate(x > 20 ? 0.035 : -0.035); pen.translate(-w / 2, 0);
       shade(s, 4, 0.45);
@@ -450,7 +453,7 @@ const painters: Record<string, (s: Scene) => void> = {
     // A glass phone card with the word on it.
     if (s.now && !s.taken && s.now.index % 2) {
       const n = ease(s.now.age / 0.35), x = (s.head?.x ?? 0.5) > 0.5 ? 5 : 67, text = key(s.now.beat), f: Face = { font: "sans", weight: 700 };
-      pen.save(); pen.globalAlpha = shown(s.now); pen.translate(x + 14, top + 24 + (1 - n) * 12); pen.rotate(x > 40 ? 0.08 : -0.08);
+      pen.save(); pen.globalAlpha = shown(s.now); pen.translate(x + 14, top + Math.min(14, h * 0.1) + (1 - n) * 12); pen.rotate(x > 40 ? 0.08 : -0.08);
       shade(s, 4, 0.5); pen.fillStyle = "#ffffff24"; pen.beginPath(); pen.roundRect(-14, -23, 28, 46, 5); pen.fill(); pen.shadowColor = "transparent"; pen.strokeStyle = "#ffffff80"; pen.lineWidth = 0.4; pen.stroke();
       pen.fillStyle = "#ffffff66"; pen.beginPath(); pen.roundRect(-5, -20, 10, 2.4, 1.2); pen.fill();
       for (let i = 0; i < 3; i++) { pen.fillStyle = i ? "#ffffff33" : "#ffe3a3"; pen.beginPath(); pen.roundRect(-10, 6 + i * 5, i ? 14 + i * 2 : 20, 2.2, 1.1); pen.fill(); }
@@ -475,7 +478,7 @@ const painters: Record<string, (s: Scene) => void> = {
     pen.strokeStyle = alpha(s.accent, 0.4); pen.lineWidth = 0.25;
     for (const r of [34, 47]) { pen.setLineDash(r > 40 ? [0.4, 1.6] : []); pen.beginPath(); pen.arc(cx, cy, r, s.t * 0.15, s.t * 0.15 + TAU * 0.8); pen.stroke(); } pen.setLineDash([]);
     const shine = (y: number, px: number) => { const g = pen.createLinearGradient(0, y - px * 0.7, 0, y); g.addColorStop(0, mix(s.accent, "#ffffff", 0.75)); g.addColorStop(0.45, s.accent); g.addColorStop(0.55, mix(s.accent, "#000000", 0.28)); g.addColorStop(1, mix(s.accent, "#ffffff", 0.35)); return g; };
-    const front = bigWord(s, { font: "condensed", weight: 600 }, shine, { upper: true, most: 46 });
+    const front = counting(s) ? () => {} : bigWord(s, { font: "condensed", weight: 600 }, shine, { upper: true, most: 46 });
     person(s); floor(s); front();
     counter(s, s.accent);
     if (s.now && s.now.index % 3 === 2) quote(s);
@@ -644,7 +647,7 @@ export function drawStyled(target: Canvas, doc: Doc, size: Size, clip: Canvas, c
   pen.setTransform(unit, 0, 0, unit, 0, 0);
   painters[style.id]({
     pen, unit, h, t: at.time, accent: accentOf(doc), now, past: beats.filter((b) => b.until <= at.time), clip, person, mask: cut?.mask ?? null, head: cut?.head ?? null, fit, safeTop,
-    line: tall ? h - 33 : h - (h < 70 ? 9 : 14), shotSeconds: shot.seconds, taken: !!shot.fx?.pop?.trim(),
+    line: tall ? h - 33 : h - (h < 70 ? 9 : 14), shotSeconds: shot.seconds, taken: popAge(doc, shot, at.time) !== null,
   });
   pen.restore();
   pen.setTransform(1, 0, 0, 1, 0, 0);
