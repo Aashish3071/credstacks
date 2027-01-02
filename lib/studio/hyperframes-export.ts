@@ -1,0 +1,31 @@
+import {asEndCard,endsWithCard,hasSound,type Doc,type Size} from "./doc";
+import {exportImage,mixSound} from "./media";
+import {getBlob} from "./store";
+import {composition,projectZip,wav,type Clip} from "./hyperframes";
+import {END_CARD_SECONDS} from "./credits";
+
+export async function exportHyperframes(doc:Doc,size:Size){
+  if(!doc.shots?.length||doc.shots.some(s=>!s.blob && !s.originalFallback && s.view!=="product"))throw Error("Finish all shots before exporting a project.");
+  const assets:{name:string;data:Blob}[]=[];
+  const clips:Clip[]=[];
+  for(const [i,s] of doc.shots.entries()){
+    const photo=s.originalFallback||s.view==="product";
+    const id=s.originalFallback||s.view==="product"?doc.media?.poster:s.blob;
+    const b=id?await getBlob(id):null;
+    if(!b)throw Error("Missing source for shot "+(i+1));
+    const still=!!photo||b.type.startsWith("image/");
+    const ext=still?(b.type.includes("png")?"png":b.type.includes("webp")?"webp":"jpg"):(b.type.includes("webm")?"webm":"mp4");
+    const file="assets/shot-"+(i+1)+"."+ext;
+    assets.push({name:file,data:b});
+    clips.push({file,still,seconds:s.seconds,words:s.words,heard:s.words===s.line?s.heard:undefined,cues:s.words===s.line?s.cues:undefined});
+  }
+  if(endsWithCard(doc)){
+    const name="assets/end-card.png";assets.push({name,data:await exportImage(asEndCard(doc),size)});
+    clips.push({file:name,still:true,seconds:END_CARD_SECONDS});
+  }
+  const audio=hasSound(doc)?"assets/soundtrack.wav":undefined;
+  if(audio)assets.push({name:audio,data:wav(await mixSound(doc))});
+  const height=size==="9:16"?1920:size==="4:5"?1350:size==="1:1"?1080:566;
+  const html=composition(clips,1080,height,audio);
+  return projectZip([{name:"index.html",data:new Blob([html],{type:"text/html"})},{name:"README.txt",data:new Blob(["Unzip into a folder. Install HyperFrames using its official documentation, then run npx hyperframes lint and npx hyperframes preview from this folder. Use npx hyperframes render for an MP4. This project contains source shots, a mixed audio track when available, timed captions and the rendered end card. Cuts are editable; the end card and soundtrack are flattened. Review framing and audio before publishing. No provider calls are made by this export. Apache-2.0 upstream: https://github.com/heygen-com/hyperframes\n"])},...assets]);
+}

@@ -17,6 +17,7 @@ export function usePhotos() {
 }
 
 export type Draft = {
+  avatar?: import("@/lib/studio/avatar").AvatarChoice;
   mark?: import("./LogoControl").LogoChoice;
   subject: string;
   detail: string;

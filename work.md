@@ -1,6 +1,13 @@
 # Credstacks — development log
 
-**Updated 2 January 2027 · Merged to main through [PR #53](https://github.com/Aashish3071/credstacks/pull/53)**
+**Updated 2 January 2027 · Merged to main through [PR #53](https://github.com/Aashish3071/credstacks/pull/53); next video foundation PR pending review**
+
+## 2 January 2027 · Avatar, UGC and product-video foundation (pending review)
+
+- New Avatars Studio destination: browse the existing licensed-for-project fictional reference portraits, reuse an identity from a completed UGC project (server validates ownership and retains its voice), or describe a custom fictional adult and choose a voice. The casting choice carries into the UGC brief and all planned concepts; selecting an avatar alone does not invoke a paid model. The custom preview is generated with scene previews/render, not a fake pre-existing asset.
+- Talking shots now prepare a shot-specific checked presenter/product opening keyframe following approved camera, action and lighting, then use it alongside the identity sheet and original product for the speech-driven clip. Persist the keyframe in the shot job; the existing frame reviewer has at most one corrective image attempt, and rejected clips remain resumable. This adds one image and vision review per talking shot (up to two if rejected); provider cost is unmeasured and Studio credit estimate is unchanged pending measurement. No preset shot sequence introduced. Product videos retain the independently checked keyframe/motion workflow from PR #53.
+- Both finished UGC and product videos now expose an offline HyperFrames project ZIP: timed scene files, timed captions, mixed audio, dimensions and product end card. No new model calls, package dependency, external upload or Vercel render deployment. The HyperFrames browser editor/renderer itself is not embedded or verified yet. Bloodshot MIT and HyperFrames Apache-2.0 license review recorded in docs/open-source-video.md. No Bloodshot code imported. Diko AI Film Director evaluated as a potential planning reference; no confirmed commercial license, so its skills/code were not incorporated.
+- Local isolated tests cover casting, shot prompts, timeline duration/escaping, ZIP CRC and WAV samples. Full CI/real HyperFrames rendering and mobile device checks pending. No generation credits consumed. Next: validate actual HyperFrames CLI with local fixture and build in-product timeline, then run one separately approved real product video and UGC test before expanding voice/avatars or enabling paid launch claims.
 
 ## 2 January 2027 · Production verification of PR #52 and video-quality release PR #53
 

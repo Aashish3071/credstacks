@@ -21,6 +21,7 @@ import type { Draft } from "./Create";
 import { Editor } from "./Editor";
 import { AccountPage, PlanPage } from "./PlanPage";
 import { Library } from "./Library";
+import { AvatarLibrary } from "./AvatarLibrary";
 
 export const noBrand: Brand = { name: "", type: "", main: "#121212", on: "#ffffff", font: "sans", logo: null, photos: [] };
 
@@ -389,7 +390,7 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
   );
 
   const editing = route.startsWith("edit-") ? items.find((i) => i.id === route.slice(5)) : undefined;
-  const page = editing?.status === "ready" ? "edit" : route === "keys" ? "plan" : ["library","plan","account"].includes(route) ? route : route.startsWith("edit-") ? "library" : "studio";
+  const page = editing?.status === "ready" ? "edit" : route === "keys" ? "plan" : ["library","avatars","plan","account"].includes(route) ? route : route.startsWith("edit-") ? "library" : "studio";
   return (
     <StudioCtx.Provider value={ctx}>
       <div className="studio unified" data-page={page}>
@@ -399,6 +400,7 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
           <nav aria-label="Studio">
             <a href="#studio" aria-current={page==="studio"?"page":undefined}>Studio</a>
             <a href="#library" aria-current={page==="library"?"page":undefined}>My ads</a>
+            <a href="#avatars" aria-current={page==="avatars"?"page":undefined}>Avatars</a>
           </nav>
           <a href="#plan" className="csCredits" aria-label="View plan and credits" title="View plan"><SymbolIcon name="coins"/>{left ? <><span className="csBalance">{left.credit>=100000 ? "Unlimited" : left.credit}</span><span> {left.credit===1?"credit":"credits"}</span></> : "Plan"}</a>
           <a className="csAccount" aria-label="Account" href="#account">{person?.email?.charAt(0).toUpperCase() || "C"}</a>
@@ -420,6 +422,7 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
           {!ready ? <p className="opening">Opening your studio…</p>
             : page === "edit" ? <Editor key={editing!.id} item={editing!} />
             : page === "library" ? <Library />
+            : page === "avatars" ? <AvatarLibrary />
             : page === "plan" ? <PlanPage />
             : page === "account" ? <AccountPage email={person?.email} onLeave={leave} onErase={erase} />
             : route === "boards" || route.startsWith("board-")
