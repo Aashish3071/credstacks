@@ -4,7 +4,6 @@ import { mailOn } from "@/lib/studio/mail";
 import { accountsOn } from "@/lib/studio/server";
 import "./studio.css";
 import "./composer.css";
-import "./ugc.css";
 
 // Checked on each visit, so accounts switch on without a new build.
 export const dynamic = "force-dynamic";

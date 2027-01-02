@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import type { Project } from "@/lib/studio/project";
 import type { Item } from "@/lib/studio/store";
-import { projects } from "./Conversation";
+import { projects } from "@/lib/studio/api";
+import { unfinished } from "@/lib/studio/board";
 import { useStudio } from "./Studio";
 import { BlobImg } from "./BrandPage";
 import { Card } from "./Library";
@@ -31,7 +32,7 @@ export function Workspace({ account, route }: {account:boolean; route:string}) {
   }, [account]);
   const recent = [
     ...items.map(item => ({updated:item.updated, item})),
-    ...plans.filter(p => !items.some(i => i.project===p.id || i.id===p.item)).map(plan => ({updated:plan.updated, plan}))
+    ...unfinished(plans, items).map(plan => ({updated:plan.updated, plan}))
   ].sort((a,b)=>b.updated-a.updated).slice(0,4);
   return <div className="csHome">
     <Create route={route} sample={sample}/>
@@ -39,7 +40,7 @@ export function Workspace({ account, route }: {account:boolean; route:string}) {
       <div className="csRow"><h2 id="csRecent">{recent.length ? "Recent ads" : "Try an example"}</h2>
         <a href="#library">{recent.length ? "View all" : "My ads"} <SymbolIcon name="arrow"/></a>
       </div>
-      {error && <p role="alert">Couldn’t load storyboards. <a href="#boards">Retry in projects</a></p>}
+      {error && <p role="alert">Couldn’t load storyboards. <a href="#boards">Open My ads</a></p>}
       <ul className="csTiles">{recent.length ? recent.map(r => "item" in r ?
         <Card key={r.item.id} item={r.item} onDownload={()=>setSaving(r.item)}/> :
         <li key={r.plan.id}><a className="csExample" href={"#board-"+r.plan.id}><BlobImg id={r.plan.pack.photo} alt=""/><b>{r.plan.pack.subject} · Storyboard</b></a></li>

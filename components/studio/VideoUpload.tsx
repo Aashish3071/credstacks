@@ -11,7 +11,7 @@ import {editStyles,type StyleId} from "@/lib/studio/edit-style";
 
 export function VideoUpload(){
   const {add,items,draft}=useStudio();
-  const [style,setStyle]=useState<StyleId|null>(null);
+  const [style,setStyle]=useState<StyleId|"auto"|null>("auto");
   const mine=items.filter(i=>i.kind==="video"&&i.status==="ready"&&i.doc.shots?.length&&!i.doc.importedDemo).slice(0,4);
   // The editor puts the chosen style on, because it may have to listen to the clip for its words first.
   function edit(id:string){draft.current={...(draft.current??blank),editStyle:style};go("edit-"+id);}
@@ -58,10 +58,12 @@ export function VideoUpload(){
     {!!files.length&&<ul className="uploadFiles">{files.map((f,i)=><li key={i}><span>{f.name}</span><button className="link" type="button" disabled={!!status} aria-label={"Remove "+f.name} onClick={()=>choose(files.filter((_,n)=>n!==i))}>Remove</button></li>)}</ul>}
     {error&&<p role="alert">{error}</p>}
     {!!files.length&&<button type="button" className="btn main uploadOpen" disabled={!!status||!!uploadIssue(files)} onClick={open}>{status||"Open video editor"}</button>}
-    <h2>Nine styles, one tap each</h2>
-    <p>Choose one now, or try them all in the editor.</p>
-    <div className="csPicks" role="group" aria-label="Edit style">{editStyles.map(s=><button type="button" key={s.id} className="csPick" data-tall aria-pressed={style===s.id} disabled={!!status} onClick={()=>setStyle(style===s.id?null:s.id)}>
+    <h2>How should we edit it?</h2>
+    <p>Auto does it all: we listen, cut the pauses, write the captions and pick a style. You can change anything after.</p>
+    <div className="csPicks" role="group" aria-label="Edit style"><button type="button" className="csPick" data-tall aria-pressed={style==="auto"} disabled={!!status} onClick={()=>setStyle("auto")}>
+      <span className="csBlank">Auto</span><b>Auto</b>We edit it for you</button>{editStyles.map(s=><button type="button" key={s.id} className="csPick" data-tall aria-pressed={style===s.id} disabled={!!status} onClick={()=>setStyle(s.id)}>
       <img src={"/studio/styles/"+s.id+".jpg"} alt=""/><b>{s.label}</b>{s.use}</button>)}</div>
+    <button type="button" className="link" aria-pressed={style===null} disabled={!!status} onClick={()=>setStyle(null)}>{style===null?"✓ No style, I’ll edit it myself":"No style, I’ll edit it myself"}</button>
     <small>Clips are saved privately to your account. Your original files don’t change.</small>
   </section>;
 }

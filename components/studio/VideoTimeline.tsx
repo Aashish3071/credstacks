@@ -2,9 +2,9 @@
 import {useEffect,useRef,useState} from "react";
 import {imageSizes,type Doc,type Size} from "@/lib/studio/doc";
 import {MAX_CAPTION,moveShot,shotCaption,minShotSeconds,trimShot,timelineSeconds,splitShot,audioLevel,clipLevel,editCommand,volumeOf} from "@/lib/studio/video-edit";
-import {exportVideo,speechOf,videoThumbnail} from "@/lib/studio/media";
+import {clipSound,exportVideo,looksOf,speechOf,stillsAt,videoThumbnail} from "@/lib/studio/media";
 import {getBlob} from "@/lib/studio/store";
-import {spokenWords} from "@/lib/studio/api";
+import {lookAt,spokenWords} from "@/lib/studio/api";
 import {exportHyperframes} from "@/lib/studio/hyperframes-export";
 import {type Item} from "@/lib/studio/store";
 import {viewLabels} from "@/lib/studio/ugc";
@@ -12,7 +12,8 @@ import {go,useStudio} from "./Studio";
 import styles from "./VideoTimeline.module.css";
 import {HyperframesPreview} from "./HyperframesPreview";
 import {StylePicker} from "./StylePicker";
-import {setEditStyle,styleOf,withSpokenWords,type StyleId} from "@/lib/studio/edit-style";
+import {editStyles,setEditStyle,styleOf,withSpokenWords,type StyleId} from "@/lib/studio/edit-style";
+import {autoEdit,cutSilences,loudSpans,pickStyle as styleFor,sceneCuts,signature,splitAtCuts,textBands} from "@/lib/studio/auto-edit";
 
 function TimelineThumb({blob,start=0}:{blob?:string;start?:number}){
   const [url,setUrl]=useState("");
@@ -71,19 +72,86 @@ export function VideoTimeline({item}:{item:Item}){
     if(id&&edit.doc.uploadedVideo&&silent){
       lock.current=true;setListening(true);setNotice("");
       try{next=await listen(next);note="Captions were written from the speech. Check them for names and brand words.";}
-      catch(e){note=issue(e)+" A style needs words: type a caption for each scene.";}
+      catch(e){note=issue(e);}
       finally{lock.current=false;setListening(false);}
+    }
+    // A style is drawn around the words. With none, it would only add its decoration, so it isn't put on.
+    if(id&&!next.shots?.some(s=>s.words.trim())){
+      setNotice((note?note+" ":"")+"This style needs words on screen and we couldn’t hear any. Type a caption for a scene, then pick the style again.");
+      return;
     }
     const styled={...edit,doc:next};
     change(styled);setNotice(note);
     if(id){render(styled);setLive(false);}else if(!live)render(styled);
+  }
+  // Auto: the studio edits the video itself. An uploaded clip is listened to, its pauses cut and its captions written;
+  // a generated one already has its words. Then a style that suits the words goes on. One undo takes it all back.
+  async function autoStyle(){
+    if(lock.current)return;
+    lock.current=true;setListening(true);setNotice("Watching and listening to your video…");
+    let next=edit.doc;const notes:string[]=[];let aiStyle:StyleId|null|undefined,aiWhy="";
+    try{
+      if(edit.doc.uploadedVideo){
+        // Look first: scene changes and words already on screen. All of this runs on this device.
+        const looks=await looksOf(edit.doc).catch(()=>[]);
+        const sample=looks.filter((_,i)=>i%Math.max(1,Math.floor(looks.length/8))===0).slice(0,8).map(l=>l.frame);
+        const onScreen=textBands(sample);
+        const cuts=sceneCuts(looks.map(l=>({at:l.at,sig:signature(l.frame)})));
+        next=splitAtCuts(next,cuts);
+        if(next.shots!.length>edit.doc.shots!.length)notes.push("Split it into "+next.shots!.length+" scenes where the picture changes.");
+        // Then listen. Without the words, pauses are still found from the sound alone.
+        let heard:{text:string;start:number;end:number}[]|null=null,why="";
+        try{const sound=await speechOf(next);if(sound)heard=await spokenWords(sound);}
+        catch(e){why=issue(e);}
+        if(heard?.length){
+          const done=autoEdit(next,heard);next=done.doc;
+          if(done.cut)notes.push("Cut "+done.cut.toFixed(1)+" seconds of pauses.");
+        }else{
+          const sound=await clipSound(next).catch(()=>null);
+          const trimmed=sound?cutSilences(next,loudSpans(sound.getChannelData(0),sound.sampleRate)):null;
+          if(trimmed?.cut){next=trimmed.doc;notes.push("Cut "+trimmed.cut.toFixed(1)+" seconds of pauses.");}
+          if(!sound)notes.push("The video has no sound, so there is nothing to caption.");
+          else if(why)notes.push("We couldn’t write captions from the speech here ("+why.replace(/\.$/,"")+").");
+        }
+        // Then the AI watches: a few frames and what was said. It can overrule the device's guess about words on
+        // screen, drop blank or botched scenes and pick the style. Without it, the rules below decide.
+        const total=next.shots!.reduce((n,x)=>n+x.seconds,0);
+        let from=0;const scenes=next.shots!.map(x=>{const a=from;from+=x.seconds;return {from:a,to:from,said:x.words};});
+        const look=await stillsAt(next,[0.1,0.25,0.4,0.55,0.7,0.85].map(f=>f*total))
+          .then(frames=>frames.length?lookAt({seconds:total,scenes,frames,foundText:onScreen.length>0}):null).catch(()=>null);
+        if(look){
+          aiStyle=look.style;aiWhy=look.why;
+          if(look.onScreenText&&!onScreen.length)onScreen.push("bottom");
+          if(!look.onScreenText)onScreen.length=0;
+          // A scene where something is said always stays; only silent ones can go.
+          const keep=look.keep.map((k,i)=>k||!!next.shots![i]?.words.trim());
+          if(keep.some(k=>!k)&&keep.length===next.shots!.length){
+            const dropped=next.shots!.filter((_,i)=>!keep[i]).reduce((n,x)=>n+x.seconds,0);
+            next={...next,editedTimeline:true,shots:next.shots!.filter((_,i)=>keep[i])};
+            notes.push("Left out "+dropped.toFixed(1)+" seconds that didn’t show anything useful.");
+          }
+        }
+        if(onScreen.length){
+          // The clip shows its own words; ours would sit on top of them.
+          next={...next,shots:next.shots!.map(s=>{const {line:_l,cues:_c,...plain}=s;void _l;void _c;return {...plain,words:""};})};
+          notes.push("Your video already has words on screen, so we kept them and added no captions or style.");
+        }
+      }
+      const words=(next.shots??[]).map(s=>s.words).join(" ").trim();
+      const id=!words?null:aiStyle!==undefined&&aiStyle!==null?aiStyle:styleFor(words,(next.shots??[]).reduce((n,s)=>n+s.seconds,0));
+      if(id){next=setEditStyle(next,id);notes.push("Wrote the captions and chose "+editStyles.find(s=>s.id===id)!.label+(aiWhy?": "+aiWhy.replace(/\.$/,""):"")+". Check names and brand words, or try another style below.");}
+      else if(!notes.some(n=>n.includes("words on screen")))notes.push("No words to style, so the video is left plain. Type a caption to add a style.");
+    }catch(e){notes.push(issue(e)+" Type a caption for a scene, then pick a style.");}
+    finally{lock.current=false;setListening(false);}
+    if(next!==edit.doc){const styled={...edit,doc:next};change(styled);render(styled);setLive(false);}
+    setNotice(notes.join(" "));
   }
   // A style chosen on the Edit a video page goes on once, when the video opens.
   useEffect(()=>{
     const chosen=draft.current?.editStyle;
     if(!chosen)return;
     draft.current={...draft.current!,editStyle:undefined};
-    void pickStyle(chosen);
+    void (chosen==="auto"?autoStyle():pickStyle(chosen));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   },[]);
   function seek(i:number){

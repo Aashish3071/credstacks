@@ -522,8 +522,8 @@ export async function sceneAssets(doc:Doc,index:number,time:number):Promise<Asse
   }finally{input.dispose();}
 }
 
-/** The uploaded clips' own speech as one small file: one channel at 16 kHz, at full volume whatever the mixer says. */
-export async function speechOf(doc:Doc):Promise<Blob|null>{
+/** The uploaded clips' own sound as one channel at 16 kHz, at full volume whatever the mixer says. */
+export async function clipSound(doc:Doc):Promise<AudioBuffer|null>{
   const plain={...doc,ending:false,audioMix:undefined,shots:doc.shots?.map(s=>({...s,sourceGain:undefined}))};
   const sound=await uploadedSound(plain);
   if(!sound)return null;
@@ -533,5 +533,64 @@ export async function speechOf(doc:Doc):Promise<Blob|null>{
   const small=await ctx.startRendering();
   const data=small.getChannelData(0);
   let loud=0;for(let i=0;i<data.length;i+=7)loud=Math.max(loud,Math.abs(data[i]));
-  return loud<0.01?null:wav(small);
+  return loud<0.01?null:small;
+}
+/** The uploaded clips' own speech as one small file, for writing captions. */
+export async function speechOf(doc:Doc):Promise<Blob|null>{
+  const small=await clipSound(doc);
+  return small?wav(small):null;
+}
+/** Small pictures of the uploaded video every half second, on the video's timeline, for checks that look at it. */
+export async function looksOf(doc:Doc,every=0.5):Promise<{at:number;frame:ImageData}[]>{
+  const looks:{at:number;frame:ImageData}[]=[];
+  let from=0;
+  for(const shot of doc.shots??[]){
+    const at=from;from+=shot.seconds;
+    const blob=shot.blob?await getBlob(shot.blob):null;
+    if(!blob||blob.type.startsWith("image/"))continue;
+    const input=openVideo(blob);
+    try{
+      const track=await input.getPrimaryVideoTrack();
+      if(!track||!(await track.canDecode()))continue;
+      const first=await track.getFirstTimestamp();
+      const sink=new CanvasSink(track,{width:96,height:Math.max(1,Math.round(96*track.displayHeight/Math.max(1,track.displayWidth))),fit:"fill",poolSize:1});
+      for(let t=0.1;t<shot.seconds&&looks.length<120;t+=every){
+        const frame=await sink.getCanvas(first+(shot.sourceStart??0)+t);
+        if(!frame)continue;
+        const c=frame.canvas as HTMLCanvasElement|OffscreenCanvas;
+        const pen=c.getContext("2d") as CanvasRenderingContext2D|OffscreenCanvasRenderingContext2D|null;
+        if(pen)looks.push({at:at+t,frame:pen.getImageData(0,0,c.width,c.height)});
+      }
+    }finally{input.dispose();}
+  }
+  return looks;
+}
+/** JPEG frames of the uploaded video at these times on its timeline, about 384 pixels across, for the AI to look at. */
+export async function stillsAt(doc:Doc,times:number[],width=384):Promise<{at:number;jpeg:string}[]>{
+  const out:{at:number;jpeg:string}[]=[];
+  let from=0;
+  for(const shot of doc.shots??[]){
+    const at=from;from+=shot.seconds;
+    const here=times.filter(t=>t>=at&&t<at+shot.seconds);
+    const blob=here.length&&shot.blob?await getBlob(shot.blob):null;
+    if(!blob||blob.type.startsWith("image/"))continue;
+    const input=openVideo(blob);
+    try{
+      const track=await input.getPrimaryVideoTrack();
+      if(!track||!(await track.canDecode()))continue;
+      const first=await track.getFirstTimestamp();
+      const sink=new CanvasSink(track,{width,height:Math.max(1,Math.round(width*track.displayHeight/Math.max(1,track.displayWidth))),fit:"fill",poolSize:1});
+      for(const t of here){
+        const frame=await sink.getCanvas(first+(shot.sourceStart??0)+t-at);
+        if(!frame)continue;
+        const c=canvasOf(frame.canvas.width,frame.canvas.height);
+        c.getContext("2d")!.drawImage(frame.canvas as CanvasImageSource,0,0);
+        const jpeg=await toBlob(c,"image/jpeg",.7);
+        const bytes=new Uint8Array(await jpeg.arrayBuffer());
+        let bin="";for(let i=0;i<bytes.length;i+=8192)bin+=String.fromCharCode(...bytes.subarray(i,i+8192));
+        out.push({at:t,jpeg:btoa(bin)});
+      }
+    }finally{input.dispose();}
+  }
+  return out;
 }

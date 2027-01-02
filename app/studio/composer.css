@@ -184,7 +184,7 @@
 @media(max-width:390px){.csTop{padding-inline:8px}.csTop nav{gap:8px;margin-left:4px}.csTop .csAccount{margin-left:4px}.csTop nav a{font-size:13px}.csTop .csCredits{min-width:34px}}
 
 /* Studio: one task at a time, compact and touch-accessible. */
-.studio.unified:is([data-page=studio],[data-page=library],[data-page=brand]) main{max-width:1120px;padding:28px clamp(14px,3vw,32px) 44px}
+.studio.unified:is([data-page=studio],[data-page=library],[data-page=brand],[data-page=board]) main{max-width:1120px;padding:28px clamp(14px,3vw,32px) 44px}
 .studio.unified:not([data-page=edit]){background:#f8f7f5}
 .csMake{max-width:760px}
 .studioCreateHead{margin-bottom:16px}
@@ -286,3 +286,63 @@
  .csLooks,.editFrom[data-mine]{grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:480px){.csPicks{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.studio .brandTabs a{padding:0 11px;font-size:13px}}
+
+/* My ads: what each tile is */
+.studio .grid .tile{position:relative}
+.studio .grid .tile>a>img,.studio .grid .tile>a>.blank{width:100%;height:100%;object-fit:cover;display:block}
+.studio .grid .tile .kind{position:absolute;left:8px;top:8px;background:#171717d9;color:#fff;border-radius:6px;padding:3px 8px;font-size:12px;font-weight:600;pointer-events:none}
+.studio[data-page=library] .head .pills{flex-wrap:wrap}
+.studio .wsActions a{min-height:44px;display:flex;align-items:center}
+/* One storyboard page for product videos and UGC ads */
+.sbPage{max-width:860px;margin:auto}
+.sbPage>fieldset{display:grid;gap:22px;border:0;padding:0;margin:0;min-width:0}
+.studio .sbPage h1{margin:0}
+.studio .sbPage h2{font-size:18px;font-weight:650;letter-spacing:-.02em;margin:0}
+.studio .sbPage h3{font-size:15px;font-weight:650;margin:6px 0 0}
+.sbNote{margin:2px 0 10px;color:#666;font-size:14px}
+.studio .sbBack{display:inline-flex;align-items:center;min-height:44px;padding:0;color:#a33118;font-weight:650;text-decoration:none;font-size:14px}
+.sbIdeas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.sbIdea{display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px;align-items:start;text-align:left;border:1px solid #dedbd7;border-radius:12px;background:#fff;padding:10px;font:inherit;font-size:14px;line-height:1.4;color:#555;cursor:pointer;min-width:0;overflow-wrap:anywhere}
+.sbIdea b{display:block;color:#171717;font-size:15px}
+.sbIdea q,.sbRow q{display:block;color:#171717;margin:3px 0}
+.sbIdea small{display:block;margin-top:6px;color:#666}
+.sbIdea[aria-pressed=true]{border-color:#b73820;box-shadow:0 0 0 1px #b73820;background:#fff8f4}
+.sbThumb{display:block;overflow:hidden;border-radius:8px;background:#f1efec}
+.sbIdea .sbThumb{width:84px;height:112px}
+.sbThumb>:is(img,.blank,svg){width:100%;height:100%;object-fit:cover;display:block}
+.sbShots{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.sbShot{background:#fff;border:1px solid #dedbd7;border-radius:12px;min-width:0}
+.sbRow{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;border:0;background:none;font:inherit;font-size:14px;line-height:1.4;text-align:left;padding:8px 12px 8px 8px;color:#555;min-height:80px;overflow-wrap:anywhere}
+button.sbRow{cursor:pointer}
+.sbRow .sbThumb{width:52px;height:64px;border-radius:7px}
+.sbRow b{display:block;color:#171717}
+.sbRow em{font-style:normal;color:#a33118;font-weight:650}
+.sbRow label{display:grid;gap:4px;font-weight:600;color:#171717}
+.studio .sbRow input,.studio .sbAsk :is(input,textarea),.studio .sbEdit :is(input,select,textarea){min-height:44px;padding:8px 11px;border:1px solid #cdcdce;border-radius:9px;background:#fff;font:inherit;font-size:16px;font-weight:400;width:100%}
+.sbEdit{border-top:1px solid #eee;padding:14px;display:grid;gap:12px}
+.sbEdit small{color:#666}
+.sbMore{background:#fff;border:1px solid #dedbd7;border-radius:12px;padding:4px 14px}
+.sbMore>div{padding-bottom:14px;justify-items:stretch}
+.sbMore>div>.btn{justify-self:start}
+.sbAsk{display:grid;gap:6px;font-weight:600}
+.sbMore small{color:#666}
+.sbFinished{display:grid;justify-items:center;gap:10px}
+.sbFinished video{max-height:60vh;max-width:100%;border-radius:12px}
+.sbTools{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;justify-content:center}
+.studio .sbTools select{min-height:44px}
+.studio .sbFinished .link{min-height:44px}
+.sbPay{position:sticky;bottom:10px;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:14px;background:#fff;border:1px solid #dedbd7;border-radius:12px;padding:12px 14px;box-shadow:0 -4px 18px #35180412}
+.sbPay>div{display:grid;font-size:14px;color:#666;min-width:0;overflow-wrap:anywhere}
+.sbPay b{color:#171717;font-size:16px}
+.studio .sbPay .btn.main{min-height:46px;padding:0 18px;white-space:nowrap;flex:none;background:#c43c21;display:inline-flex;align-items:center}
+.sbWait{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:#171717;color:#fff;border-radius:10px;padding:10px 16px;font-size:14px;z-index:5}
+.sbPage>[role=alert]{margin-top:12px;color:#9d321e;outline:none}
+@media(max-width:760px){
+ .sbIdeas{grid-template-columns:minmax(0,1fr)}
+ .sbIdea{grid-template-columns:64px minmax(0,1fr)}
+ .sbIdea .sbThumb{width:64px;height:84px}
+ .sbRow{grid-template-columns:48px minmax(0,1fr);row-gap:4px}
+ .sbRow>:is(em,button){grid-column:2;justify-self:start}
+ .sbPay{flex-wrap:wrap;bottom:6px}
+ .sbPay .btn.main{width:100%;justify-content:center}
+}
