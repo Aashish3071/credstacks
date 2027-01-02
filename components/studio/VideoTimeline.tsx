@@ -96,7 +96,7 @@ export function VideoTimeline({item}:{item:Item}){
         if(!sound)throw Error("This video has no sound, so there is nothing to caption.");
         const done=autoEdit(edit.doc,await spokenWords(sound));
         next=done.doc;
-        note=(done.cut?"Cut "+done.cut.toFixed(1)+" seconds of pauses and wrote the captions. ":"Wrote the captions. ")+"Check them for names and brand words.";
+        note=(done.cut?"Cut "+done.cut.toFixed(1)+" seconds of pauses and wrote the captions. ":"Wrote the captions. ")+"Check them for names and brand words. If your clip already shows its own captions, choose No style.";
       }
       const words=(next.shots??[]).map(s=>s.words).join(" ").trim();
       const id=words?styleFor(words,(next.shots??[]).reduce((n,s)=>n+s.seconds,0)):null;
