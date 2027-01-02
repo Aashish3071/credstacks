@@ -549,3 +549,11 @@ Merged into main as `aff1fa83a4ae772b188c04a2a1a836a303a3d5fe` on the owner's re
 - **Source.** Selected from the owner's copy of the "Cinematic Bible" by @DavoCreates. Our own wording, because this repository is public.
 - **Checked.** Type check, a production build and 130 offline tests (6 new).
 - **Outstanding.** No AI was called. Footage quality, and how often the motion check now rejects a clip, need a paid test the owner approves.
+
+## One-tap edit styles in the video editor · 2 January 2027 ([PR #60](https://github.com/Aashish3071/credstacks/pull/60), not merged yet)
+
+- **Changed.** The video editor has nine edit styles: Billboard, Layers, Ribbon, Neon, Velvet, Gold, Notes, Retro and Collage. One tap restyles the whole video around its words, in the live formats, with a colour to change. "Show on my clip" tries all nine on the selected scene. Undo and "No style" restore the original. Uploaded clips and finished product and UGC videos can use them.
+- **How it works.** `lib/studio/edit-style.ts` splits captions into timed phrases, `cutout.ts` finds the speaker on the device, and `style-draw.ts` paints each frame. The model (MediaPipe multiclass selfie, Apache 2.0, 16 MB, served from our site and downloaded the first time it is needed) was chosen because it keeps a product in the speaker's hand. The smaller model cut it out. The owner asked for options like those on orionedits.com. Designs and code are our own.
+- **Captions from speech.** Uploaded clips get timed captions from their speech through the existing transcription model (`/api/studio/words`). Free to customers, at most 60 a month for each account. Correcting a word keeps its timing.
+- **Checked.** Type check, 136 offline tests (6 new) and a production build. In Chromium, at phone and desktop widths, uploads were styled, rendered with sound and an end card, and downloaded. Test people were AI stills in gentle motion, with computer speech. The transcription answer was simulated.
+- **Outstanding.** Styles on AI-made product and UGC videos use the same path but were not run. No real footage of a moving, talking person, no real transcription call, and no physical phone or Safari. Without a graphics chip, 7 seconds of video took 64 seconds to render. The live timeline and the HyperFrames project don't show the style.

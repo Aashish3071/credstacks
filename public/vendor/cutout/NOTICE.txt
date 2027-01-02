@@ -1,0 +1,3 @@
+selfie_multiclass_256x256.tflite: MediaPipe Multiclass Selfie Segmentation by Google, Apache License 2.0.
+https://ai.google.dev/edge/mediapipe/solutions/vision/image_segmenter
+The runtime files beside it are copied from @mediapipe/tasks-vision at build time, under the same licence (LICENSE.txt).

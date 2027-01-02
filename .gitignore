@@ -9,3 +9,5 @@ next-env.d.ts
 .DS_Store
 
 /public/vendor/hyperframes/
+/public/vendor/cutout/vision_wasm_*
+/public/vendor/cutout/LICENSE.txt

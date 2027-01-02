@@ -797,6 +797,19 @@ async function countRound(who: Who, ugc: boolean, staticAd = false, frames = fal
     await count(db, { user_id: who.user, id: newId() }, 0, reason);
   });
 }
+// Writing down what an uploaded clip says costs well under a rupee, so it is free, with a limit for each account.
+export async function countListening(who: Who) {
+  const reason = "spoken words";
+  await together(backend().pool, async (db) => {
+    await queueUp(db, who.user);
+    const { rows } = await db.query(
+      `select count(*)::int as month, count(*) filter (where created_at > now() - interval '1 minute')::int as minute
+       from studio_usage where user_id = $1 and kind = 'credit' and reason = $2 and created_at > now() - interval '30 days'`, [who.user, reason]);
+    if (rows[0].minute >= 5) throw new Shown("Wait a minute, then try again.", 429);
+    if (rows[0].month >= 60) throw new Shown("You’ve reached this month’s limit for captions from speech. Type the captions instead.", 429);
+    await count(db, { user_id: who.user, id: newId() }, 0, reason);
+  });
+}
 async function portrait(name:Creator){
   const bytes=name==="Zoe" ? await portraitFile(process.cwd()+"/public/studio/Zoe.webp")
     : name==="Daniel" ? await portraitFile(process.cwd()+"/public/studio/Daniel.webp")
