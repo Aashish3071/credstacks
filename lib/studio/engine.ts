@@ -10,6 +10,7 @@ import { cast as people, fingerprint, type Creator } from "./intelligence";
 import { IMAGE_CREDITS, PRODUCT_VIDEO_CREDITS, roundsFor, shotCredits, SINGLE_CLIP_CREDITS, SINGLE_CLIP_SECONDS, UGC_CREDITS, videoSeconds } from "./credits";
 import { cuesOf, newDoc, readFacts, type Doc, type Layout } from "./doc";
 import { chooseLayouts } from "./choose";
+import { holdShot, shotGuide } from "./cinema";
 import { clipFrames } from "./frames";
 import { keyPrompt, LATE_SECONDS, musicPrompt, planConcepts, shotPrompt, type Can, type Concept } from "./story";
 import { readLook, type Look } from "./look";
@@ -452,7 +453,7 @@ async function plan(pool: Pool, who: Who, job: Job) {
   const brand = await brandOf(pool, job.user_id);
   // If reading the photo keeps failing, the pack goes ahead with the usual ideas.
   const photo = await readFile(job).then((b) => jpeg(b, 1024)).catch(() => null);
-  const planner: Think = photo && job.tries < 3 ? think : async () => "";
+  const planner: Think = photo && job.tries < 3 ? (rules, ask, photos) => think(rules + shotGuide("still"), ask, photos) : async () => "";
   const { ideas, clip } = await planPack(pack, clean(String(brand.type ?? ""), 60), PACK_IMAGES, asPhoto(photo ?? Buffer.alloc(0)), planner);
   const designs = packLayouts(pack, photo ? await lookOf(photo) : null);
   await together(pool, async (db) => {
@@ -532,7 +533,7 @@ async function makeClip(pool: Pool, who: Who, job: Job & { was: string }) {
     // It may already have been started and charged for, so it isn't started twice.
     if (job.was === "running") throw stopped();
     const brand = await brandOf(pool, job.user_id);
-    const prompt = writePrompt(briefOf("video", pack, brand), idea?.look);
+    const prompt = [writePrompt(briefOf("video", pack, brand), idea?.look), holdShot({ camera: idea?.look }, "clip")].filter(Boolean).join(" ");
     return started(pool, job, models.product, await filmPhoto(job.user_id, await readFile(job), brand.main ?? "#121212", prompt));
   }
   const clip = await collect(pool, job);
@@ -675,17 +676,17 @@ async function creatorShot(pool: Pool, job: Job, shot: Concept["shots"][number])
   const action = view === "application" ? demoAction(pack.subject, shot.action) : shot.action;
   if (!job.outside_id) {
     if (talks(view)) {
-      const key=job.input.key ?? await checkedFrame(pool,job,job.input.cast ?? hold,talkingFramePrompt(shot));
+      const key=job.input.key ?? await checkedFrame(pool,job,job.input.cast ?? hold,`${talkingFramePrompt(shot)} ${holdShot(shot, "frame")}`);
       if (!job.input.key) await remember(pool,job,{key});
       const references = await Promise.all([
         lend(user, sheet, "image/jpeg"), lend(user, key, "image/jpeg"), lend(user, pack.photo, "image/jpeg"), lend(user, voice, "audio/mpeg"),
       ]);
-      return started(pool, job, models.presenter, await startVideo({ model: models.presenter, prompt: talkPrompt(shot, n, line) + " Delivery: " + (pack.story?.delivery ?? "Conversational"), seconds, references }));
+      return started(pool, job, models.presenter, await startVideo({ model: models.presenter, prompt: talkPrompt(shot, n, line) + " " + holdShot(shot, "clip") + " Delivery: " + (pack.story?.delivery ?? "Conversational"), seconds, references }));
     }
     const use = { ...shot, action };
-    const key = job.input.key ?? await checkedFrame(pool, job, hold, usePrompt(use), true);
+    const key = job.input.key ?? await checkedFrame(pool, job, hold, `${usePrompt(use)} ${holdShot(use, "frame")}`, true);
     if (!job.input.key) await remember(pool,job,{key});
-    return started(pool, job, models.product, await startVideo({ model: models.product, prompt: useMotion(use), seconds, first: await lend(user, key, "image/jpeg") }), { key });
+    return started(pool, job, models.product, await startVideo({ model: models.product, prompt: `${useMotion(use)} ${holdShot(use, "clip")}`, seconds, first: await lend(user, key, "image/jpeg") }), { key });
   }
   const clip = await collect(pool, job);
   if (!clip) return;
@@ -714,7 +715,7 @@ async function productShot(pool: Pool, job: Job, shot: Concept["shots"][number])
   const { pack, shot: n = 0, key, fix, seconds = shot.seconds } = job.input;
   if (!job.outside_id && !key) {
     const original = asPhoto(await jpeg(await readFile(job), 1400));
-    const picture = await tall(await image([keyPrompt(shot, pack.subject), twoHands, fix && fixes[fix]].filter(Boolean).join(" "), [original], AbortSignal.timeout(PICTURE_TIME)));
+    const picture = await tall(await image([keyPrompt(shot, pack.subject), holdShot(shot, "frame"), twoHands, fix && fixes[fix]].filter(Boolean).join(" "), [original], AbortSignal.timeout(PICTURE_TIME)));
     const check = await findFault(original, asPhoto(await jpeg(picture, 1024)), think);
     if (check !== "passed" && check !== "unchecked" && !fix) return void (await later(pool, job, "queued", 0, { fix: check }));
     if (check !== "passed") throw new Shown("The first frame didn’t match your product. Try another photo.");
@@ -724,7 +725,7 @@ async function productShot(pool: Pool, job: Job, shot: Concept["shots"][number])
     // Every moving shot follows its own checked keyframe and approved direction.
     // The real product end card is composed separately, not forced into a model transition.
     const first = await lend(job.user_id,key!,"image/jpeg");
-    return started(pool, job, models.product, await startVideo({model:models.product,prompt:shotPrompt(shot,pack.subject),seconds,first}));
+    return started(pool, job, models.product, await startVideo({model:models.product,prompt:`${shotPrompt(shot,pack.subject)} ${holdShot(shot,"clip")}`,seconds,first}));
   }
   const clip=await collect(pool,job);
   if(!clip) return;
@@ -796,6 +797,19 @@ async function countRound(who: Who, ugc: boolean, staticAd = false, frames = fal
     await count(db, { user_id: who.user, id: newId() }, 0, reason);
   });
 }
+// Writing down what an uploaded clip says costs well under a rupee, so it is free, with a limit for each account.
+export async function countListening(who: Who) {
+  const reason = "spoken words";
+  await together(backend().pool, async (db) => {
+    await queueUp(db, who.user);
+    const { rows } = await db.query(
+      `select count(*)::int as month, count(*) filter (where created_at > now() - interval '1 minute')::int as minute
+       from studio_usage where user_id = $1 and kind = 'credit' and reason = $2 and created_at > now() - interval '30 days'`, [who.user, reason]);
+    if (rows[0].minute >= 5) throw new Shown("Wait a minute, then try again.", 429);
+    if (rows[0].month >= 60) throw new Shown("You’ve reached this month’s limit for captions from speech. Type the captions instead.", 429);
+    await count(db, { user_id: who.user, id: newId() }, 0, reason);
+  });
+}
 async function portrait(name:Creator){
   const bytes=name==="Zoe" ? await portraitFile(process.cwd()+"/public/studio/Zoe.webp")
     : name==="Daniel" ? await portraitFile(process.cwd()+"/public/studio/Daniel.webp")
@@ -851,7 +865,8 @@ export async function concepts(who: Who, pack: Pack, direction?: string, reuseSt
     }
   }
   const planning = newId();
-  const plans = await usageScope.run({ planning }, () => planConcepts(pack, clean(String(brand.type ?? ""), 60), asPhoto(photo), think, canMake(), {
+  const plans = await usageScope.run({ planning }, () => planConcepts(pack, clean(String(brand.type ?? ""), 60), asPhoto(photo),
+    (rules, ask, photos) => think(rules + shotGuide(pack.adType === "ugc" ? "ugc" : "product"), ask, photos), canMake(), {
     direction, history, reuseStyle,
     description: reuseStyle ? clean(String(brand.description ?? ""), 320) : "",
     avatar: reuseStyle ? clean(String(avatar?.detail ?? ""), 250) : "",
