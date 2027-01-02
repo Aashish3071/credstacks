@@ -9,7 +9,7 @@ try{
   // This test is entirely local and must never hit a paid API.
   await page.route("**/api/studio/**",r=>r.abort());
   await page.goto("http://localhost:3000/studio");
-  await page.getByRole("heading",{name:"Create an ad"}).waitFor();
+  await page.getByRole("heading",{name:"What do you want to make?"}).waitFor();
   for(const width of [320,390,1280]){
     await page.setViewportSize({width,height:844});
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Studio must fit "+width);
@@ -19,7 +19,7 @@ try{
     await page.getByLabel("Aspect ratio").selectOption("4:5");
   }
   await page.setViewportSize({width:390,height:844});
-  await page.getByRole("link",{name:"Edit a video"}).click();
+  await page.getByRole("button",{name:"Edit a video"}).click();
   await page.getByLabel("Upload video clips").setInputFiles(["/tmp/clip-a.mp4","/tmp/clip-b.mp4"]);
   await page.getByRole("button",{name:"Open video editor"}).click();
   await page.getByRole("heading",{name:"Scene 1"}).waitFor({timeout:60000});

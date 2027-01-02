@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { holdShot, holdStill, shotGuide, techniques } from "../lib/studio/cinema";
+import { holdShot, holdStill, lookChoices, lookIn, pickLook, shotGuide, techniques, withLook } from "../lib/studio/cinema";
 import { readBrief, writePrompt } from "../lib/studio/recipes";
 import { readConcept } from "../lib/studio/story";
 
@@ -58,4 +58,20 @@ test("the named techniques survive the plan reader and reach static prompts, but
   const brief = { kind: "image", goal: "intro", scene: "studio", motion: "reveal", subject: "Steel bottle", hasPhoto: true, complete };
   assert.match(writePrompt(readBrief(brief)!), /believable photograph.*Top-down:.*Hard sunlight:/);
   assert.doesNotMatch(writePrompt(readBrief({ ...brief, complete: { ...complete, edit: "Change the headline." } })!), /Camera craft|believable photograph/);
+});
+
+test("every look offered in the studio reaches the picture, and one of each kind is kept", () => {
+  for (const { looks } of lookChoices("still")) for (const { name } of looks) {
+    const hold = techniques.find((x) => x.name === name)!.hold;
+    assert.ok(holdStill(withLook("Use soft light and a close-up.", [name])).includes(hold), name);
+  }
+  assert.ok(!lookChoices("still").some((x) => x.label === "Movement"), "A picture can't move");
+  assert.ok(lookChoices("product").some((x) => x.label === "Movement"));
+  assert.deepEqual(pickLook(["Window light"], "Golden hour"), ["Golden hour"], "Two lights fight each other");
+  assert.deepEqual(pickLook(["Macro", "Window light"], "Macro"), ["Window light"]);
+  const full = ["Macro", "Window light", "Symmetry"];
+  assert.equal(pickLook(full, "Pastel"), full, "Three at most");
+  assert.deepEqual(lookIn(withLook("A calm ad.\nFor mornings.", ["Macro", "Golden hour"])), ["Macro", "Golden hour"]);
+  assert.equal(withLook("A calm ad.", []), "A calm ad.");
+  assert.deepEqual(lookIn("A calm ad."), []);
 });

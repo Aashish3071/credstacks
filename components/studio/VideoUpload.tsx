@@ -5,9 +5,16 @@ import {saveBlob} from "@/lib/studio/store";
 import {MAX_DURATION,uploadedDoc,uploadIssue,uploadSize} from "@/lib/studio/video-upload";
 import {go,useStudio} from "./Studio";
 import {SymbolIcon} from "./Symbol";
+import {BlobImg} from "./BrandPage";
+import {blank} from "./Create";
+import {editStyles,type StyleId} from "@/lib/studio/edit-style";
 
 export function VideoUpload(){
-  const {add}=useStudio();
+  const {add,items,draft}=useStudio();
+  const [style,setStyle]=useState<StyleId|null>(null);
+  const mine=items.filter(i=>i.kind==="video"&&i.status==="ready"&&i.doc.shots?.length&&!i.doc.importedDemo).slice(0,4);
+  // The editor puts the chosen style on, because it may have to listen to the clip for its words first.
+  function edit(id:string){draft.current={...(draft.current??blank),editStyle:style};go("edit-"+id);}
   const input=useRef<HTMLInputElement>(null),lock=useRef(false);
   const [files,setFiles]=useState<File[]>([]),[status,setStatus]=useState(""),[error,setError]=useState("");
   function choose(next:File[]){
@@ -33,22 +40,28 @@ export function VideoUpload(){
       }
       const poster=await saveBlob(prepared[0].poster);
       const item=await add({name:files[0].name.replace(/\.mp4$/i,"").slice(0,50),kind:"video",size:uploadSize(prepared[0].width,prepared[0].height),status:"ready",doc:uploadedDoc(clips,poster)});
-      go("edit-"+item.id);
+      edit(item.id);
     }catch(e){setError(e instanceof Error?e.message:"Could not import the video.");}
     finally{lock.current=false;setStatus("");}
   }
-  return <section className="uploadWorkspace" aria-labelledby="uploadTitle">
-    <a href="#studio" className="uploadBack">← Studio</a>
-    <h1 id="uploadTitle">Edit a video</h1><p>Upload your clips, arrange scenes, trim, add captions and export. No AI credits.</p>
-    <div className="uploadDrop" onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();choose(Array.from(e.dataTransfer.files));}}>
-      <SymbolIcon name="video"/>
-      <strong>Drop MP4 clips here</strong><span>1–5 clips · up to 50 MB each · 60 seconds total</span>
-      <input ref={input} type="file" accept=".mp4,video/mp4" multiple hidden aria-label="Upload video clips" onChange={e=>{choose(Array.from(e.target.files??[]));e.target.value="";}}/>
-      <button type="button" className="btn" disabled={!!status} onClick={()=>input.current?.click()}>Choose videos</button>
+  return <section className="editStart" aria-label="Edit a video">
+    <div className="editFrom" data-mine={mine.length>0||undefined}>
+      <div className="uploadDrop" onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();choose(Array.from(e.dataTransfer.files));}}>
+        <SymbolIcon name="video"/>
+        <strong>Drop MP4 clips here</strong><span>1 to 5 clips, up to 50 MB each, 60 seconds in total</span>
+        <input ref={input} type="file" accept=".mp4,video/mp4" multiple hidden aria-label="Upload video clips" onChange={e=>{choose(Array.from(e.target.files??[]));e.target.value="";}}/>
+        <button type="button" className={files.length?"btn":"btn main"} disabled={!!status} onClick={()=>input.current?.click()}>{files.length?"Choose other videos":"Choose videos"}</button>
+      </div>
+      {mine.length>0&&<div className="editMine"><h2>Or edit one of your ads</h2>{mine.map(i=><button type="button" key={i.id} disabled={!!status} onClick={()=>edit(i.id)}>
+        {i.doc.media?.poster?<BlobImg id={i.doc.media.poster} alt=""/>:<SymbolIcon name="video"/>}<span>{i.name}</span></button>)}</div>}
     </div>
     {!!files.length&&<ul className="uploadFiles">{files.map((f,i)=><li key={i}><span>{f.name}</span><button className="link" type="button" disabled={!!status} aria-label={"Remove "+f.name} onClick={()=>choose(files.filter((_,n)=>n!==i))}>Remove</button></li>)}</ul>}
     {error&&<p role="alert">{error}</p>}
-    <button type="button" className="btn main uploadOpen" disabled={!!status||!!uploadIssue(files)} onClick={open}>{status||"Open video editor"}</button>
-    <small>Clips are saved privately to your Studio account. Your original files are not modified.</small>
+    {!!files.length&&<button type="button" className="btn main uploadOpen" disabled={!!status||!!uploadIssue(files)} onClick={open}>{status||"Open video editor"}</button>}
+    <h2>Nine styles, one tap each</h2>
+    <p>Choose one now, or try them all in the editor.</p>
+    <div className="csPicks" role="group" aria-label="Edit style">{editStyles.map(s=><button type="button" key={s.id} className="csPick" data-tall aria-pressed={style===s.id} disabled={!!status} onClick={()=>setStyle(style===s.id?null:s.id)}>
+      <img src={"/studio/styles/"+s.id+".jpg"} alt=""/><b>{s.label}</b>{s.use}</button>)}</div>
+    <small>Clips are saved privately to your account. Your original files don’t change.</small>
   </section>;
 }

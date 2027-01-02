@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { sizes, type Size } from "@/lib/studio/doc";
 import { spoken } from "@/lib/studio/story";
+import { lookIn } from "@/lib/studio/cinema";
 import { CREDIT_MEANING, shotCredits } from "@/lib/studio/credits";
 import { UgcDirector } from "./UgcDirector";
 import { viewLabels } from "@/lib/studio/ugc";
@@ -405,7 +406,7 @@ export function Conversation({ account, route }: { account: boolean; route: stri
   if(current?.pack.adType==="ugc" && selected && !rendered) return <UgcDirector key={current.id} initial={current}
     balance={balance} enabled={!!left?.on} saved={creators}
     editBrief={p=>{
-      draft.current={...p.pack,format:"ugc",prompt:p.prompt ?? p.messages.at(-1),detail:p.facts ?? p.pack.detail,mode:p.mode,reuseStyle:p.reuseStyle};
+      draft.current={...p.pack,format:"ugc",prompt:p.prompt ?? p.messages.at(-1),look:lookIn(p.messages[0]),detail:p.facts ?? p.pack.detail,mode:p.mode,reuseStyle:p.reuseStyle};
       go("ugc");
     }}
     persist={sync}
