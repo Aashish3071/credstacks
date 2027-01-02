@@ -90,6 +90,7 @@ export function VideoTimeline({item}:{item:Item}){
     const timer=setTimeout(()=>{
       exportVideo(preview.doc,preview.size,n=>{if(!active)throw Error("Preview closed");setStatus("Preparing preview · "+Math.round(n*100)+"%");}).then(async blob=>{
         if(!active)return;
+        if(blob.type.includes("webm"))retryMp4.current=blob;
         if(blob.type.includes("webm")&&left){
           setStatus("Converting to advertising-compatible MP4…");
           retryMp4.current=blob;

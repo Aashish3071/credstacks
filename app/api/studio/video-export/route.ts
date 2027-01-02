@@ -27,6 +27,15 @@ export async function POST(req:Request){
   const ffmpeg=process.env.FFMPEG_BIN||join(process.cwd(),"node_modules","ffmpeg-static",process.platform==="win32"?"ffmpeg.exe":"ffmpeg");
   let result;
   try{result=await nativeVideo(bytes,{ffmpeg,bloodshot:process.env.BLOODSHOT_BIN,convert});}catch(err){console.error("native export failed",err instanceof Error?err.message.slice(0,150):"unknown");throw new Shown("The MP4 conversion or quality check failed. Your original is safe.",422);}
+  // Optional dedicated, authenticated Bloodshot runtime. No private blob URL is passed to it.
+  if(process.env.VIDEO_QA_WORKER_URL&&process.env.VIDEO_QA_WORKER_TOKEN&&!result.report.bloodshot){
+   try{
+    const url=new URL(process.env.VIDEO_QA_WORKER_URL);
+    if(url.protocol!=="https:")throw Error("Worker must use HTTPS.");
+    const response=await fetch(new URL("/review",url),{method:"POST",headers:{Authorization:"Bearer "+process.env.VIDEO_QA_WORKER_TOKEN,"Content-Type":"application/octet-stream"},body:new Blob([new Uint8Array(result.file??bytes)]),signal:AbortSignal.timeout(45000),redirect:"error"});
+    if(response.ok){const qa=await response.json();if(Array.isArray(qa.bloodshot?.cuts)&&qa.bloodshot.cuts.every(Number.isFinite)&&Array.isArray(qa.bloodshot?.silences))result.report.bloodshot=qa.bloodshot;}
+   }catch{ /* local FFmpeg report stays available */ }
+  }
   if(!result.file)return Response.json({report:result.report});
   const output=randomBytes(12).toString("hex");
   await pool.query("insert into studio_files (user_id,id) values ($1,$2)",[user,output]);

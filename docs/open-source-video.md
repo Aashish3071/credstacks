@@ -19,3 +19,7 @@ Test full-length mobile preview/export, provider-backed product handling and lip
 ## Native export and optional quality assessment
 
 The signed-in export route prefers browser H.264/AAC, then converts the actual browser-rendered WebM using pinned ffmpeg-static. FFmpeg operates on a private temporary file, no shell or remote input URLs. Output is a private blob and decoded before return. Limit 20 exports/day and two requests per two minutes per account; no model calls. The GPL-licensed FFmpeg binary runs as a separate process; preserve upstream licensing and corresponding-source obligations if distributing binaries. Production Bloodshot is opt-in via BLOODSHOT_BIN on a compatible native runtime; a missing tool is explicitly reported. Native FFmpeg can be overridden through FFMPEG_BIN for development. Never expose untrusted binary paths through the API.
+
+### Dedicated worker deployment
+
+Build `Dockerfile.video-qa` on a Linux x64 container service, set a random 32+ character `VIDEO_QA_WORKER_TOKEN` as a secret, and expose only TLS to the authenticated worker. Configure the same token and `VIDEO_QA_WORKER_URL` in Credstacks. Worker accepts POST /review, one active job, bounded media size and time; media files are removed after review. No user data is sent until the owner configures this worker. The service provides optional Bloodshot landmarks alongside existing native FFmpeg diagnostics, not aesthetic scoring. Docker/image hosting and production invocation still require verification.
