@@ -606,3 +606,12 @@ Merged into main as `aff1fa83a4ae772b188c04a2a1a836a303a3d5fe` on the owner's re
 ### [PR #60](https://github.com/Aashish3071/credstacks/pull/60) · merged 2 January 2027
 
 Merged into main as `715a7d961c48918af558fe3f83a7a1a7c7e1e0be` on the owner's "Merge and go live". [Production deployment](https://vercel.com/aarav-sharmas-projects-e6441fbe/credstacks/Ev7FE7YDZdXwdY3KSjjMXotHxP8D) succeeded. On www.credstacks.com, the style tiles, the cut-out model and its runtime load, and `/api/studio/words` refuses requests that aren't logged in. Before merge, all pull request checks passed. Not yet done on the live site: a styled export from a real clip, and a real transcription call.
+
+### Added to the same change: Orion-like edits and an editor for them (not merged)
+
+- Auto now adds, on this device and with no AI cost: a camera move on every scene (punches on each caption beat), sound effects on cuts (made in code), and a pop-up card for a price or number that is actually said.
+- Pauses over 0.8 seconds are cut (was 1.2). "Um" and "uh" are cut when the transcript contains them; speech-to-text often leaves them out, so this will not catch all of them.
+- "Adjust the edits" lets the person change camera, sound and pop-up text per scene, remove a scene, redo or remove all effects.
+- A clip with words already burned in gets gentle zooms and no cards.
+- Checked: unit tests, type check, and one render in headless Chromium with stubbed speech (WebM). Not checked: iPhone, real speech.
+- Next: bring the nine styles up to the features on Orion's skill pages (screenshots sent 2 Jan). Vox Collage there makes a film from a script with no clip, which is a separate, paid generation feature.

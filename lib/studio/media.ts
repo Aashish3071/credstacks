@@ -8,6 +8,7 @@ import { getBlob } from "./store";
 import {volumeOf} from "./video-edit";
 import { styleOf } from "./edit-style";
 import { stylist } from "./style-frames";
+import { camera, cues, drawPop, synth } from "./effects";
 import { wav } from "./hyperframes";
 
 const OUT = 1080;
@@ -266,7 +267,15 @@ export async function uploadedSound(doc:Doc,resolve:BlobReader=getBlob as BlobRe
     }finally{input.dispose();}
     offset+=shot.seconds;
   }
-  return hasAudio?ctx.startRendering():null;
+  // Sound effects sit over the clip's own sound, at their own level.
+  const effects=cues(doc);
+  for(const {at,sound} of effects){
+    const data=synth(sound,RATE),buffer=ctx.createBuffer(1,data.length,RATE);
+    buffer.getChannelData(0).set(data);
+    const node=new AudioBufferSourceNode(ctx,{buffer});
+    node.connect(ctx.destination);node.start(at);
+  }
+  return hasAudio||effects.length?ctx.startRendering():null;
 }
 
 // Phones run only a few video decoders at once (an iPhone answers "Decoder failure" past that), so everything that
@@ -394,9 +403,13 @@ async function renderVideo(doc: Doc, size: Size, onProgress: (n: number) => void
     let at = 0;
     // An edit style paints its own words, so it replaces the plain captions.
     const styled = styleOf(doc) ? stylist(c, doc, size) : null;
+    const look = camera();
     const paint = async (n: number, t: number, assets: Assets) => {
+      const shot = doc.shots?.[n];
+      if (assets.media) assets = { ...assets, media: look(assets.media, shot, t) };
       if (styled) await styled(assets, n, t);
       else draw(pen, w, doc, size, assets, { index: n, time: t, caption: words(n, t) });
+      drawPop(pen, c.width, c.height, doc, shot, t);
     };
     const words = (n: number, t: number) => (doc.shots?.[n] ? captionAt(doc.shots[n], t) : parts[n].words);
     for (const [n, { track, first, length: own }] of inputs.entries()) {

@@ -49,7 +49,7 @@ export function splitShot(doc:Doc,index:number,at:number):Doc {
   if(!doc.uploadedVideo||!s||!Number.isFinite(at)||at<1||s.seconds-at<1||doc.shots!.length>=30)return doc;
   const cut=Math.round(at*1000)/1000;
   const [before,after]=splitWords(s,cut);
-  return {...doc,editedTimeline:true,shots:doc.shots!.flatMap((shot,i)=>i===index?[{...shot,...before,seconds:cut},{...shot,...after,sourceStart:(shot.sourceStart??0)+cut,seconds:shot.seconds-cut}]:[shot])};
+  return {...doc,editedTimeline:true,shots:doc.shots!.flatMap((shot,i)=>i===index?[{...shot,...before,seconds:cut},{...shot,...after,...(shot.fx&&{fx:{...shot.fx,pop:undefined,popAt:undefined,sound:"none" as const}}),sourceStart:(shot.sourceStart??0)+cut,seconds:shot.seconds-cut}]:[shot])};
 }
 export function volumeOf(value:number|undefined){return value===undefined||!Number.isFinite(value)?1:Math.max(0,Math.min(1,value));}
 export function audioLevel(doc:Doc,track:"source"|"voice"|"music",value:number):Doc{

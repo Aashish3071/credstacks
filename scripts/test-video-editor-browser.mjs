@@ -21,6 +21,8 @@ try{
   await page.setViewportSize({width:390,height:844});
   await page.getByRole("button",{name:"Edit a video"}).click();
   await page.getByLabel("Upload video clips").setInputFiles(["/tmp/clip-a.mp4","/tmp/clip-b.mp4"]);
+  // Manual editing. Auto would finish mid-way and render, which the next lines don't wait for.
+  await page.getByRole("button",{name:/No style/}).click();
   await page.getByRole("button",{name:"Open video editor"}).click();
   await page.locator("hyperframes-player").waitFor({timeout:60000});
   await page.waitForFunction(()=>document.querySelector("hyperframes-player")?.ready===true,{timeout:60000});

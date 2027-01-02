@@ -11,6 +11,7 @@ import {go,useStudio} from "./Studio";
 import styles from "./VideoTimeline.module.css";
 import {HyperframesPreview} from "./HyperframesPreview";
 import {StylePicker} from "./StylePicker";
+import {addEffects,clearEffects,hasEffects,moves,setEffects,sounds,MAX_POP,type Move,type Sound} from "@/lib/studio/effects";
 import {editStyles,setEditStyle,styleOf,withSpokenWords,type StyleId} from "@/lib/studio/edit-style";
 import {autoEdit,cutSilences,loudSpans,pickStyle as styleFor,sceneCuts,signature,splitAtCuts,textBands} from "@/lib/studio/auto-edit";
 
@@ -88,7 +89,7 @@ export function VideoTimeline({item}:{item:Item}){
   async function autoStyle(){
     if(lock.current)return;
     lock.current=true;setListening(true);setNotice("Watching and listening to your video…");
-    let next=edit.doc;const notes:string[]=[];let aiStyle:StyleId|null|undefined,aiWhy="";
+    let next=edit.doc,captionsOnScreen=false;const notes:string[]=[];let aiStyle:StyleId|null|undefined,aiWhy="";
     try{
       if(edit.doc.uploadedVideo){
         // Look first: scene changes and words already on screen. All of this runs on this device.
@@ -131,6 +132,7 @@ export function VideoTimeline({item}:{item:Item}){
           }
         }
         if(onScreen.length){
+          captionsOnScreen=true;
           // The clip shows its own words; ours would sit on top of them.
           next={...next,shots:next.shots!.map(s=>{const {line:_l,cues:_c,...plain}=s;void _l;void _c;return {...plain,words:""};})};
           notes.push("Your video already has words on screen, so we kept them and added no captions or style.");
@@ -140,6 +142,7 @@ export function VideoTimeline({item}:{item:Item}){
       const id=!words?null:aiStyle!==undefined&&aiStyle!==null?aiStyle:styleFor(words,(next.shots??[]).reduce((n,s)=>n+s.seconds,0));
       if(id){next=setEditStyle(next,id);notes.push("Wrote the captions and chose "+editStyles.find(s=>s.id===id)!.label+(aiWhy?": "+aiWhy.replace(/\.$/,""):"")+". Check names and brand words, or try another style below.");}
       else if(!notes.some(n=>n.includes("words on screen")))notes.push("No words to style, so the video is left plain. Type a caption to add a style.");
+      if(edit.doc.uploadedVideo){next=addEffects(next,captionsOnScreen);notes.push("Added camera moves and sound effects"+(next.shots?.some(s=>s.fx?.pop)?", and a pop-up card":"")+". Change them under Adjust the edits.");}
     }catch(e){notes.push(issue(e)+" Type a caption for a scene, then pick a style.");}
     finally{lock.current=false;setListening(false);}
     if(next!==edit.doc){const styled={...edit,doc:next};change(styled);render(styled);setLive(false);}
@@ -196,7 +199,7 @@ export function VideoTimeline({item}:{item:Item}){
     <StylePicker doc={edit.doc} size={edit.size} scene={selected} busy={busy||listening} listening={listening} onPick={pickStyle}/>
     {notice&&<p role="status" className={styles.notice}>{notice}</p>}
     <section className={styles.canvas} aria-label="Video preview">
-      {live?<><HyperframesPreview doc={edit.doc} size={edit.size} seek={seekRequest}/>{styleOf(edit.doc)&&<p role="status">Make the video file to see the {styleOf(edit.doc)!.label} style.</p>}</>:url?<video controls playsInline src={url} ref={player} onError={()=>setError("Video playback failed on this device.")}/>:<div className={styles.placeholder}><p role="status">{error?"Preview unavailable":status}</p></div>}
+      {live?<><HyperframesPreview doc={edit.doc} size={edit.size} seek={seekRequest}/>{styleOf(edit.doc)&&<p role="status">Make the video file to see the {styleOf(edit.doc)!.label} style.</p>}{hasEffects(edit.doc)&&<p role="status">Camera moves, sounds and pop-ups show in the video file.</p>}</>:url?<video controls playsInline src={url} ref={player} onError={()=>setError("Video playback failed on this device.")}/>:<div className={styles.placeholder}><p role="status">{error?"Preview unavailable":status}</p></div>}
       {!live&&error&&<p role="alert">{error}</p>}
       {!live&&!isCurrent&&<p role="status">You changed the video. Update it before downloading.</p>}
       <div className={styles.actions}>
@@ -205,7 +208,21 @@ export function VideoTimeline({item}:{item:Item}){
         :(error||!isCurrent)&&<button type="button" className={styles.primary} disabled={busy} onClick={()=>{if(isCurrent)retry(n=>n+1);else render(edit);}}>{isCurrent?"Try again":"Update video"}</button>}
       </div>
     </section>
-    <details className={styles.more}><summary>More editing: scenes, captions, sound and size</summary>
+    {edit.doc.uploadedVideo&&<details className={styles.more} inert={listening}><summary>Adjust the edits: camera, sounds and pop-ups</summary>
+      <div className={styles.effects}>
+        <div className={styles.actions}>
+          <button type="button" disabled={busy||listening} onClick={()=>doc(addEffects(edit.doc,silent))}>{hasEffects(edit.doc)?"Redo the effects":"Add effects"}</button>
+          <button type="button" disabled={busy||!hasEffects(edit.doc)} onClick={()=>doc(clearEffects(edit.doc))}>Remove all effects</button>
+        </div>
+        {edit.doc.shots?.map((s,i)=><fieldset key={i}><legend>Scene {i+1} · {seconds(s.seconds)}{s.words?" · "+s.words.slice(0,40):""}</legend>
+          <label>Camera<select value={s.fx?.move??"none"} onChange={e=>doc(setEffects(edit.doc,i,{move:e.target.value as Move}))}>{moves.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>
+          <label>Sound<select value={s.fx?.sound??"none"} onChange={e=>doc(setEffects(edit.doc,i,{sound:e.target.value as Sound}))}>{sounds.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>
+          <label>Pop-up text<input key={i+":"+(s.fx?.pop??"")} defaultValue={s.fx?.pop??""} maxLength={MAX_POP} placeholder="None" onBlur={e=>{const pop=e.target.value.trim();if(pop!==(s.fx?.pop??""))doc(setEffects(edit.doc,i,{pop}));}}/></label>
+          <button type="button" disabled={busy||edit.doc.shots!.length<2} onClick={()=>{doc({...edit.doc,editedTimeline:true,shots:edit.doc.shots!.filter((_,n)=>n!==i)});select(0);}}>Remove scene</button>
+        </fieldset>)}
+      </div>
+    </details>}
+    <details className={styles.more} inert={listening}><summary>More editing: scenes, captions, sound and size</summary>
     <div className={styles.workspace}>
       <aside className={styles.inspector} aria-label="Edit selected scene">
         <label>Size<select value={edit.size} onChange={e=>change({...edit,size:e.target.value as Size})}>{imageSizes.map(s=><option key={s.id} value={s.id}>{s.label} · {s.id}</option>)}</select></label>
