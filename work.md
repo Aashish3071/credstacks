@@ -543,3 +543,9 @@ Merged into main as `aff1fa83a4ae772b188c04a2a1a836a303a3d5fe` on the owner's re
 - **First image test, 28 December.** 11 pictures from text only, about $0.27 of the owner's gateway credit, on GPT Image 2.6, FLUX 3.1, Seedream 5.5 and Muse Image 2.0. Seedream prints "AI generated" on its pictures. The owner chose Muse, which sometimes adds small touches to labels. No customer photo was used, so keeping a real product accurate is untested.
 - **Outstanding.** No finished ad was made with real AI, so video quality, lip sync, the match between the filmed and generated voices, real costs and the failure rate are unknown. Sign-in to the gateway without a key worked in the build but is untested in background work. Payments and monthly credits aren't built. Accounts don't have a plan yet, so the studio can't refuse UGC on the Starter plan until they do.
 
+## Cinematic camera and light vocabulary · 2 January 2027 ([PR #60](https://github.com/Aashish3071/credstacks/pull/60), not merged yet)
+
+- **Changed.** Storyboards, static concepts, ad variations, image packs and prompt assist choose from 90 camera and light techniques in `lib/studio/cinema.ts`. Each shot's picture and video prompt also says how to keep the named technique true. First frames never get camera moves. Normal static ads get a line about believable photography. The advertiser's direction comes first, and there is no fixed shot list.
+- **Source.** Selected from the owner's copy of the "Cinematic Bible" by @DavoCreates. Our own wording, because this repository is public.
+- **Checked.** Type check, a production build and 130 offline tests (6 new).
+- **Outstanding.** No AI was called. Footage quality, and how often the motion check now rejects a clip, need a paid test the owner approves.
