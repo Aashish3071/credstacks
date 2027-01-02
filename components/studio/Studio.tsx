@@ -3,7 +3,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { currentPerson, deleteAccount, sendConfirmation, signOut, type Person } from "@/lib/studio/account";
 import * as api from "@/lib/studio/api";
+import type { Doc } from "@/lib/studio/doc";
 import type { Pack } from "@/lib/studio/recipes";
+import { positionMark } from "@/lib/studio/markPlacement";
 import { reviewDesign } from "@/lib/studio/review";
 import { place } from "@/lib/studio/variation";
 import { loadFonts } from "@/lib/studio/draw";
@@ -17,8 +19,11 @@ import { Workspace as StudioHome } from "./Workspace";
 import { Conversation } from "./Conversation";
 import type { Draft } from "./Create";
 import { Editor } from "./Editor";
+import { VideoTimeline } from "./VideoTimeline";
+import { VideoUpload } from "./VideoUpload";
 import { AccountPage, PlanPage } from "./PlanPage";
 import { Library } from "./Library";
+import { AvatarLibrary } from "./AvatarLibrary";
 
 export const noBrand: Brand = { name: "", type: "", main: "#121212", on: "#ffffff", font: "sans", logo: null, photos: [] };
 
@@ -115,14 +120,20 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
           const editing=!!ask.brief.complete?.edit;
           const artwork=editing && item.from ? await getBlob(item.from) : null;
           if(editing && !artwork) throw new Error("The original artwork is missing. Reopen the ad.");
+          const layer=ask.brief.complete?.exactLogo ? await pictureOf(item.doc.logo) : null;
+          if(ask.brief.complete?.exactLogo && !layer) throw Error("Your original logo is missing. Add it again.");
           const made = await api.makeImage(ask.brief, photo ? await shrink(photo, editing ? 1024 : 1600) : null,logo,artwork);
           if (!current()) return;
           const file = ask.brief.complete ? made.file : await shrink(made.file);
           const blob = await saveBlob(file);
           if (!current()) return;
-          let doc = item.doc;
+          let doc:Doc = item.doc;
           if (photo && doc.art?.integrated) {
             doc={...doc,art:{...doc.art,regions:made.regions,guard:doc.art.autoReview}};
+          }
+          if(layer) {
+            try { doc=positionMark({...doc,media:{blob,kind:"image"}},item.size,await openPicture(file),layer,made.markRegions); }
+            catch { say("Check logo position in the editor."); }
           }
           if (doc.art?.autoReview) {
             try {
@@ -381,7 +392,7 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
   );
 
   const editing = route.startsWith("edit-") ? items.find((i) => i.id === route.slice(5)) : undefined;
-  const page = editing?.status === "ready" ? "edit" : route === "keys" ? "plan" : ["library","plan","account"].includes(route) ? route : route.startsWith("edit-") ? "library" : "studio";
+  const page = editing?.status === "ready" ? "edit" : route === "keys" ? "plan" : ["library","avatars","plan","account","upload"].includes(route) ? route : route.startsWith("edit-") ? "library" : "studio";
   return (
     <StudioCtx.Provider value={ctx}>
       <div className="studio unified" data-page={page}>
@@ -389,8 +400,9 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
         {page !== "edit" && <header className="csTop">
           <a className="csLogo" aria-label="Credstacks Studio" href="#studio"><svg viewBox="0 0 48 30" aria-hidden="true" fill="currentColor"><path d="M21 1h27l-6 8H15zM13 11h27l-6 8H7zM6 21h26l-6 8H0z"/></svg><span>Credstacks</span></a>
           <nav aria-label="Studio">
-            <a href="#studio" aria-current={page==="studio"?"page":undefined}>Studio</a>
+            <a href="#studio" aria-current={(page==="studio"||page==="upload")?"page":undefined}>Studio</a>
             <a href="#library" aria-current={page==="library"?"page":undefined}>My ads</a>
+            <a href="#avatars" aria-current={page==="avatars"?"page":undefined}>Avatars</a>
           </nav>
           <a href="#plan" className="csCredits" aria-label="View plan and credits" title="View plan"><SymbolIcon name="coins"/>{left ? <><span className="csBalance">{left.credit>=100000 ? "Unlimited" : left.credit}</span><span> {left.credit===1?"credit":"credits"}</span></> : "Plan"}</a>
           <a className="csAccount" aria-label="Account" href="#account">{person?.email?.charAt(0).toUpperCase() || "C"}</a>
@@ -410,8 +422,10 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
             </p>
           )}
           {!ready ? <p className="opening">Opening your studio…</p>
-            : page === "edit" ? <Editor key={editing!.id} item={editing!} />
+            : page === "edit" ? (editing!.doc.shots?.length && !editing!.doc.importedDemo ? <VideoTimeline key={editing!.id} item={editing!}/> : <Editor key={editing!.id} item={editing!} />)
+            : page === "upload" ? <VideoUpload />
             : page === "library" ? <Library />
+            : page === "avatars" ? <AvatarLibrary />
             : page === "plan" ? <PlanPage />
             : page === "account" ? <AccountPage email={person?.email} onLeave={leave} onErase={erase} />
             : route === "boards" || route.startsWith("board-")

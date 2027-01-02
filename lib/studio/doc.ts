@@ -65,8 +65,15 @@ export type Doc = {
   music?: string;
   // Presenter provenance stays in Studio. The product is composited from the original poster.
   sequence?: boolean;
+  // An edited copy may be shorter than the original 30-second production.
+  editedTimeline?: boolean;
   protectPack?: boolean;
   importedDemo?: boolean;
+  // User-uploaded video source; no generated soundtrack or automatic end card.
+  uploadedVideo?: boolean;
+  // A one-tap look for the whole video (see edit-style.ts).
+  editStyle?: { id: import("./edit-style").StyleId; accent?: string };
+  audioMix?: { source?: number; voice?: number; music?: number };
   handsOn?: boolean;
   heldPhoto?: string;
   productOverlay?: boolean;
@@ -75,7 +82,7 @@ export type Doc = {
 };
 // line and voice: the words spoken over the shot and their sound file. cues: when each part of the line is heard, in
 // seconds from the start of the shot. Captions follow the cues while the caption still reads as the spoken line.
-export type Shot = { moving?: boolean; heard?: number; view?: import("./ugc").View; originalFallback?: boolean; blob?: string; seconds: number; words: string; line?: string; voice?: string; cues?: { at: number; until?: number; text: string }[] };
+export type Shot = { sourceStart?:number; sourceGain?:number; moving?: boolean; heard?: number; view?: import("./ugc").View; originalFallback?: boolean; blob?: string; seconds: number; words: string; line?: string; voice?: string; cues?: { at: number; until?: number; text: string }[] };
 
 // A product video with a voice or music plays to its own timeline: every shot lasts its planned seconds, and the sound
 // comes from the voice and music instead of the clips.

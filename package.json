@@ -8,7 +8,9 @@
     "migrate": "node scripts/migrate.mjs",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test tests/*.ts tests/*.mjs"
+    "test": "tsx --test tests/*.ts tests/*.mjs",
+    "prebuild": "node scripts/hyperframes-runtime.mjs",
+    "predev": "node scripts/hyperframes-runtime.mjs"
   },
   "dependencies": {
     "@fontsource-variable/anek-devanagari": "^5.3.1",
@@ -17,6 +19,8 @@
     "@fontsource-variable/instrument-sans": "^5.3.1",
     "@fontsource-variable/schibsted-grotesk": "^5.3.1",
     "@fontsource/barlow-condensed": "^5.3.1",
+    "@hyperframes/player": "0.10.87",
+    "@mediapipe/tasks-vision": "1.5.0",
     "@vercel/blob": "^3.0.1",
     "ai": "^7.1.21",
     "better-auth": "^1.7.31",

@@ -1,3 +1,4 @@
+import { readLogoRegions } from "./logo-space";
 // The studio's calls to our own server.
 import { readRegions } from "./protection";
 import type { Brief, Pack } from "./recipes";
@@ -32,7 +33,9 @@ export async function makeImage(brief:Brief,photo:Blob|null,logo?:Blob|null,artw
   let boxes:unknown;
   try { boxes=JSON.parse(response.headers.get("X-Studio-Regions") || "[]"); }
   catch { boxes=[]; }
-  return {file:await response.blob(),regions:readRegions(boxes)};
+  let markRegions=null;
+  try { markRegions=readLogoRegions(JSON.parse(response.headers.get("X-Studio-Mark-Regions")||"null")); } catch { /* unverified */ }
+  return {file:await response.blob(),regions:readRegions(boxes),markRegions};
 }
 
 // main is the brand colour the clip's last frame ends on.
@@ -67,3 +70,10 @@ export const videoFile = async (job: string): Promise<Blob> => {
   const blob = await (await reach(`/api/studio/video/file?job=${encodeURIComponent(job)}`)).blob();
   return new Blob([blob], { type: "video/mp4" });
 };
+
+// The words said in a clip, with when each one is heard.
+export async function spokenWords(sound: Blob): Promise<{ text: string; start: number; end: number }[]> {
+  const res = await reach("/api/studio/words", { method: "POST", headers: { "Content-Type": "audio/wav" }, body: sound });
+  const { words } = await res.json();
+  return Array.isArray(words) ? words : [];
+}

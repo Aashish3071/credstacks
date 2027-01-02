@@ -179,3 +179,57 @@
 .csTop nav a[aria-current]:after {inset-inline:0}
 .csTop nav a {min-width:44px}
 .studio .grid .dots,.csTiles .dots {margin-right:0}
+
+/* Three workspace destinations without wrapping the header on small phones. */
+@media(max-width:390px){.csTop{padding-inline:8px}.csTop nav{gap:8px;margin-left:4px}.csTop .csAccount{margin-left:4px}.csTop nav a{font-size:13px}.csTop .csCredits{min-width:34px}}
+
+/* Studio: one task at a time, compact and touch-accessible. */
+.studio.unified:is([data-page=studio],[data-page=library],[data-page=upload]) main{max-width:1120px;padding:28px clamp(14px,3vw,32px) 44px}
+.studio.unified:not([data-page=edit]){background:#f8f7f5}
+.csMake{max-width:760px}
+.studioCreateHead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px}
+.studio.unified .csMake .studioCreateHead h1{font-size:clamp(25px,3vw,34px);text-align:left;margin:0;letter-spacing:-.04em}
+.studioCreateHead p{font-size:14px;color:#666;margin:5px 0 0}
+.studioEditLink{display:flex;align-items:center;gap:6px;min-height:44px;border:1px solid #dedbd7;border-radius:9px;padding:0 13px;background:white;font-size:14px;font-weight:650;white-space:nowrap}
+.studioKinds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 10px;background:#ebe9e6;padding:4px;border-radius:12px}
+.studioKinds button{min-width:0;min-height:44px;display:flex;align-items:center;justify-content:center;gap:7px;padding:6px;border:0;border-radius:8px;background:none;font:inherit;font-size:14px;font-weight:600;color:#555}
+.studioKinds button[aria-pressed=true]{color:#a33118;background:white;box-shadow:0 1px 3px #0002}
+.csBox{border-color:#d8d4d0;border-radius:14px;padding:0 12px;box-shadow:0 3px 9px #35180408}
+.studio .csBox #csPrompt{height:116px;font-size:16px;padding:14px 5px}
+.csTools{gap:clamp(8px,1.5vw,16px);font-size:14px;min-height:0}
+.csTools .studioRatio{position:static}
+.studio .csTools .studioRatio select{position:static;opacity:1;width:auto;min-height:44px;padding:7px;border:1px solid #ddd;border-radius:7px;background:white}
+.csTools .csGo{background:#c43c21;font-size:14px;white-space:nowrap}
+.csFields>.csRefine,.studioProduct{border:0;border-bottom:1px solid #dedbd7;padding:0;margin:0}
+.csFields>.csRefine summary,.studioProduct summary{padding:12px 2px;font-size:14px;font-weight:600;cursor:pointer;min-height:44px;overflow-wrap:anywhere}
+.studioProduct>div{padding:6px 0 16px}
+.studioRecent{max-width:100%;margin-top:28px;border-top:1px solid #e3dfdb;padding-top:12px}
+.studioRecent .csRow h2{font-size:20px}
+.studioRecent .csTiles .tile,.studioRecent .csExample img{aspect-ratio:1.25;max-height:220px;object-fit:cover}
+.studioLibraryActions{display:flex;gap:8px;flex-wrap:wrap}
+.uploadWorkspace{max-width:620px;margin:auto;display:grid;gap:12px}
+.uploadWorkspace h1{font-size:28px}
+.uploadWorkspace p{color:#555;margin:0}
+.uploadBack{font-size:14px;color:#a33118;text-decoration:none;min-height:44px;display:flex;align-items:center}
+.uploadDrop{display:grid;justify-items:center;gap:12px;padding:32px 16px;border:1.5px dashed #b9b4af;border-radius:14px;background:white;text-align:center}
+.uploadDrop svg{width:32px;height:32px;color:#a33118}
+.uploadDrop span,.uploadWorkspace small{color:#5d5b58;font-size:13px}
+.uploadDrop strong{font-size:18px}
+.uploadFiles{list-style:none;display:grid;gap:5px;padding:0}
+.uploadFiles li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;background:white;border:1px solid #ddd;border-radius:8px;min-width:0}
+.uploadFiles span{min-width:0;overflow-wrap:anywhere}
+.uploadFiles button{min-height:44px}
+.uploadOpen{min-height:46px}
+@media(max-width:760px){
+ .studio.unified:is([data-page=studio],[data-page=library],[data-page=upload]) main{padding-top:16px}
+ .studioCreateHead{align-items:flex-start;gap:8px;margin-bottom:14px}
+ .studioCreateHead p{max-width:210px;font-size:13px}
+ .studioEditLink{font-size:13px;padding:0 9px}
+ .studioKinds button{font-size:13px;gap:4px}
+ .studioKinds svg{width:17px}
+ .studio .csBox #csPrompt{height:100px}
+ .csTools{grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;font-size:13px}
+ .csTools .studioRatio,.csTools>span{grid-column:1/-1;justify-content:flex-start}
+ .csTools .csGo{grid-column:1/-1;width:100%;margin:3px 0 0}
+ .studioRecent{margin-top:18px}
+}

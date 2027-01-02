@@ -27,6 +27,7 @@ test("three UGC plans each quote 15 credits for a 30 second ad", async () => {
       assert.match(rules, /3 to 5 shots/);
       return JSON.stringify({ concepts: ["Routine", "Product tour", "Look closer"].map((title,i) => ({
         ...draft, title, hook:title, shots:draft.shots.map((s,j)=>({...s,
+          view:["speaker","in-hand","application","speaker"][j],
           camera:["Side view on a tripod","Slow overhead pan","Close handheld push"][i],
           line:j?s.line:["Watch the morning routine.","What is inside this tube?","Take a closer look."][i]
         }))
@@ -109,7 +110,7 @@ test("every key the approval needs is asked for in the review", () => {
 test("the playbook reaches the prompts: phone look, no glossy skin, one sheet, exact words", () => {
   const plan = { action: "They fold a towel while talking.", setting: "A small kitchen in Pune", camera: "Phone propped low on a shelf", light: "One ceiling bulb" };
   const prompt = talkPrompt(plan, 0, "See how this lid closes.");
-  for (const part of [...Object.values(plan), "See how this lid closes.", phoneLook, "no music", "audio reference", "never more than two hands"]) assert.ok(prompt.includes(part), part);
+  for (const part of [...Object.values(plan), "See how this lid closes.", phoneLook, "no music", "audio reference", "do not introduce a third hand"]) assert.ok(prompt.includes(part), part);
   assert.equal(prompt, talkPrompt(plan, 3, "See how this lid closes."), "Custom camera direction overrides shot index");
   assert.notEqual(prompt,talkPrompt({...plan,camera:"Overhead macro"},3,"See how this lid closes."));
   assert.match(sheetPrompt, /two rows of three/);

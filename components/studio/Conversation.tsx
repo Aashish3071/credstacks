@@ -12,6 +12,7 @@ import { BlobImg } from "./BrandPage";
 import { usePhotos } from "./Create";
 import { go, useStudio } from "./Studio";
 import { concepts } from "@/lib/studio/api";
+import { exportHyperframes } from "@/lib/studio/hyperframes-export";
 import { exportVideo, shrink } from "@/lib/studio/media";
 import { direction, estimate, type Project } from "@/lib/studio/project";
 import { goals, langs, type Pack } from "@/lib/studio/recipes";
@@ -36,6 +37,7 @@ function FinishedAd({ item }: { item: Item }) {
   const [status, message] = useState("Preparing the ad…");
   const [error, fail] = useState("");
   const [attempt, retry] = useState(0);
+  const [projectExport, setProjectExport] = useState("");
   const player = useRef<HTMLVideoElement>(null);
   const [size, resize] = useState<Size>("9:16");
   const [captions, caption] = useState(item.doc.shots?.some(s=>s.words) ?? true);
@@ -49,6 +51,11 @@ function FinishedAd({ item }: { item: Item }) {
     ...s, ...(original && s.view === "in-hand" && { originalFallback: true }),
     ...(captions ? {words:s.words || s.line || ""} : { words: "", cues: [] }),
   })) });
+  async function handoff(){
+    if(projectExport==="Preparing project…")return;
+    setProjectExport("Preparing project…");
+    try{const zip=await exportHyperframes(JSON.parse(doc),size);const href=URL.createObjectURL(zip);const a=document.createElement("a");a.href=href;a.download="credstacks-hyperframes.zip";a.click();setTimeout(()=>URL.revokeObjectURL(href),30000);setProjectExport("Project downloaded.");}catch(e){setProjectExport(reason(e));}
+  }
   useEffect(() => {
     ready("");
     fail("");
@@ -99,7 +106,9 @@ function FinishedAd({ item }: { item: Item }) {
         </div>
         <a className="chatAction" href={url} download={item.name + "-" + size.replace(":", "x") + (captions ? "-captioned" : "-clean") + "." + extension}>Download {extension.toUpperCase()}</a></>
       : <p role="status">{status} · Keep this tab open</p>}
-    <small>AI presenter · Review the product and publishing disclosures.</small>
+    <button type="button" disabled={projectExport==="Preparing project…"} onClick={handoff}>Export editable HyperFrames project · 0 credits</button>
+    {projectExport && <small role="status">{projectExport}</small>}
+    <small>{item.doc.ai?"AI presenter · ":""}Review the product and publishing disclosures.</small>
   </section>;
 }
 
@@ -514,7 +523,7 @@ export function Conversation({ account, route }: { account: boolean; route: stri
                             <button className="link" disabled={disabled}>Save line</button>
                           </form>
                         </details>}
-                        {item?.status === "ready" && item.doc.productOverlay && (demo || shot.view !== "product") &&
+                        {item?.status === "ready" && !!item.doc.shots?.[i]?.blob && !item.parentId &&
                           <button className="link" disabled={disabled || balance < priceOf(i)} onClick={() => replace(i)}>Film again · {cost(priceOf(i))}</button>}
                       </div>
                       <small>{Number((item?.doc.shots?.[i]?.seconds ?? shot.seconds).toFixed(1))}s</small>
@@ -575,7 +584,7 @@ export function Conversation({ account, route }: { account: boolean; route: stri
                     </div>
                     {item?.status === "ready" && (
                       <a className="chatAction" href={"#edit-" + item.id}>
-                        Edit & export
+                        Open video editor
                       </a>
                     )}
                     {item?.status === "failed" && balance < resume && (
@@ -592,7 +601,7 @@ export function Conversation({ account, route }: { account: boolean; route: stri
                     )}
                   </div>
                 )}
-                {item?.status === "ready" && item.doc.productOverlay && <FinishedAd key={item.id} item={item} />}
+                {item?.status === "ready" && !!item.doc.shots?.length && !item.doc.importedDemo && <FinishedAd key={item.id} item={item} />}
                 {pending && !disabled && <button onClick={() => save(current)}>Retry saving project</button>}
               </>
             )}

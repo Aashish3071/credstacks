@@ -16,6 +16,19 @@ export async function soundSeconds(bytes: Uint8Array): Promise<number> {
   }
 }
 
+// Check the actual track before accepting a provider clip. It may be longer
+// than the edit slot because the provider renders whole seconds.
+export async function clipVideoInfo(bytes:Uint8Array) {
+  const input=new Input({source:new BufferSource(bytes),formats:ALL_FORMATS});
+  try {
+    const track=await input.getPrimaryVideoTrack();
+    if(!track) return {seconds:0,decodable:false};
+    const codec=await track.getCodec();
+    const config=await track.getDecoderConfig();
+    return {seconds:(await track.computeDuration())-Math.max(0,await track.getFirstTimestamp()),decodable:!!codec&&!!config};
+  } finally {input.dispose();}
+}
+
 // Copies a clip's sound into its own small file, cut to the shot's length. Nothing is re-encoded.
 export async function clipSound(clip: Uint8Array, most: number): Promise<Sound | null> {
   const input = new Input({ source: new BufferSource(clip), formats: ALL_FORMATS });

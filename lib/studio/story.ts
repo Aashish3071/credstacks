@@ -225,18 +225,18 @@ export async function planConcepts(pack: Pack, business: string, photo: Photo, t
   });
   if(plans.length!==3 || plans.some(c=>!c?.title || !c.plot) ||
     new Set(plans.map(c=>JSON.stringify(c?.shots))).size!==3)
-    throw Error("Could not prepare three usable storyboards. Your brief is unchanged.");
+    throw Error("Could not prepare three distinct, usable storyboards. Your brief is unchanged.");
   return plans as Concept[];
 }
 
 // The instruction for one shot of a product video, from its plan.
 export const shotPrompt = (shot: Shot, subject: string) =>
   `${filmLook(shot)} The ${subject} looks exactly like the first frame: same shape, colour, material and label, never covered or changed. ` +
-  "One continuous take. No added text, captions, logos or watermarks. No speech. Sound: quiet room tone and soft natural sounds of the action only.";
+  "One continuous take. Complete the specified action within this shot; show the movement of the subject or environment rather than merely zooming a still when the action requires movement. Match the approved start and end framing. No added text, captions, logos or watermarks. No speech. Sound: quiet room tone and soft natural sounds of the action only.";
 
 // The instruction for one shot's first frame, made from the person's own photo.
 export const keyPrompt = (shot: Shot, subject: string) =>
-  `A real vertical phone photo. Place the exact ${subject} from this photo in a new scene. ` +
+  `A real vertical advertising keyframe matching the approved photographic style. Place the exact ${subject} from this photo in a new scene. ` +
   `The moment just before this happens: ${filmLook(shot)} ` +
   "Copy the subject exactly: same shape, colour, material, label and parts. Its label stays fully readable. " +
   "People only as hands or arms. No added text, numbers, logos or watermarks anywhere.";

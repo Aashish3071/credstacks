@@ -15,6 +15,7 @@ export const END_FADE = 0.5;
 const wanted = [
   `600 20px "Schibsted Grotesk Variable"`,
   `600 20px "Cormorant Garamond Variable"`,
+  `italic 600 20px "Cormorant Garamond Variable"`,
   `600 20px "Barlow Condensed"`,
 ];
 let fontsReady: Promise<unknown> | null = null;

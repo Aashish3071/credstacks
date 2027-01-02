@@ -6,10 +6,11 @@ import { useRef, useState } from "react";
 import { projects } from "./Conversation";
 import { SymbolIcon } from "./Symbol";
 import { ASSIST_LIMIT } from "@/lib/studio/assist";
+import { applyAvatar, avatarDirection } from "@/lib/studio/avatar";
 import { concepts } from "@/lib/studio/api";
 import { goals, langs, type Pack } from "@/lib/studio/recipes";
 import { IMAGE_CREDITS, UGC_CREDITS, PRODUCT_VIDEO_CREDITS } from "@/lib/studio/credits";
-import { sizes, fonts, newDoc, readableOn } from "@/lib/studio/doc";
+import { imageSizes, fonts, newDoc, readableOn } from "@/lib/studio/doc";
 import { copyPolicy, productLink, staticSubject, type Direction, type Intent } from "@/lib/studio/direction";
 import { newId, getBlob } from "@/lib/studio/store";
 import { shrink } from "@/lib/studio/media";
@@ -60,6 +61,7 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
   const upload = useRef<HTMLInputElement>(null);
   const subject = staticSubject(d.subject, photo, intent.style, intent.facts);
   const assistSource=JSON.stringify([intent,d.subject,d.detail,photo,d.mark,format,size,d.lang]);
+  const [keepLogo,setKeepLogo]=useState(false);
   const [assisted,setAssisted]=useState<{source:string;prompt:string}|null>(null);
   const draftPrompt=assisted?.source===assistSource ? assisted : null;
   async function assist() {
@@ -110,7 +112,9 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
           photo, goal:d.goal ?? "intro", lang:d.lang, clip:false};
         const messages = [[intent.style.trim() || "Show three advertising concepts for "+pack.subject, d.detail].filter(Boolean).join("\n")];
         if(state.inspiration) messages[0]+="\nOptional creative direction: "+state.inspiration;
-        const ideas = await concepts(pack,messages[0],d.reuseStyle,format==="ugc");
+        if (ugc && d.avatar) messages[0]+="\n"+avatarDirection(d.avatar);
+        const planned = await concepts(pack,messages[0],d.reuseStyle,format==="ugc");
+        const ideas = ugc && d.avatar ? planned.map(c=>applyAvatar(c,d.avatar!)) : planned;
         if (ideas.length !== 3) throw Error("Couldn’t plan three storyboards. Try another brief.");
         const id = newId();
         await projects({id,pack,messages,concepts:ideas,selected:0,updated:Date.now(),
@@ -123,18 +127,17 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
       const accent=mark?.logo && mark.blendLogo ? mark.logoColor : undefined;
       const briefIntent={...intent,accent};
       if(direct && !plan) {
-        // Empty, integrated overlay means the canvas shows the original pixels
-        // without a second logo, type, adaptive placement or editorial fade.
+        const exactLogo=!!mark?.logo && keepLogo;
         const doc=newDoc({layout:"overlay",font:"sans",main:"#ffffff",on:"#111111",
-          logo:null,media:null,name:"",headline:"",detail:"",cta:""});
+          logo:exactLogo ? mark?.logo??null : null,media:null,name:"",headline:"",detail:"",cta:""});
         doc.fullArtwork=true;
         doc.art={integrated:true,position:"bottom",align:"left",scale:1};
         const variants=count>1 ? await planVariations(subject,briefIntent,state.inspiration,reference??null,size,count,state.campaign) : [state.inspiration];
         const series=count>1 ? newId() : undefined;
         for(const [index,inspiration] of variants.entries()) {
           await add({name:subject+(series?" · "+(index+1):""),kind:"image",size,status:"working",doc,series,
-          ask:{photo,logo:mark?.logo,brief:{kind:"image",subject,goal:d.goal??"intro",scene:"studio",motion:"reveal",
-            business:"",color:"#ffffff",hasPhoto:!!photo,complete:{intent:{...briefIntent,facts:d.detail},inspiration,size,logo:!!mark?.logo}}}});
+          ask:{photo,logo:exactLogo?undefined:mark?.logo,brief:{kind:"image",subject,goal:d.goal??"intro",scene:"studio",motion:"reveal",
+            business:"",color:"#ffffff",hasPhoto:!!photo,complete:{intent:{...briefIntent,facts:d.detail},inspiration,variation:count>1?(state.campaign?"campaign":"independent"):undefined,size,exactLogo,logo:!exactLogo && !!mark?.logo}}}});
         }
         go("library");
         return;
@@ -177,32 +180,26 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
     finally { lock.current = false; setBusy(false); }
   }
   return <fieldset className="csFields" disabled={busy} aria-busy={busy}>
-    {ugc && <div className="ugcModes" role="group" aria-label="Creative direction">
-      <button aria-pressed={d.mode!=="custom"} onClick={()=>set({mode:"auto"})}>Auto</button>
-      <button aria-pressed={d.mode==="custom"} onClick={()=>set({mode:"custom"})}>Custom</button>
-    </div>}
+    <div className="studioKinds" role="group" aria-label="Choose ad type">
+      {([["image","Static ad","image"],["video","Product video","video"],["ugc","UGC ad","video"]] as const).map(([id,label,icon])=>
+        <button key={id} type="button" aria-pressed={format===id} onClick={()=>set({format:id})}><SymbolIcon name={icon}/>{label}</button>)}
+    </div>
     <div className="csBox">
       <textarea id="csPrompt" aria-label="Creative prompt or product link" maxLength={1500} placeholder="Describe your ad or paste a product link…"
         value={intent.style} onChange={e=>set({prompt:e.target.value})}
         onPaste={e=>{const image=e.clipboardData.files[0];if(image?.type.startsWith("image/")){e.preventDefault();void takePhoto(image);}}}/>
-      <div className={styles.assistAction}><button type="button" className="btn" disabled={pendingLink || !intent.style.trim() || !!url} onClick={assist}><SymbolIcon name="bulb"/> Assist <small>· 1 concept round</small></button></div>
+      
       <div className="csTools">
         <input ref={upload} hidden type="file" accept="image/*" aria-label="Reference image" onChange={e=>{void takePhoto(e.target.files?.[0]);e.target.value="";}}/>
         <button onClick={()=>upload.current?.click()}><SymbolIcon name="add"/>{photo?"Replace":"Add image"}</button>
         <button onClick={addLink} aria-expanded={pendingLink}><SymbolIcon name="link"/>Add link</button>
-        <i/>
-        <label><SymbolIcon name={video?"video":"image"}/>{{image:"Static ad",video:"Product video",ugc:"UGC ad"}[format]}<SymbolIcon name="down"/>
-          <select aria-label="Ad format" value={format} onChange={e=>set({format:e.target.value as Draft["format"]})}>
-            <option value="image">Static ad</option><option value="video">Product video</option><option value="ugc">UGC ad</option>
-          </select>
-        </label>
-        {video ? <span>{ugc?"30 sec · ":""}9:16</span> : <label>{size}<SymbolIcon name="down"/>
-          <select aria-label="Aspect ratio" value={size} onChange={e=>set({size:e.target.value as Draft["size"]})}>
-            {sizes.filter(x=>direct || x.id!=="1.91:1").map(x=><option key={x.id} value={x.id}>{x.id} · {x.label}</option>)}
+        <button type="button" title="Improve your prompt · 1 concept round" disabled={pendingLink || !intent.style.trim() || !!url} onClick={assist}><SymbolIcon name="bulb"/>Assist</button>
+        {video ? <span>{ugc?"30 sec · ":""}9:16 · {cost} credits</span> : <label className="studioRatio"><select aria-label="Aspect ratio" value={size} onChange={e=>set({size:e.target.value as Draft["size"]})}>
+            {imageSizes.filter(x=>direct || x.id!=="1.91:1").map(x=><option key={x.id} value={x.id}>{x.id} · {x.label}</option>)}
           </select>
         </label>}
         <button className="csGo" disabled={pendingLink || !!draftPrompt} onClick={()=>run(false)}>
-          {busy?"Working…":url?"Import product":video?"Preview 3 concepts":<>Generate{count>1?" "+count:""} <span><SymbolIcon name="coins"/>{cost}<span className="unseen"> {cost===1?"credit":"credits"}</span></span></>}
+          {busy?"Working…":url?"Import product":video?"Review storyboard":<>Generate{count>1?" "+count:""} <span><SymbolIcon name="coins"/>{cost}<span className="unseen"> {cost===1?"credit":"credits"}</span></span></>}
         </button>
       </div>
     </div>
@@ -212,9 +209,19 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
       <small>Edit this draft, then use it in Studio. Nothing is generated automatically.</small>
       <div><button type="button" className="btn main" disabled={!draftPrompt.prompt.trim()} onClick={()=>{set({prompt:draftPrompt.prompt.trim()});setAssisted(null);}}>Use prompt</button>{" "}<button type="button" className="btn" onClick={()=>setAssisted(null)}>Cancel</button></div>
     </section>}
-    {!video && <LogoControl value={d.mark??{logo:null}} onBusy={setBusy} onChange={mark=>set({mark})}/>}
     <details className="csRefine">
-      <summary>More options{!video && !direct?" · Editable text":""}{state.inspiration?" · Reference applied":""}</summary>
+      <summary>{video?"Video settings":"Logo & creative options"}{!video && d.mark?.logo?" · Logo added":""}{!video && !direct?" · Editable text":""}{state.inspiration?" · Reference applied":""}</summary>
+    {!video && <LogoControl value={d.mark??{logo:null}} onBusy={setBusy} onChange={mark=>set({mark})}/>}
+    {!video && direct && d.mark?.logo && <label style={{display:"flex",alignItems:"center",gap:8,minHeight:44}}>
+      <input type="checkbox" style={{width:20,height:20,minHeight:0}} checked={keepLogo} onChange={e=>setKeepLogo(e.target.checked)}/>
+      Keep original logo as a movable layer
+    </label>}
+    {ugc && <p style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap"}}><a href="#avatars">{d.avatar ? "Change avatar: "+d.avatar.name : "Choose an avatar (optional)"}</a>{d.avatar && <button type="button" className="link" onClick={()=>set({avatar:undefined})}>Use Auto instead</button>}</p>}
+    {ugc && <div className="ugcModes" role="group" aria-label="Creative direction">
+      <button aria-pressed={d.mode!=="custom"} onClick={()=>set({mode:"auto"})}>Auto</button>
+      <button aria-pressed={d.mode==="custom"} onClick={()=>set({mode:"custom"})}>Custom</button>
+    </div>}
+
       {!video && <label className="csVariants">Text and logo
         <select value={direct?"built":"layers"} onChange={e=>update({modelOnly:e.target.value==="built"})}>
           <option value="built">Design together with AI</option>
@@ -244,7 +251,7 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
       </div>}
     </details>
     {!video && !direct && !url && <button className="csSuggest" disabled={pendingLink} onClick={()=>run(true)}><SymbolIcon name="bulb"/>{options.length?"Suggest 3 more ideas":"Suggest 3 ideas"}</button>}
-    {(video || d.source || photo || intent.style || options.length>0 || d.subject) && <div className={styles.panel}>
+    {(video || d.source || d.subject || photo) && <details className="studioProduct" open={video||undefined}><summary>Product details{d.subject?" · "+d.subject:""}</summary><div className={styles.panel}>
       {ugc && <div className="ugcPrefs">
         <small>{d.mode==="custom"?"Choose your creator and direct each shot after planning.":"We’ll recommend a creator and shots. You can change anything before filming."}</small>
         <label><input type="checkbox" checked={!!d.reuseStyle} onChange={e=>set({reuseStyle:e.target.checked})}/> Reuse the style of a previous ad for this product</label>
@@ -258,7 +265,9 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
           <label>Language<select value={d.lang} onChange={e=>set({lang:e.target.value as Draft["lang"]})}>{langs.map(l=><option key={l.id} value={l.id}>{l.label}</option>)}</select></label>
         </>}
       </div>}
-      {!video && !direct && <>
+    </div></details>}
+    {!video && !direct && <div className={styles.panel}>
+      <>
     {options.length > 0 && <div className={styles.cards} role="group" aria-label="Choose a concept">
       {options.map((x,i)=><button type="button" key={i} aria-pressed={selected===i} onClick={()=>update({selected:i})}>
         <span style={{background:x.color}}/>{x.title}
@@ -293,7 +302,7 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
       </div>
     </>}
     </details>
-      </>}
+      </>
     </div>}
   </fieldset>;
 }

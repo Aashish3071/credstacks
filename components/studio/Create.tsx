@@ -17,6 +17,7 @@ export function usePhotos() {
 }
 
 export type Draft = {
+  avatar?: import("@/lib/studio/avatar").AvatarChoice;
   mark?: import("./LogoControl").LogoChoice;
   subject: string;
   detail: string;
@@ -111,7 +112,7 @@ export function Create({route,sample}:{route:string; sample?:Pick<Draft,"format"
   }
 
   return <div className="csMake">
-    <h1>What are you advertising?</h1>
+    <div className="studioCreateHead"><div><h1>Create an ad</h1><p>Start with a prompt, product link or image.</p></div><a href="#upload" className="studioEditLink">Edit a video <span aria-hidden="true">↗</span></a></div>
     <div data-over={over || undefined} onDragOver={e=>{e.preventDefault();setOver(true);}} onDragLeave={()=>setOver(false)} onDrop={drop}>
       {linkOpen && <form className="csImport" onSubmit={e=>{e.preventDefault();void importProduct(link.trim());}}>
         <input type="url" autoFocus required aria-label="Product URL" placeholder="https://…" value={link} disabled={busy} onChange={e=>setLink(e.target.value)}/>
