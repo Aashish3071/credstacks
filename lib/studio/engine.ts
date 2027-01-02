@@ -23,7 +23,7 @@ import { clipSound, clipVideoInfo, soundSeconds, timed } from "./sound";
 import { creatorActionIssue, productMotionIssue, productMotionReview, shotDurationIssue } from "./motion-quality";
 import type { Brand, Item } from "./store";
 import {
-  castPrompt, clipIssue, clipReview, dailyLimit, demoAction, demoViews, fitSpeech, holdPrompt, reviewBasics, sheetPrompt, talkPrompt, talks,
+  castPrompt, clipIssue, clipReview, dailyLimit, demoAction, demoViews, fitSpeech, holdPrompt, reviewBasics, sheetPrompt, talkingFramePrompt, talkPrompt, talks,
   twoHands, useMotion, usePrompt, verifiedHold,
 } from "./ugc";
 import { speechIssue } from "./quality";
@@ -669,8 +669,10 @@ async function creatorShot(pool: Pool, job: Job, shot: Concept["shots"][number])
   const action = view === "application" ? demoAction(pack.subject, shot.action) : shot.action;
   if (!job.outside_id) {
     if (talks(view)) {
+      const key=job.input.key ?? await checkedFrame(pool,job,job.input.cast ?? hold,talkingFramePrompt(shot));
+      if (!job.input.key) await remember(pool,job,{key});
       const references = await Promise.all([
-        lend(user, sheet, "image/jpeg"), lend(user, hold, "image/jpeg"), lend(user, pack.photo, "image/jpeg"), lend(user, voice, "audio/mpeg"),
+        lend(user, sheet, "image/jpeg"), lend(user, key, "image/jpeg"), lend(user, pack.photo, "image/jpeg"), lend(user, voice, "audio/mpeg"),
       ]);
       return started(pool, job, models.presenter, await startVideo({ model: models.presenter, prompt: talkPrompt(shot, n, line) + " Delivery: " + (pack.story?.delivery ?? "Conversational"), seconds, references }));
     }

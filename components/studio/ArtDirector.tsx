@@ -6,6 +6,7 @@ import { useRef, useState } from "react";
 import { projects } from "./Conversation";
 import { SymbolIcon } from "./Symbol";
 import { ASSIST_LIMIT } from "@/lib/studio/assist";
+import { applyAvatar, avatarDirection } from "@/lib/studio/avatar";
 import { concepts } from "@/lib/studio/api";
 import { goals, langs, type Pack } from "@/lib/studio/recipes";
 import { IMAGE_CREDITS, UGC_CREDITS, PRODUCT_VIDEO_CREDITS } from "@/lib/studio/credits";
@@ -111,7 +112,9 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
           photo, goal:d.goal ?? "intro", lang:d.lang, clip:false};
         const messages = [[intent.style.trim() || "Show three advertising concepts for "+pack.subject, d.detail].filter(Boolean).join("\n")];
         if(state.inspiration) messages[0]+="\nOptional creative direction: "+state.inspiration;
-        const ideas = await concepts(pack,messages[0],d.reuseStyle,format==="ugc");
+        if (ugc && d.avatar) messages[0]+="\n"+avatarDirection(d.avatar);
+        const planned = await concepts(pack,messages[0],d.reuseStyle,format==="ugc");
+        const ideas = ugc && d.avatar ? planned.map(c=>applyAvatar(c,d.avatar!)) : planned;
         if (ideas.length !== 3) throw Error("Couldn’t plan three storyboards. Try another brief.");
         const id = newId();
         await projects({id,pack,messages,concepts:ideas,selected:0,updated:Date.now(),
@@ -177,6 +180,7 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
     finally { lock.current = false; setBusy(false); }
   }
   return <fieldset className="csFields" disabled={busy} aria-busy={busy}>
+    {ugc && <p style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap"}}><a href="#avatars">{d.avatar ? "Change avatar: "+d.avatar.name : "Choose an avatar (optional)"}</a>{d.avatar && <button type="button" className="link" onClick={()=>set({avatar:undefined})}>Use Auto instead</button>}</p>}
     {ugc && <div className="ugcModes" role="group" aria-label="Creative direction">
       <button aria-pressed={d.mode!=="custom"} onClick={()=>set({mode:"auto"})}>Auto</button>
       <button aria-pressed={d.mode==="custom"} onClick={()=>set({mode:"custom"})}>Custom</button>

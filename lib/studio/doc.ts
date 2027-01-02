@@ -65,6 +65,8 @@ export type Doc = {
   music?: string;
   // Presenter provenance stays in Studio. The product is composited from the original poster.
   sequence?: boolean;
+  // An edited copy may be shorter than the original 30-second production.
+  editedTimeline?: boolean;
   protectPack?: boolean;
   importedDemo?: boolean;
   handsOn?: boolean;

@@ -1,6 +1,21 @@
 # Credstacks — development log
 
-**Updated 2 January 2027 · Merged to main through [PR #53](https://github.com/Aashish3071/credstacks/pull/53)**
+**Updated 2 January 2027 · Merged to main through [PR #53](https://github.com/Aashish3071/credstacks/pull/53); [PR #54](https://github.com/Aashish3071/credstacks/pull/54) pending review**
+
+## 2 January 2027 · Video timeline and reusable avatar profiles (PR #54)
+
+- Added an in-Studio video timeline for finished multi-shot UGC and product videos. Reorder scenes, trim scene tails (preserving measured speech; unmeasured narration is not trimmable), edit captions and end-card headline/CTA, toggle background music, undo/redo/reset, update playback preview and download. Saving an edited copy keeps the source ad intact. The editor also exports the edited HyperFrames project.
+- Custom avatar appearance and voice briefs can be saved, edited, reused and removed in the avatar library using existing account-scoped storage. A saved brief is not a rendered identity; reuse a checked completed UGC presenter for an established face and voice.
+- Tests: eight isolated credit-free tests passed for timeline editing, casting, shot prompts, composition and ZIP/WAV helpers. Corrected stale storyboard fixtures and error assertions found in the first full CI run (112/116 passed). New full CI pending.
+- HyperFrames CLI 0.10.87 (Apache-2.0) installed only in temporary test workspace: generated non-AI composition passed lint with no errors/warnings. Actual strict CLI render passed: 3.000s, 360×640, 90 H.264 frames, AAC audio, full FFmpeg decode without errors; sampled frames matched blue, red and white scenes, and audio was non-silent. Temporary Chromium binary used after system Chromium failed. No production dependency or deployment added. Native embedded HyperFrames Player and render worker remain future work.
+- No provider credits used. Next: complete full CI, validate browser editor on mobile, measure a separately approved real product video and 30-second hands-on UGC generation. Do not claim commercial video quality or costs until actual renders are verified.
+
+## 2 January 2027 · Avatar, UGC and product-video foundation (pending review)
+
+- New Avatars Studio destination: browse the existing existing fictional reference portraits, reuse an identity from a completed UGC project (server validates ownership and retains its voice), or describe a custom fictional adult and choose a voice. The casting choice carries into the UGC brief and all planned concepts; selecting an avatar alone does not invoke a paid model. The custom preview is generated with scene previews/render, not a fake pre-existing asset.
+- Talking shots now prepare a shot-specific checked presenter/product opening keyframe following approved camera, action and lighting, then use it alongside the identity sheet and original product for the speech-driven clip. Persist the keyframe in the shot job; the existing frame reviewer has at most one corrective image attempt, and rejected clips remain resumable. This adds one image and vision review per talking shot (up to two if rejected); provider cost is unmeasured and Studio credit estimate is unchanged pending measurement. No preset shot sequence introduced. Product videos retain the independently checked keyframe/motion workflow from PR #53.
+- Both finished UGC and product videos now expose an offline HyperFrames project ZIP: timed scene files, timed captions, mixed audio, dimensions and product end card. No new model calls, package dependency, external upload or Vercel render deployment. The HyperFrames browser editor/renderer itself is not embedded or verified yet. Bloodshot MIT and HyperFrames Apache-2.0 license review recorded in docs/open-source-video.md. No Bloodshot code imported. Diko AI Film Director evaluated as a potential planning reference; no confirmed commercial license, so its skills/code were not incorporated.
+- Local isolated tests cover casting, shot prompts, timeline duration/escaping, ZIP CRC and WAV samples. Full CI/real HyperFrames rendering and mobile device checks pending. No generation credits consumed. Next: validate actual HyperFrames CLI with local fixture and build in-product timeline, then run one separately approved real product video and UGC test before expanding voice/avatars or enabling paid launch claims.
 
 ## 2 January 2027 · Production verification of PR #52 and video-quality release PR #53
 

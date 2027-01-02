@@ -179,3 +179,6 @@
 .csTop nav a[aria-current]:after {inset-inline:0}
 .csTop nav a {min-width:44px}
 .studio .grid .dots,.csTiles .dots {margin-right:0}
+
+/* Three workspace destinations without wrapping the header on small phones. */
+@media(max-width:390px){.csTop{padding-inline:8px}.csTop nav{gap:8px;margin-left:4px}.csTop .csAccount{margin-left:4px}.csTop nav a{font-size:13px}.csTop .csCredits{min-width:34px}}

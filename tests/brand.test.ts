@@ -52,7 +52,7 @@ test("video planning accepts avatar styling and uses the default narrator for vo
     { type: "image/jpeg", bytes: new ArrayBuffer(0) },
     async (_, ask) => {
       assert.deepEqual(JSON.parse(ask).preferences, preferences);
-      return JSON.stringify({ concepts: [{ voice: "female", shots: [shot, shot, shot] }] });
+      return JSON.stringify({ concepts: ["Kitchen reveal", "Desk detail", "Travel moment"].map((title,i)=>({ title, plot:"A product introduction: "+title, voice:"female", shots:[{...shot,action:["Lift the new bag from a chair","Open the zip on the new bag","Place the new bag by the door"][i]},shot,shot] })) });
     },
     { voice: true, presenter: true },
     preferences,
