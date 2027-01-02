@@ -180,7 +180,9 @@ function named(text: string, groups: Group[], use?: Use) {
     let at = Infinity;
     for (const x of techniques) {
       if (x.group !== group || (use && !fits(x, use))) continue;
-      const found = text.search(x.find);
+      // In a plan's own camera or light line, the bare name counts too: "Close-up, eye level, tilt."
+      let found = text.search(x.find);
+      if (found < 0 && !use) found = text.search(new RegExp(`(?:^|[,.;:·]) ?${x.name}\\b`, "i"));
       if (found >= 0 && found < at) [best, at] = [x, found];
     }
     return best ? [best] : [];
