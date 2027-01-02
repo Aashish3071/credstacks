@@ -72,8 +72,13 @@ export function VideoTimeline({item}:{item:Item}){
     if(id&&edit.doc.uploadedVideo&&silent){
       lock.current=true;setListening(true);setNotice("");
       try{next=await listen(next);note="Captions were written from the speech. Check them for names and brand words.";}
-      catch(e){note=issue(e)+" A style needs words: type a caption for each scene.";}
+      catch(e){note=issue(e);}
       finally{lock.current=false;setListening(false);}
+    }
+    // A style is drawn around the words. With none, it would only add its decoration, so it isn't put on.
+    if(id&&!next.shots?.some(s=>s.words.trim())){
+      setNotice((note?note+" ":"")+"This style needs words on screen and we couldn’t hear any. Type a caption for a scene, then pick the style again.");
+      return;
     }
     const styled={...edit,doc:next};
     change(styled);setNotice(note);
@@ -97,7 +102,7 @@ export function VideoTimeline({item}:{item:Item}){
       const id=words?styleFor(words,(next.shots??[]).reduce((n,s)=>n+s.seconds,0)):null;
       if(id){next=setEditStyle(next,id);note+=(note?" ":"")+editStyles.find(s=>s.id===id)!.label+" style chosen for you. Try another below.";}
       else note+=(note?" ":"")+"No words to style, so the video is left plain.";
-    }catch(e){note=issue(e)+" You can still pick a style and type captions.";}
+    }catch(e){note=issue(e)+" Type a caption for a scene, then pick a style.";}
     finally{lock.current=false;setListening(false);}
     if(next!==edit.doc){const styled={...edit,doc:next};change(styled);render(styled);setLive(false);}
     setNotice(note);
