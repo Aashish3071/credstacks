@@ -1,8 +1,19 @@
 # Credstacks — development log
 
-**Updated 2 January 2027 · Merged to main through [PR #52](https://github.com/Aashish3071/credstacks/pull/52)**
+**Updated 2 January 2027 · Merged to main through [PR #53](https://github.com/Aashish3071/credstacks/pull/53)**
 
-## 2 January 2027 · P1/P2 first video-quality increment (proposed PR)
+## 2 January 2027 · Production verification of PR #52 and video-quality release PR #53
+
+- PR #53 merged into main as `cac9bda4f86c847b632764c8e1d9960c9368c6da`; Vercel production check passed ([deployment](https://vercel.com/aarav-sharmas-projects-e6441fbe/credstacks/9aW7XjiqXZ62MCooNDzCvn6pEBzQ)). Four targeted local tests passed before merging. Real video generation is not yet verified and requires a separate approved video budget.
+- PR #52 live test completed with four approved image credits (three independent 4:5 Feed executions and one 9:16 Story/Snap adaptation), using the same SUGAR product URL, saved original mark, blending requested and short prompt “Generate an Instagram ad”. All four completed and are saved in My ads, without retries. The owner account has unlimited Studio allowance; actual Gateway monetary charges were not measured.
+- Outputs: [Feed 1](https://www.credstacks.com/studio#edit-2d752fed4da244c6904efa67), [Feed 2](https://www.credstacks.com/studio#edit-09e444bf915ffb3b533a1ae3), [Feed 3](https://www.credstacks.com/studio#edit-e63027421609a8891f40de1e), [Story/Snap](https://www.credstacks.com/studio#edit-d68c57a53da3994a62f47a7c).
+- Diversity partially passes: different hooks (“Swipe. Blend. Done.”, “Full coverage that feels like air.”, “Perfect Match.”), typography and positions, but all three retain beige/cream swatches, centered or angled packshot, small benefit icons and similar editorial treatment. Not sufficient for professional campaign-level variety. Feed 3 and Story have a clearly legible white original mark on the brown swatch, not covering the packaging; both show explicit local-contrast fallback warning because subject/text clearance was not verified. Feed 1 and 2 thumbnails suggest the logo may overlap the pack; do not claim automatic placement is fully solved. Investigate the vision fallback and improve diversity through independent, prompt-led art direction, not predefined style rules.
+- Story preview shows edge-to-edge 9:16 composition with no blank letterboxing or clipped headline, preserves copy and mark and has a separate saved version. Original and adapted artwork are closely related. Actual exported PNG dimensions and mobile placement safe areas not verified in this run.
+- Next production milestone: one 15s product video and one 30s UGC from a real listing with separate credit approval; inspect true product motion, label accuracy, continuous speech, lip sync, natural hands, shot transitions, playback and cost. No live video render in this entry.
+
+
+
+## 2 January 2027 · P1/P2 first video-quality increment (PR #53, merged)
 
 - Product video shots previously passed through immediately after generation without a motion review. They now use a final-clip review of the approved observable action, camera framing/movement, product shape, visible print, hands and unintended text. Intentional camera-only or static shots are valid when requested. A failed shot returns its Studio credits and retains completed shots for resumption; no automatic additional render from this review.
 - Product shots now animate from their own approved checked keyframe without forcing the final model shot into an artificial end-card transition; the existing independent product end-card assembly remains. No predefined sequence or camera preset is introduced.
