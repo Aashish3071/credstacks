@@ -16,8 +16,9 @@ export const LOOK_RULES = `You are the editor of a short vertical video ad that 
 (with their time in seconds), each scene with its start, end and the words spoken in it, and whether the device found
 text already burned into the picture. Answer with JSON only:
 {"onScreenText": true|false, "style": "<id>"|"none", "keep": [true|false per scene, in order], "why": "<one short sentence>"}
-- onScreenText: true only if captions or large titles are already part of the picture in most frames. Ignore product labels,
-  logos, signs and small print on packaging.
+- onScreenText: true if the video already carries its own captions or titles: also small, thin or one word at a time,
+  anywhere in the picture, seen in two or more frames. Ignore product labels, logos, signs, packaging print and writing
+  that is simply part of a filmed object.
 - style: pick the one that suits what is shown and said, or "none" when onScreenText is true or nobody speaks.
   Styles: ${editStyles.map((s) => `${s.id} (${s.use})`).join("; ")}.
   billboard suits a price, number or offer; notes suits steps, tips or a how-to; gold suits fast talk; the

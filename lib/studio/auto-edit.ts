@@ -5,7 +5,9 @@ import { withSpokenWords, type StyleId } from "./edit-style";
 // picks a style. The person only presses Edit. Everything here is plain timing; nothing is called.
 type Heard = { text: string; start: number; end: number };
 // A pause longer than this is cut. Speech keeps a little air before and after it.
-export const LONGEST_PAUSE = 1.2;
+export const LONGEST_PAUSE = 0.8;
+// Sounds made while thinking. They are cut out with the pauses, wherever the transcript has them.
+const FILLER = /^(u+m+|u+h+|u+h*m+|e+r+m*|a+h+|h+m+|m+m+)[.,!?…]*$/i;
 const BEFORE = 0.25, AFTER = 0.4, SHORTEST = 1;
 const MOST_SHOTS = 30;
 
@@ -22,11 +24,21 @@ export function cutSilences(doc: Doc, heard: Heard[]): { doc: Doc; heard: Heard[
     if (!words.length) { shots.push(shot); to += shot.seconds; continue; }
     // Runs of words with no long pause between them.
     const runs: Heard[][] = [];
+    const fillers: Heard[] = [];
+    let broken = false;
     for (const w of words) {
+      if (FILLER.test(w.text.trim())) { fillers.push(w); broken = true; continue; }
       const run = runs.at(-1);
-      if (run && w.start - run.at(-1)!.end <= LONGEST_PAUSE) run.push(w); else runs.push([w]);
+      if (run && !broken && w.start - run.at(-1)!.end <= LONGEST_PAUSE) run.push(w); else runs.push([w]);
+      broken = false;
     }
-    const parts = runs.map((run) => [Math.max(0, run[0].start - BEFORE), Math.min(shot.seconds, run.at(-1)!.end + AFTER)])
+    if (!runs.length) { shots.push(shot); to += shot.seconds; continue; }
+    // The air around a run stops where a filler begins.
+    const parts = runs.map((run) => {
+      const first = run[0].start, last = run.at(-1)!.end;
+      return [Math.max(0, first - BEFORE, ...fillers.filter((f) => f.end <= first + 0.05).map((f) => f.end)),
+        Math.min(shot.seconds, last + AFTER, ...fillers.filter((f) => f.start >= last - 0.05).map((f) => f.start))];
+    })
       .map(([a, b]) => b - a >= SHORTEST ? [a, b] : [Math.max(0, Math.min(a, shot.seconds - SHORTEST)), Math.min(shot.seconds, Math.max(b, a + SHORTEST))]);
     // Parts that overlap after padding become one.
     const joined: number[][] = [];
@@ -36,7 +48,7 @@ export function cutSilences(doc: Doc, heard: Heard[]): { doc: Doc; heard: Heard[
       const { line: _line, cues: _cues, ...plain } = shot;
       void _line; void _cues;
       shots.push({ ...plain, words: "", sourceStart: Math.round(((shot.sourceStart ?? 0) + a) * 1000) / 1000, seconds });
-      for (const w of words) if (w.start >= a && w.end <= b + 0.05) moved.push({ text: w.text, start: to + w.start - a, end: to + Math.min(w.end, b) - a });
+      for (const w of words) if (!fillers.includes(w) && w.start >= a && w.end <= b + 0.05) moved.push({ text: w.text, start: to + w.start - a, end: to + Math.min(w.end, b) - a });
       to += seconds;
     }
   }

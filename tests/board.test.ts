@@ -107,3 +107,18 @@ test("The AI's read of a clip is checked before it is used", async () => {
   assert.deepEqual(readLook({ keep: [false] }, 3)!.keep, [true, true, true]);
   assert.equal(readLook("nope", 1), null);
 });
+
+test("effects copy only what is said, keep the camera inside the clip and cut filler words", async () => {
+  const { addEffects, clearEffects, cues, hasEffects, popIn, synth, zoomAt } = await import("../lib/studio/effects");
+  const doc = uploadedDoc([{ blob: "clip", seconds: 12 }], "poster") as Doc;
+  const done = autoEdit(doc, heard([["Now", 1], ["just", 1.4], ["499", 1.8], ["rupees.", 2.2], ["um", 2.6], ["Buy", 3], ["it", 3.4], ["today.", 3.8]]));
+  assert.equal(done.doc.shots!.map((s) => s.words).join(" "), "Now just 499 rupees. Buy it today.");
+  assert.equal(done.doc.shots!.length, 2);
+  assert.equal(popIn(done.doc.shots![0])!.pop, "499 rupees");
+  const edited = addEffects(done.doc);
+  assert.ok(hasEffects(edited) && cues(edited).some((c) => c.sound === "pop"));
+  for (const shot of edited.shots!) for (let t = 0; t < shot.seconds; t += 0.1) { const z = zoomAt(shot, t); assert.ok(z >= 1 && z <= 1.2); }
+  assert.ok(addEffects(done.doc, true).shots!.every((s) => !s.fx!.pop && s.fx!.move !== "beat"));
+  assert.ok(!hasEffects(clearEffects(edited)));
+  for (const sound of ["whoosh", "pop", "hit"] as const) { const wave = synth(sound, 48000); assert.ok(wave.every((v) => Math.abs(v) <= 1) && wave.some((v) => Math.abs(v) > 0.05)); }
+});

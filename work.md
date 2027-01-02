@@ -2,6 +2,15 @@
 
 **Updated 2 January 2027 · Merged to main through [PR #65](https://github.com/Aashish3071/credstacks/pull/65)**
 
+## 2 January 2027 · Simpler video editor and the iPhone "Decoder failure" (not merged)
+
+- Owner's report from an iPhone, 21:15 IST, on the live site: too many options, what is HyperFrames export for, and choosing a style ends in "Preview unavailable · Decoder failure".
+- The editor now shows the styles, the video and one button (make the file, then download). Scenes, captions, sound, end card, size and the timeline are folded under "More editing". The HyperFrames export button is gone from the editor and the finished ad.
+- Likely cause of the failure (not reproduced; no iPhone or Safari here): many video decoders open at once, 13 scene pictures plus a render that opened every scene and decoded each from the start of the file. Now decoding takes turns, each scene decodes only its own part, inputs are closed, and a decoder error is retried once before a plain message.
+- The AI analysis now gets 8 frames instead of 6 and is told to count small, one-word captions: the owner's clip had them and they were missed.
+- Logs from the owner's test (15:41 UTC): speech to words worked on the gateway (about $0.004 a call); FreeModel answered 402 (payment required) to the analysis, and the gateway (gemini-3.8-flash, $0.02) did it instead.
+- Evidence: 153 unit tests and the typecheck pass; the CI editor browser test passes locally; a 390 px run with mocked speech and analysis ends with a download button. Not tested on an iPhone.
+
 ## 2 January 2027 · New studio layout, step 2 of 3 ([PR #65](https://github.com/Aashish3071/credstacks/pull/65), live)
 
 - The owner's rule from 2 January, 20:08 IST: model first, user next. The engine makes and edits every creative; the person writes a prompt and does as little as possible. This step follows it.
@@ -597,3 +606,12 @@ Merged into main as `aff1fa83a4ae772b188c04a2a1a836a303a3d5fe` on the owner's re
 ### [PR #60](https://github.com/Aashish3071/credstacks/pull/60) · merged 2 January 2027
 
 Merged into main as `715a7d961c48918af558fe3f83a7a1a7c7e1e0be` on the owner's "Merge and go live". [Production deployment](https://vercel.com/aarav-sharmas-projects-e6441fbe/credstacks/Ev7FE7YDZdXwdY3KSjjMXotHxP8D) succeeded. On www.credstacks.com, the style tiles, the cut-out model and its runtime load, and `/api/studio/words` refuses requests that aren't logged in. Before merge, all pull request checks passed. Not yet done on the live site: a styled export from a real clip, and a real transcription call.
+
+### Added to the same change: Orion-like edits and an editor for them (not merged)
+
+- Auto now adds, on this device and with no AI cost: a camera move on every scene (punches on each caption beat), sound effects on cuts (made in code), and a pop-up card for a price or number that is actually said.
+- Pauses over 0.8 seconds are cut (was 1.2). "Um" and "uh" are cut when the transcript contains them; speech-to-text often leaves them out, so this will not catch all of them.
+- "Adjust the edits" lets the person change camera, sound and pop-up text per scene, remove a scene, redo or remove all effects.
+- A clip with words already burned in gets gentle zooms and no cards.
+- Checked: unit tests, type check, and one render in headless Chromium with stubbed speech (WebM). Not checked: iPhone, real speech.
+- Next: bring the nine styles up to the features on Orion's skill pages (screenshots sent 2 Jan). Vox Collage there makes a film from a script with no clip, which is a separate, paid generation feature.
