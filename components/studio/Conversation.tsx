@@ -523,7 +523,7 @@ export function Conversation({ account, route }: { account: boolean; route: stri
                             <button className="link" disabled={disabled}>Save line</button>
                           </form>
                         </details>}
-                        {item?.status === "ready" && item.doc.productOverlay && (demo || shot.view !== "product") &&
+                        {item?.status === "ready" && !!item.doc.shots?.[i]?.blob && !item.parentId &&
                           <button className="link" disabled={disabled || balance < priceOf(i)} onClick={() => replace(i)}>Film again · {cost(priceOf(i))}</button>}
                       </div>
                       <small>{Number((item?.doc.shots?.[i]?.seconds ?? shot.seconds).toFixed(1))}s</small>
