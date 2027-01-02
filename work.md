@@ -1,8 +1,8 @@
 # Credstacks — development log
 
-**Updated 2 January 2027 · Merged to main through [PR #57](https://github.com/Aashish3071/credstacks/pull/57)**
+**Updated 2 January 2027 · Merged to main through [PR #59](https://github.com/Aashish3071/credstacks/pull/59)**
 
-## 2 January 2027 · Faulty quality checks ([PR #59](https://github.com/Aashish3071/credstacks/pull/59), not merged)
+## 2 January 2027 · Faulty quality checks ([PR #59](https://github.com/Aashish3071/credstacks/pull/59), live)
 
 - From the product audit. Studio screens are unchanged, except that an ad whose product check couldn't decide now carries the existing "Not checked automatically" note in My ads.
 - Speech check: number words equal digits, and UK/US spelling, okay/OK, rupee amounts, Hindi in Roman or Devanagari letters and near-miss hearing of a capitalised brand name no longer fail a correct recording. Missing, extra or changed words and numbers still fail.
@@ -10,7 +10,8 @@
 - Claims check: lines such as "Works best on damp skin", "mess-free" and "rinse it off" are kept. Unsupplied best, free, guarantee, cure, discount and number claims are still dropped.
 - Normal static ads are now compared with the product photo (shape, label, hands). A known mismatch is remade once at our cost, then refunded. An undecided check delivers the ad with the note. This adds one vision call per static ad with a photo, already counted in `staticCost`, and some waiting time.
 - Accounts in STUDIO_TEAM_EMAILS no longer meet the monthly concept limit. The per-minute limit stays, and other accounts are unchanged.
-- Evidence: 131 unit tests and the typecheck pass with simulated AI answers only; zero paid model calls. Outstanding: real static ads from a labelled product to measure how often the new check remakes or refunds, real Hindi and English voice recordings, and the Vercel deployment.
+- Evidence: 131 unit tests and the typecheck pass with simulated AI answers only; zero paid model calls. Outstanding: real static ads from a labelled product to measure how often the new check remakes or refunds, real Hindi and English voice recordings.
+- Merged into main as `962035cbb426785fcc96544c8ee89121603f7f51` on the owner's choice "Merge and build step 1". 143 unit tests and all pull request checks passed after main (PRs #60 and #61) was merged in. The browser check froze while installing ffmpeg on its first run and passed when run again. The production deployment and the tests on main succeeded. The live pages were not opened by hand.
 
 ## 2 January 2027 · Video timeline and native QA ([PR #57](https://github.com/Aashish3071/credstacks/pull/57))
 
