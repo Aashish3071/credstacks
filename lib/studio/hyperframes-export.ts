@@ -39,7 +39,7 @@ export async function previewHyperframes(doc:Doc,size:Size){
   const project=await hyperframesProject(doc,size);
   const urls=project.assets.map(asset=>({name:asset.name,url:URL.createObjectURL(asset.data)}));
   try {
-    const html=project.html.replace(/src="(assets\/[a-zA-Z0-9_.-]+)"/g,(_,name:string)=>{
+    const html=project.html.replace("<head>",`<head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; media-src blob:; connect-src 'self' blob: data:; font-src 'self' data:; worker-src blob:">`).replace(/src="(assets\/[a-zA-Z0-9_.-]+)"/g,(_,name:string)=>{
       const entry=urls.find(a=>a.name===name);
       if(!entry)throw Error("Timeline asset unavailable");
       return 'src="'+entry.url+'"';

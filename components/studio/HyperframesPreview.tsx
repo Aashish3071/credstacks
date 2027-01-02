@@ -6,6 +6,8 @@ type Player=HTMLElement & {seek:(time:number)=>void;pause:()=>void};
 export function HyperframesPreview({doc,size,seek}:{doc:Doc;size:Size;seek:{time:number;nonce:number}|null}){
   const host=useRef<HTMLDivElement>(null);
   const player=useRef<Player|null>(null);
+  const latestSeek=useRef(seek);
+  latestSeek.current=seek;
   const [status,setStatus]=useState("Preparing source preview…");
   const [failed,error]=useState(false);
   useEffect(()=>{
@@ -23,7 +25,7 @@ export function HyperframesPreview({doc,size,seek}:{doc:Doc;size:Size;seek:{time
       element.setAttribute("width",String(data.width));
       element.setAttribute("height",String(data.height));
       element.style.width="100%";element.style.aspectRatio=data.width+"/"+data.height;
-      element.addEventListener("ready",()=>{clearTimeout(timeout);if(active)setStatus("");});
+      element.addEventListener("ready",()=>{clearTimeout(timeout);if(active){setStatus("");if(latestSeek.current)element?.seek(latestSeek.current.time);}});
       element.addEventListener("error",fail);
       element.addEventListener("playbackerror",fail);
       // Trusted same-origin mode is required for private Blob URLs. Only our escaped
