@@ -1,8 +1,10 @@
 # Credstacks — development log
 
-**Updated 2 January 2027 · Merged to main through [PR #51](https://github.com/Aashish3071/credstacks/pull/51)**
+**Updated 2 January 2027 · Merged to main through [PR #52](https://github.com/Aashish3071/credstacks/pull/52)**
 
-## 2 January 2027 · Intelligent original-logo placement and independent creative execution (proposed PR)
+## 2 January 2027 · Intelligent original-logo placement and independent creative execution ([PR #52](https://github.com/Aashish3071/credstacks/pull/52), merged)
+
+- Vercel preview status passed. Merged to main at `710a75015a10fe33d6cb64a425e383a476fdb1e1`; production verification pending.
 
 - Production learning from PR #51: local average contrast favoured a dark product, so the original white logo obscured its packaging; landscape also had weak contrast. Similar beige palettes and split layouts persisted across independent pitches.
 - Exact-logo mode now analyses the finished generated image for protected content (products, people, copy, CTAs and foreground graphics), then scores candidate positions on the actual export canvas using alpha-aware per-pixel contrast, local image detail and safe placement insets. It tries modest scale reductions if needed. The original logo is unchanged and remains movable. If the model analysis fails, the image still completes with a local contrast fallback and an explicit verification warning. If the image is crowded or the mark is difficult to read, the editor warns rather than claiming success. Applies to original generation, revisions and AI size adaptations. AI-blended mode remains available and gets contextual placement guidance without a fixed layout.
