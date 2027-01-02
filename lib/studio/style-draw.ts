@@ -23,6 +23,8 @@ type Scene = {
   // Where the person is painted: scaled up from the bottom edge.
   fit: { s: number; x: number };
   safeTop: number; line: number; shotSeconds: number;
+  // A pop-up card has the top of this shot.
+  taken: boolean;
 };
 
 // ---- Words
@@ -71,7 +73,7 @@ const frontY = (s: Scene) => s.line - 7.5;
 const numeric = (f: Face, text: string): Face => (f.font === "serif" && /\d/.test(text) ? { font: "sans", weight: 750 } : f);
 
 // A caption line where each word lights up as it is said.
-function karaoke(s: Scene, opts: { f: Face; px: number; on: string; off: string; box?: string; y?: number; strong?: Face & { color: string } }) {
+function karaoke(s: Scene, opts: { f: Face; px: number; on: string; off: string; box?: string; y?: number; strong?: Face & { color: string }; block?: string }) {
   if (!s.now) return;
   const { pen, now } = s;
   const time = now.beat.at + now.age;
@@ -90,7 +92,7 @@ function karaoke(s: Scene, opts: { f: Face; px: number; on: string; off: string;
     run += p.w + gap;
   }
   const lead = opts.px * 1.22;
-  let y = (opts.y ?? s.line) - (rows.length - 1) * lead;
+  let y = opts.y ?? s.line;
   pen.save();
   pen.globalAlpha *= shown(now);
   for (const row of rows) {
@@ -101,11 +103,136 @@ function karaoke(s: Scene, opts: { f: Face; px: number; on: string; off: string;
     if (opts.box) { pen.fillStyle = opts.box; pen.beginPath(); pen.roundRect(x - 2.6, y - px * 0.92, total * by + 5.2, px * 1.28, 1.8); pen.fill(); }
     else shade(s, 1.6, 0.85);
     for (const p of row) {
+      if (opts.block && p.i === now.beat.strong && p.said) { pen.save(); pen.fillStyle = opts.block; pen.beginPath(); pen.roundRect(x - 1, y - px * 0.88, p.w * by + 2, px * 1.18, 1.2); pen.fill(); pen.restore(); }
       write(pen, p.text, x, y, p.f, px * p.k, p.said ? (opts.strong && p.i === now.beat.strong ? opts.strong.color : opts.on) : opts.off, "left");
       x += (p.w + gap) * by;
     }
     y += lead;
   }
+  pen.restore();
+}
+
+// ---- Moments. Each one shows only words that are said; none invents a number, a claim or a screen.
+
+const key = (b: Beat) => strong(b);
+const hasNumber = (text: string) => /\p{N}/u.test(text);
+const CALL = /^(buy|order|shop|book|try|get|follow|subscribe|join|call|visit|download|click|tap)$/i;
+const RISE = /^(grow|grows|grew|growth|increase|increased|sales|revenue|more|up|double|doubled|boost)$/i;
+const says = (b: Beat, words: RegExp) => b.words.some((w) => words.test(shout(w.text)));
+
+// A rounded label.
+function pill(s: Scene, text: string, cx: number, cy: number, px: number, back: string, ink: string, n = 1) {
+  const { pen } = s, f: Face = { font: "sans", weight: 700 };
+  const size = fitPx(pen, text, f, 60, px), w = widthOf(pen, text, f, size) + size * 1.4, h = size * 1.8;
+  pen.save(); pen.translate(cx, cy); pen.scale(0.7 + 0.3 * n, 0.7 + 0.3 * n); pen.globalAlpha *= n;
+  shade(s, 2, 0.35); pen.fillStyle = back; pen.beginPath(); pen.roundRect(-w / 2, -h / 2, w, h, h / 2); pen.fill(); pen.shadowColor = "transparent";
+  write(pen, text, 0, size * 0.34, f, size, ink);
+  pen.restore();
+}
+// The last few key words, kept as chips across the top.
+function chips(s: Scene) {
+  if (!s.now || s.taken) return;
+  const words = [...s.past.slice(-2), s.now.beat].map(key);
+  const f: Face = { font: "sans", weight: 700 }, px = 3.4;
+  const wide = words.map((w) => widthOf(s.pen, w, f, px) + px * 1.4), total = wide.reduce((n, w) => n + w + 2, -2), by = Math.min(1, 88 / total);
+  let x = 50 - (total * by) / 2;
+  words.forEach((word, i) => {
+    const last = i === words.length - 1;
+    pill(s, word, x + (wide[i] * by) / 2, s.safeTop - 4 + px, px * by, last ? s.accent : "#ffffff2e", last ? readableOn(s.accent) : "#ffffff", last ? ease(s.now!.age / 0.25) : 1);
+    x += (wide[i] + 2) * by;
+  });
+}
+// A glass plate that slides in like a notification, with the phrase on it.
+function plate(s: Scene) {
+  if (!s.now || s.taken || s.now.index % 3 !== 2) return;
+  const { pen, now } = s, n = ease(now.age / 0.35), text = spoken(now.beat), f: Face = { font: "sans", weight: 650 };
+  const px = fitPx(pen, text, f, 66, 4.6), x = 8 + (1 - n) * 100, y = s.safeTop - 2;
+  pen.save(); pen.globalAlpha = shown(now);
+  shade(s, 3, 0.4); pen.fillStyle = "#ffffffeb"; pen.beginPath(); pen.roundRect(x, y, 84, 13, 4); pen.fill(); pen.shadowColor = "transparent";
+  pen.fillStyle = s.accent; pen.beginPath(); pen.roundRect(x + 2.5, y + 2.5, 8, 8, 2.2); pen.fill();
+  write(pen, key(now.beat).slice(0, 1).toUpperCase(), x + 6.5, y + 8.4, { font: "sans", weight: 800 }, 5, readableOn(s.accent));
+  write(pen, text, x + 13, y + 6.5 + px * 0.35, f, px, "#161616", "left");
+  pen.restore();
+}
+// A number said out loud, counting up large.
+function counter(s: Scene, color: string) {
+  if (!s.now || s.taken) return false;
+  const { pen, now } = s, word = key(now.beat);
+  const found = word.match(/^(\D*)(\d+)(\D*)$/u);
+  if (!found) return false;
+  const [, pre, digits, post] = found, value = Number(digits);
+  const text = pre + Math.round(value * ease(now.age / 0.6)) + post, f: Face = { font: "condensed", weight: 600 };
+  const px = fitPx(pen, pre + digits + post, f, 80, 38);
+  pen.save(); pen.globalAlpha = shown(now); shade(s, 3, 0.6);
+  write(pen, text, 50, s.safeTop + px * 0.75, f, px, color);
+  pen.restore();
+  return true;
+}
+// A title that takes the frame for a moment between two sentences.
+function titleCard(s: Scene, back: string, ink: string) {
+  if (!s.now || s.now.index === 0 || s.now.index % 4 !== 0 || s.now.age > 0.85 || says(s.now.beat, CALL)) return;
+  const { pen, now, h } = s, n = ease(now.age / 0.2), out = clamp((0.85 - now.age) / 0.15, 0, 1);
+  const text = key(now.beat).toUpperCase(), f: Face = { font: "sans", weight: 800 }, px = fitPx(pen, text, f, 84, 26);
+  pen.save(); pen.globalAlpha = Math.min(n, out);
+  pen.fillStyle = back; pen.fillRect(0, 0, 100, h);
+  pen.translate(50, h / 2); pen.scale(1.25 - 0.25 * n, 1.25 - 0.25 * n);
+  write(pen, text, 0, px * 0.35, f, px, ink);
+  const rest = spoken(now.beat);
+  write(pen, rest, 0, px * 0.35 + 9, { font: "serif", weight: 600, italic: true }, fitPx(pen, rest, { font: "serif", weight: 600, italic: true }, 70, 5.4), ink);
+  pen.restore();
+}
+// A button that gets pressed, when the phrase asks the viewer to do something.
+function button(s: Scene) {
+  if (!s.now || !says(s.now.beat, CALL)) return false;
+  const { pen, now } = s, word = shout(now.beat.words.find((w) => CALL.test(shout(w.text)))!.text);
+  const press = now.age > 0.55 && now.age < 0.75 ? 0.9 : 1, y = s.line - 13;
+  pill(s, word.toUpperCase(), 50, y, 6 * press, s.accent, readableOn(s.accent), ease(now.age / 0.25));
+  // The pointer comes in and clicks it.
+  const n = ease((now.age - 0.15) / 0.4), x = 62 + (1 - n) * 20, py = y + 2 + (1 - n) * 14;
+  pen.save(); pen.globalAlpha = n; shade(s, 1, 0.5); pen.fillStyle = "#ffffff"; pen.strokeStyle = "#111111"; pen.lineWidth = 0.4;
+  pen.beginPath(); pen.moveTo(x, py); pen.lineTo(x, py + 8); pen.lineTo(x + 2.2, py + 6); pen.lineTo(x + 3.8, py + 9.4); pen.lineTo(x + 5.4, py + 8.6); pen.lineTo(x + 3.8, py + 5.4); pen.lineTo(x + 6.4, py + 5.2); pen.closePath(); pen.fill(); pen.stroke(); pen.restore();
+  return true;
+}
+// A rising line, only under words about growth or sales. It carries no figures.
+function trend(s: Scene) {
+  if (!s.now || !says(s.now.beat, RISE)) return;
+  const { pen, now } = s, d = ease(now.age / 0.7), y = s.safeTop + 22;
+  const at = (k: number) => ({ x: 8 + k * 84, y: y - k * 16 + Math.sin(k * 14) * 2.4 * (1 - k * 0.6) });
+  pen.save(); pen.globalAlpha = shown(now); pen.strokeStyle = "#ff3b47"; pen.lineWidth = 1.3; pen.lineCap = "round"; shade(s, 2.5, 0.9, "#ff3b47");
+  pen.beginPath(); for (let i = 0; i <= 40 * d; i++) { const p = at(i / 40); if (i) pen.lineTo(p.x, p.y); else pen.moveTo(p.x, p.y); } pen.stroke();
+  const tip = at(d); pen.fillStyle = "#ffffff"; pen.beginPath(); pen.arc(tip.x, tip.y, 1.4, 0, TAU); pen.fill();
+  pen.restore();
+}
+// The phrase as a large quotation.
+function quote(s: Scene) {
+  if (!s.now) return;
+  const { pen, now } = s, f: Face = { font: "serif", weight: 600, italic: true }, words = now.beat.words.map((w) => w.text);
+  const half = Math.ceil(words.length / 2), rows = [words.slice(0, half).join(" "), words.slice(half).join(" ")].filter(Boolean);
+  const px = Math.min(...rows.map((r) => fitPx(pen, r, f, 76, 9)));
+  const y = s.line + 2;
+  pen.save(); pen.globalAlpha = shown(now); shade(s, 2, 0.8);
+  write(pen, "\u201c", 14, y - px * 0.7, f, px * 2.6, s.accent);
+  rows.forEach((r, i) => write(pen, r, 50, y + i * px * 1.2, f, px, "#ffffff"));
+  pen.restore();
+}
+// Words that type themselves.
+function typed(s: Scene) {
+  if (!s.now) return;
+  const { pen, now } = s, all = spoken(now.beat), f: Face = { font: "sans", weight: 700 }, px = fitPx(pen, all, f, 80, 6.6);
+  const text = all.slice(0, Math.ceil(now.age * 28)), left = 50 - widthOf(pen, all, f, px) / 2;
+  pen.save(); pen.globalAlpha = shown(now); shade(s, 1.6, 0.85);
+  write(pen, text, left, s.line, f, px, "#ffffff", "left");
+  if (Math.floor(s.t * 3) % 2 === 0 || text.length < all.length) { pen.fillStyle = s.accent; pen.fillRect(left + widthOf(pen, text, f, px) + 0.8, s.line - px * 0.8, 0.7, px); }
+  pen.restore();
+}
+// A rubber stamp.
+function stamp(s: Scene) {
+  if (!s.now || s.taken || s.now.index % 3 !== 2) return;
+  const { pen, now } = s, n = ease(now.age / 0.18), f: Face = { font: "condensed", weight: 600 }, text = key(now.beat).toUpperCase(), px = fitPx(pen, text, f, 24, 7);
+  pen.save(); pen.globalAlpha = n * shown(now); pen.translate(80, s.line - 20); pen.rotate(-0.22); pen.scale(1.8 - 0.8 * n, 1.8 - 0.8 * n);
+  pen.fillStyle = "#fff6df"; pen.beginPath(); pen.arc(0, 0, 15, 0, TAU); pen.fill();
+  pen.strokeStyle = "#b3261e"; pen.lineWidth = 1; for (const r of [14, 11.6]) { pen.beginPath(); pen.arc(0, 0, r, 0, TAU); pen.stroke(); }
+  write(pen, text, 0, px * 0.35, f, px, "#b3261e");
   pen.restore();
 }
 
@@ -235,7 +362,9 @@ const painters: Record<string, (s: Scene) => void> = {
     pen.restore();
     const front = bigWord(s, { font: "condensed", weight: 600 }, s.accent, { upper: true, most: 44 });
     person(s); floor(s); front();
+    if (!counter(s, "#ffffff")) plate(s);
     karaoke(s, { f: { font: "sans", weight: 600 }, px: 6, on: "#ffffff", off: "#ffffff88", y: s.line + 5, strong: { font: "serif", weight: 600, italic: true, color: s.accent } });
+    titleCard(s, s.accent, readableOn(s.accent));
   },
   ribbon(s) {
     const { pen, h } = s;
@@ -273,7 +402,10 @@ const painters: Record<string, (s: Scene) => void> = {
       pen.restore();
     }
     person(s); strand(true); floor(s, 0.55);
-    karaoke(s, { f: { font: "sans", weight: 600 }, px: 7, on: "#ffffff", off: "#ffffff66", strong: { font: "serif", weight: 700, italic: true, color: mix(s.accent, "#ffffff", 0.55) } });
+    button(s);
+    if (s.now && s.now.index % 3 === 2) typed(s);
+    else karaoke(s, { f: { font: "sans", weight: 600 }, px: 7, on: "#ffffff", off: "#ffffff66", strong: { font: "serif", weight: 700, italic: true, color: mix(s.accent, "#ffffff", 0.55) } });
+    titleCard(s, "#171029e6", "#ffffff");
   },
   neon(s) {
     const { pen } = s;
@@ -295,7 +427,8 @@ const painters: Record<string, (s: Scene) => void> = {
       if (y === null) front = row; else row();
     }
     person(s); floor(s, 0.5); front();
-    karaoke(s, { f: { font: "sans", weight: 700 }, px: 6.4, on: "#ffffff", off: "#ffffff70", box: "#05080fcc", strong: { font: "serif", weight: 700, italic: true, color: s.accent } });
+    chips(s);
+    karaoke(s, { f: { font: "sans", weight: 700 }, px: 6.4, on: "#ffffff", off: "#ffffff70", box: "#05080fcc", block: "#1f4fe0", strong: { font: "sans", weight: 800, color: "#ffffff" } });
   },
   velvet(s) {
     const { pen, h } = s;
@@ -310,10 +443,26 @@ const painters: Record<string, (s: Scene) => void> = {
     pen.save(); pen.beginPath(); pen.roundRect(50 - w / 2, top, w, h * 0.72, 9);
     const p = pen.createLinearGradient(0, top, 0, h * 0.7); p.addColorStop(0, "#ffffff3a"); p.addColorStop(1, "#ffffff08"); pen.fillStyle = p; pen.fill();
     pen.strokeStyle = "#ffffff55"; pen.lineWidth = 0.4; pen.stroke(); pen.restore();
+    // A gold orb turns slowly behind the panel.
+    const ox = 50 + Math.cos(s.t * 0.5) * 30, oy = h * 0.28 + Math.sin(s.t * 0.5) * 8;
+    const orb = pen.createRadialGradient(ox - 3, oy - 3, 1, ox, oy, 11); orb.addColorStop(0, "#fff1bf"); orb.addColorStop(0.5, "#d9a441"); orb.addColorStop(1, "#6b430f");
+    pen.save(); shade(s, 5, 0.7, "#d9a441"); pen.fillStyle = orb; pen.beginPath(); pen.arc(ox, oy, 11, 0, TAU); pen.fill(); pen.restore();
+    // A glass phone card with the word on it.
+    if (s.now && !s.taken && s.now.index % 2) {
+      const n = ease(s.now.age / 0.35), x = (s.head?.x ?? 0.5) > 0.5 ? 5 : 67, text = key(s.now.beat), f: Face = { font: "sans", weight: 700 };
+      pen.save(); pen.globalAlpha = shown(s.now); pen.translate(x + 14, top + 24 + (1 - n) * 12); pen.rotate(x > 40 ? 0.08 : -0.08);
+      shade(s, 4, 0.5); pen.fillStyle = "#ffffff24"; pen.beginPath(); pen.roundRect(-14, -23, 28, 46, 5); pen.fill(); pen.shadowColor = "transparent"; pen.strokeStyle = "#ffffff80"; pen.lineWidth = 0.4; pen.stroke();
+      pen.fillStyle = "#ffffff66"; pen.beginPath(); pen.roundRect(-5, -20, 10, 2.4, 1.2); pen.fill();
+      for (let i = 0; i < 3; i++) { pen.fillStyle = i ? "#ffffff33" : "#ffe3a3"; pen.beginPath(); pen.roundRect(-10, 6 + i * 5, i ? 14 + i * 2 : 20, 2.2, 1.1); pen.fill(); }
+      write(pen, text, 0, -3, f, fitPx(pen, text, f, 23, 7), "#ffffff");
+      pen.restore();
+    }
     if (!s.person) standIn(s);
     const front = bigWord(s, { font: "sans", weight: 800 }, "#ffffff", { most: 24, tuck: 0.22, lead: { font: "serif", weight: 600, italic: true } });
     person(s); floor(s, 0.5); front();
+    trend(s);
     karaoke(s, { f: { font: "sans", weight: 650 }, px: 6.2, on: "#ffe3a3", off: "#ffffff80" });
+    if (s.now && hasNumber(spoken(s.now.beat))) pill(s, key(s.now.beat), 50, s.line + 14, 5, "#e8b64a", "#2a1605", ease(s.now.age / 0.25));
   },
   gold(s) {
     const { pen, h } = s;
@@ -328,14 +477,18 @@ const painters: Record<string, (s: Scene) => void> = {
     const shine = (y: number, px: number) => { const g = pen.createLinearGradient(0, y - px * 0.7, 0, y); g.addColorStop(0, mix(s.accent, "#ffffff", 0.75)); g.addColorStop(0.45, s.accent); g.addColorStop(0.55, mix(s.accent, "#000000", 0.28)); g.addColorStop(1, mix(s.accent, "#ffffff", 0.35)); return g; };
     const front = bigWord(s, { font: "condensed", weight: 600 }, shine, { upper: true, most: 46 });
     person(s); floor(s); front();
-    karaoke(s, { f: { font: "sans", weight: 750 }, px: 6.4, on: s.accent, off: "#ffffffcc" });
+    counter(s, s.accent);
+    if (s.now && s.now.index % 3 === 2) quote(s);
+    else karaoke(s, { f: { font: "sans", weight: 750 }, px: 6.4, on: s.accent, off: "#ffffffcc" });
+    titleCard(s, "#0d0a05", s.accent);
   },
   notes(s) {
     const { pen, h } = s;
     pen.fillStyle = "#f7f2e8"; pen.fillRect(0, 0, 100, h);
     pen.fillStyle = "#1a1a1a0d"; for (let y = 4; y < h; y += 5) for (let x = 2.5; x < 100; x += 5) { pen.beginPath(); pen.arc(x, y, 0.28, 0, TAU); pen.fill(); }
     const tall = h > 140, w = tall ? 74 : h < 70 ? 40 : 56, ch = h * (tall ? 0.46 : 0.5), cy = h - ch - (tall ? 20 : 5);
-    card(s, h < 70 ? 55 : (100 - w) / 2, h < 70 ? (h - ch) / 2 : cy, w, ch, 0.022 * (s.now && s.now.index % 2 ? -1 : 1), "#ffffff");
+    const glide = Math.sin(s.t * 0.6) * 1.6;
+    card(s, (h < 70 ? 55 : (100 - w) / 2) + glide, h < 70 ? (h - ch) / 2 : cy, w, ch, 0.022 * (s.now && s.now.index % 2 ? -1 : 1), "#ffffff");
     if (!s.now) return;
     const { beat, age } = s.now;
     const ink = "#1b1a18", room = h < 70 ? 46 : 84, x0 = h < 70 ? 5 : 8;
@@ -364,6 +517,13 @@ const painters: Record<string, (s: Scene) => void> = {
             pen.beginPath(); pen.moveTo(x - 1, y - px * 0.18); pen.quadraticCurveTo(x + end * d * 0.5, y - px * 0.3, x - 1 + end * d, y - px * 0.22); pen.stroke();
           }
           write(pen, p.text, x, y, p.f, px, p.loud ? s.accent : ink, "left");
+          if (p.loud && s.now.index % 2) {
+            // A loop drawn round the word by hand.
+            const d = ease((time - p.start - 0.15) / 0.5), cx = x + (p.w * by) / 2, ry = px * 0.68, rx = (p.w * by) / 2 + 2.4;
+            pen.strokeStyle = ink; pen.lineWidth = 0.55; pen.lineCap = "round"; pen.beginPath();
+            for (let i = 0; i <= 44 * d; i++) { const a = -2.6 + (i / 40) * TAU, wob = 1 + Math.sin(i * 0.7) * 0.025; const ex = cx + Math.cos(a) * rx * wob, ey = y - px * 0.3 + Math.sin(a) * ry * wob + (i / 44) * 0.8; if (i) pen.lineTo(ex, ey); else pen.moveTo(ex, ey); }
+            pen.stroke();
+          }
           pen.restore();
         }
         x += (p.w + base * 0.26) * by;
@@ -386,9 +546,11 @@ const painters: Record<string, (s: Scene) => void> = {
     const [a, b] = sets[(s.now?.index ?? s.past.length) % sets.length];
     const cx = (s.head?.x ?? 0.5) * 100, cy = s.head ? (h - (h - s.head.top * h) * s.fit.s) + 20 : h * 0.5;
     pen.fillStyle = a; pen.fillRect(0, 0, 100, h);
-    const kind = Math.floor((s.now?.index ?? 0) / 1) % 2;
+    const kind = (s.now?.index ?? 0) % 4;
     pen.fillStyle = b;
-    if (!kind) { for (let r = 200 - ((s.t * 5) % 16); r > 4; r -= 16) { pen.beginPath(); pen.arc(cx, cy, r, 0, TAU); pen.arc(cx, cy, Math.max(0, r - 8), 0, TAU, true); pen.fill(); } }
+    if (kind === 2) { for (let y = 0; y < h; y += 14) for (let x = (y / 14) % 2 ? 14 : 0; x < 100; x += 28) pen.fillRect(x, y, 14, 14); }
+    else if (kind === 3) { for (let y = -10; y < h + 10; y += 13) { pen.beginPath(); for (let x = 0; x <= 100; x += 5) pen.lineTo(x, y + Math.sin(x / 9 + s.t) * 3); for (let x = 100; x >= 0; x -= 5) pen.lineTo(x, y + 6 + Math.sin(x / 9 + s.t) * 3); pen.fill(); } }
+    else if (!kind) { for (let r = 200 - ((s.t * 5) % 16); r > 4; r -= 16) { pen.beginPath(); pen.arc(cx, cy, r, 0, TAU); pen.arc(cx, cy, Math.max(0, r - 8), 0, TAU, true); pen.fill(); } }
     else for (let i = 0; i < 16; i += 1) { const k = (i / 16) * TAU + s.t * 0.12; pen.beginPath(); pen.moveTo(cx, cy); pen.arc(cx, cy, 220, k, k + TAU / 32); pen.fill(); }
     if (!s.person) standIn(s, "#efe2c4");
     if (s.now) {
@@ -406,6 +568,8 @@ const painters: Record<string, (s: Scene) => void> = {
       const rest = spoken(now.beat), g = numeric({ font: "serif", weight: 700, italic: true }, rest), px2 = fitPx(pen, rest, g, 78, 7), w = widthOf(pen, rest, g, px2);
       pen.save(); pen.globalAlpha = shown(now); pen.translate(50, s.line + 4); pen.rotate(0.018); strip(pen, -w / 2 - 4, -px2 * 0.92, w + 8, px2 * 1.35, "#fff6df", now.index); write(pen, rest, 0, 0, g, px2, "#1c120c"); pen.restore();
     } else person(s);
+    stamp(s);
+    pen.save(); pen.globalCompositeOperation = "soft-light"; pen.fillStyle = "#ff9d3c66"; pen.fillRect(0, 0, 100, h); pen.restore();
     grain(s, 0.15);
   },
   collage(s) {
@@ -468,6 +632,8 @@ export function drawStyled(target: Canvas, doc: Doc, size: Size, clip: Canvas, c
   }
   let beats = timed.get(shot);
   if (!beats) timed.set(shot, (beats = beatsOf(shot)));
+  // A style is drawn around words. Without any, its decoration alone looks broken, so the clip plays as it is.
+  if (!beats.length) { pen.drawImage(clip, 0, 0, target.width, target.height); return; }
   const now = beatAt(beats, at.time);
   const h = heightOf(size), unit = target.width / 100, tall = size === "9:16";
   const safeTop = tall ? 15 : h < 70 ? 4 : 6;
@@ -478,7 +644,7 @@ export function drawStyled(target: Canvas, doc: Doc, size: Size, clip: Canvas, c
   pen.setTransform(unit, 0, 0, unit, 0, 0);
   painters[style.id]({
     pen, unit, h, t: at.time, accent: accentOf(doc), now, past: beats.filter((b) => b.until <= at.time), clip, person, mask: cut?.mask ?? null, head: cut?.head ?? null, fit, safeTop,
-    line: tall ? h - 33 : h - (h < 70 ? 9 : 14), shotSeconds: shot.seconds,
+    line: tall ? h - 33 : h - (h < 70 ? 9 : 14), shotSeconds: shot.seconds, taken: !!shot.fx?.pop?.trim(),
   });
   pen.restore();
   pen.setTransform(1, 0, 0, 1, 0, 0);
