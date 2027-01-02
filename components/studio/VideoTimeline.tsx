@@ -21,7 +21,7 @@ export function VideoTimeline({item}:{item:Item}){
   const edit=history[at];
   const [preview,render]=useState<Edit>(edit);
   const [attempt,retry]=useState(0);
-  const [live,setLive]=useState(false);
+  const [live,setLive]=useState(!!item.doc.uploadedVideo);
   const [seekRequest,setSeekRequest]=useState<{time:number;nonce:number}|null>(null);
   const [url,setUrl]=useState("");
   const [ext,setExt]=useState("mp4");
@@ -49,6 +49,7 @@ export function VideoTimeline({item}:{item:Item}){
     if(next!==edit.doc){doc(next);select(selected+by);}
   }
   useEffect(()=>{
+    if(live){setUrl("");setError("");return;}
     let active=true,objectUrl="";
     setUrl("");setError("");setStatus("Preparing preview…");
     const timer=setTimeout(()=>{
@@ -57,9 +58,9 @@ export function VideoTimeline({item}:{item:Item}){
       }).catch(e=>{if(active)setError(issue(e));});
     },100);
     return()=>{active=false;clearTimeout(timer);if(objectUrl)URL.revokeObjectURL(objectUrl);};
-  },[preview,attempt]);
+  },[preview,attempt,live]);
   async function save(project:boolean){
-    if(lock.current||!isCurrent||!url||error)return;
+    if(lock.current||(!item.doc.uploadedVideo&&(!isCurrent||!url||error)))return;
     lock.current=true;setBusy(true);setNotice("");
     try{
       if(project){
@@ -82,43 +83,44 @@ export function VideoTimeline({item}:{item:Item}){
     <header className={styles.header}><a href="#library" aria-label="Back to My ads">← My ads</a><h1>{item.name}</h1><div className={styles.actions}>
       <button type="button" disabled={at===0||busy} onClick={()=>cursor(at-1)}>Undo</button>
       <button type="button" disabled={at===history.length-1||busy} onClick={()=>cursor(at+1)}>Redo</button>
-      <button type="button" disabled={!isCurrent||!url||!!error||busy} onClick={()=>save(false)}>Save copy</button>
+      <button type="button" disabled={busy||(!item.doc.uploadedVideo&&(!isCurrent||!url||!!error))} onClick={()=>save(false)}>Save copy</button>
     </div></header>
     <div className={styles.workspace}>
       <section className={styles.canvas} aria-label="Video preview">
         <div className={styles.toolbar}><label>Format <select value={edit.size} onChange={e=>change({...edit,size:e.target.value as Size})}>{imageSizes.map(s=><option key={s.id} value={s.id}>{s.label} · {s.id}</option>)}</select></label><span>{seconds(timelineSeconds(edit.doc))}</span></div>
-        <div className={styles.actions}><button type="button" aria-pressed={!live} onClick={()=>setLive(false)}>Rendered preview</button><button type="button" aria-pressed={live} onClick={()=>setLive(true)}>Live timeline</button></div>
+        <div className={styles.actions}><button type="button" aria-pressed={!live} onClick={()=>{render(edit);setLive(false);}}>Render for export</button><button type="button" aria-pressed={live} onClick={()=>setLive(true)}>Live timeline</button></div>
         {live?<HyperframesPreview doc={edit.doc} size={edit.size} seek={seekRequest}/>:url?<video controls playsInline src={url} ref={player} onError={()=>setError("Video playback failed on this device.")}/>:<div className={styles.placeholder}><p role="status">{error?"Preview unavailable":status}</p></div>}
-        {error&&<p role="alert">{error}</p>}
-        {!isCurrent&&<p role="status">The timeline changed. Update the preview before exporting.</p>}
-        <div className={styles.actions}>
+        {!live&&error&&<p role="alert">{error}</p>}
+        {!live&&!isCurrent&&<p role="status">The timeline changed. Update the preview before exporting.</p>}
+        {!live&&<div className={styles.actions}>
           <button type="button" className={styles.primary} disabled={busy||(!error&&isCurrent)} onClick={()=>{if(isCurrent)retry(n=>n+1);else render(edit);}}>{isCurrent?"Retry preview":"Update preview"}</button>
           {url&&isCurrent&&!error&&<a className={styles.download} href={url} download={"credstacks-"+edit.size.replace(":","x")+"."+ext}>Download {ext.toUpperCase()}</a>}
-        </div>
+        </div>}
       </section>
       <aside className={styles.inspector} aria-label="Edit selected scene">
         <h2>Scene {selected+1}</h2>
         {shot&&<>
-          <p>{shot.view?viewLabels[shot.view]:"Product shot"} · {seconds(shot.seconds)}</p>
+          <p>{shot.view?viewLabels[shot.view]:item.doc.uploadedVideo?"Uploaded clip":"Product shot"} · {seconds(shot.seconds)}</p>
           <div className={styles.actions}><button type="button" disabled={selected===0||busy} onClick={()=>move(-1)}>← Move earlier</button><button type="button" disabled={selected===(edit.doc.shots?.length??0)-1||busy} onClick={()=>move(1)}>Move later →</button></div>
           <label>Caption<textarea key={selected+":"+shot.words} defaultValue={shot.words} maxLength={200} onBlur={e=>{if(e.target.value!==shot.words)doc(shotCaption(edit.doc,selected,e.target.value));}}/></label>
-          <small>Changing captions does not change the recorded dialogue.</small>
+          <small>{item.doc.uploadedVideo?"Captions do not change source audio.":"Changing captions does not change the recorded dialogue."}</small>
           <label>Trim end (seconds)<input key={selected+":"+shot.seconds} type="number" min={minShotSeconds(shot)} max={shot.seconds} step="any" defaultValue={shot.seconds} onBlur={e=>{
             if(e.target.value==="")return;
             const next=trimShot(edit.doc,selected,Number(e.target.value),shot.seconds);
             if(next===edit.doc&&Number(e.target.value)!==shot.seconds){setNotice("Keep the full spoken line. Trim between "+seconds(minShotSeconds(shot))+" and "+seconds(shot.seconds)+".");e.target.value=String(shot.seconds);}
             else if(Number(e.target.value)!==shot.seconds)doc(next);
           }}/></label>
-          <small>Trimming cannot cut off measured speech. Undo to restore the original length.</small>
+          <small>{item.doc.uploadedVideo?"Trimming cuts picture and source audio together. Undo to restore.":"Trimming cannot cut off measured speech. Undo to restore the original length."}</small>
         </>}
         <h2>End card</h2>
-        {(["headline","cta"] as const).map(role=>{const text=edit.doc.texts.find(t=>t.role===role);return text?<label key={role}>{role==="cta"?"Call to action":"Headline"}<input key={role+":"+text.text} defaultValue={text.text} maxLength={100} onBlur={e=>setText(role,e.target.value)}/></label>:null;})}
+        {item.doc.uploadedVideo&&<label className={styles.check}><input type="checkbox" checked={edit.doc.ending!==false} onChange={e=>doc({...edit.doc,ending:e.target.checked})}/> Add 3-second end card</label>}
+        {edit.doc.ending!==false&&(["headline","cta"] as const).map(role=>{const text=edit.doc.texts.find(t=>t.role===role);return text?<label key={role}>{role==="cta"?"Call to action":"Headline"}<input key={role+":"+text.text} defaultValue={text.text} maxLength={100} onBlur={e=>setText(role,e.target.value)}/></label>:null;})}
         {item.doc.music&&<label className={styles.check}><input type="checkbox" checked={!!edit.doc.music} onChange={e=>doc({...edit.doc,editedTimeline:true,music:e.target.checked?item.doc.music:undefined})}/> Background music</label>}
-        <button type="button" disabled={!isCurrent||!url||!!error||busy} onClick={()=>save(true)}>Export HyperFrames project</button>
+        <button type="button" disabled={busy||(!item.doc.uploadedVideo&&(!isCurrent||!url||!!error))} onClick={()=>save(true)}>Export HyperFrames project</button>
       </aside>
     </div>
     <section className={styles.timeline} aria-label="Shot timeline"><div className={styles.toolbar}><h2>Timeline</h2><button type="button" disabled={busy||at===0} onClick={()=>{record([history[0]]);cursor(0);select(0);}}>Reset edits</button></div>
-      <div className={styles.scenes}>{edit.doc.shots?.map((s,i)=><button type="button" key={i} aria-pressed={selected===i} className={styles.scene} onClick={()=>seek(i)}><strong>{i+1} · {s.view?viewLabels[s.view]:"Product shot"}</strong><span>{seconds(s.seconds)}</span><span>{s.words||"No caption"}</span></button>)}{edit.doc.ending!==false&&<div className={styles.end}><b>End card</b><span>3s</span></div>}</div>
+      <div className={styles.scenes}>{edit.doc.shots?.map((s,i)=><button type="button" key={i} aria-pressed={selected===i} className={styles.scene} onClick={()=>seek(i)}><strong>{i+1} · {s.view?viewLabels[s.view]:item.doc.uploadedVideo?"Uploaded clip":"Product shot"}</strong><span>{seconds(s.seconds)}</span><span>{s.words||"No caption"}</span></button>)}{edit.doc.ending!==false&&<div className={styles.end}><b>End card</b><span>3s</span></div>}</div>
       <small>Edits use existing footage. No AI credits. The original ad is preserved when you save a copy.</small>
       {notice&&<p role="status">{notice}</p>}
     </section>

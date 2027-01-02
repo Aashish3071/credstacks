@@ -1,6 +1,6 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
-import type {Doc,Size} from "@/lib/studio/doc";
+import {heightOf,type Doc,type Size} from "@/lib/studio/doc";
 import {previewHyperframes} from "@/lib/studio/hyperframes-export";
 type Player=HTMLElement & {seek:(time:number)=>void;pause:()=>void};
 export function HyperframesPreview({doc,size,seek}:{doc:Doc;size:Size;seek:{time:number;nonce:number}|null}){
@@ -37,5 +37,5 @@ export function HyperframesPreview({doc,size,seek}:{doc:Doc;size:Size;seek:{time
     return()=>{active=false;clearTimeout(timeout);element?.pause?.();element?.remove();player.current=null;cleanup?.();};
   },[doc,size]);
   useEffect(()=>{if(seek)player.current?.seek(seek.time);},[seek]);
-  return <div><div ref={host} hidden={failed}/>{status&&<p role={failed?"alert":"status"}>{status}</p>}<small>Source preview: check the rendered export for final framing, captions and audio.</small></div>;
+  return <div style={{width:"100%",maxWidth:"min(100%, "+(50*100/heightOf(size))+"vh)",minWidth:0,textAlign:"center"}}><div ref={host} hidden={failed}/>{status&&<p role={failed?"alert":"status"}>{status}</p>}<small>Source preview: check the rendered export for final framing, captions and audio.</small></div>;
 }

@@ -2,6 +2,14 @@
 
 **Updated 2 January 2027 · Merged to main through [PR #55](https://github.com/Aashish3071/credstacks/pull/55)**
 
+## 2 January 2027 · Compact Studio and uploaded video editing ([PR #56](https://github.com/Aashish3071/credstacks/pull/56))
+
+- Simplified the creation workspace: direct static/product/UGC choices, one composer, prompt Assist, native size selector, optional logo/creative settings and collapsible product details. Added a separate Edit a video route and entry from My ads.
+- Import one to five genuine MP4s (50 MB per clip, 100 MB total, 60 seconds total). Inspect picture and audio codecs before upload, store privately with existing account storage, and open the timeline with native source audio. The source clips stay unchanged; edits can be saved as separate copies. No AI generation credits required. Browser video encoders may export WebM if H.264/AAC is not supported.
+- Uploaded clips support reorder, tail trim, captions, placement format, optional end card, live HyperFrames source preview, ZIP and rendered download. Audio is decoded, trimmed and mixed according to the new timeline. Existing generated video behavior retained. No creative rules or templates added.
+- Added unit tests for upload constraints, aspect selection and non-destructive editing; added a no-credentials browser workflow generating two synthetic local MP4s to exercise upload, responsive controls, preview, editing, exporting and reopening. Passed all GitHub tests, offline video QA, work-log check, and Vercel preview for implementation commit `6f8d6b98e752c40c098870e7db2d0d337d52567a`. Browser CI passed at 320, 390 and 1280 px, uploaded two synthetic two-second clips with test audio, verified player readiness, reordered, captioned, trimmed, exported a three-second file with audio and successful full decode, and reopened its saved edit. [Browser CI](https://github.com/Aashish3071/credstacks/actions/runs/53283948596). No AI credits used. Live signed-in storage, real iPhone Safari and longer real footage remain unverified.
+- Scope: no new paid generation, native Bloodshot test still pending. This stage is editing rather than AI regenerating an uploaded video's shots.
+
 ## 2 January 2027 · PR #55 merged
 
 - Merged as `23ddd061f77b128c8c193cc262952146f1e55708` after all final GitHub checks and Vercel preview passed. Native Bloodshot comparison remains pending; no AI generation credits used.

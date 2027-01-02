@@ -20,6 +20,7 @@ import { Conversation } from "./Conversation";
 import type { Draft } from "./Create";
 import { Editor } from "./Editor";
 import { VideoTimeline } from "./VideoTimeline";
+import { VideoUpload } from "./VideoUpload";
 import { AccountPage, PlanPage } from "./PlanPage";
 import { Library } from "./Library";
 import { AvatarLibrary } from "./AvatarLibrary";
@@ -391,7 +392,7 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
   );
 
   const editing = route.startsWith("edit-") ? items.find((i) => i.id === route.slice(5)) : undefined;
-  const page = editing?.status === "ready" ? "edit" : route === "keys" ? "plan" : ["library","avatars","plan","account"].includes(route) ? route : route.startsWith("edit-") ? "library" : "studio";
+  const page = editing?.status === "ready" ? "edit" : route === "keys" ? "plan" : ["library","avatars","plan","account","upload"].includes(route) ? route : route.startsWith("edit-") ? "library" : "studio";
   return (
     <StudioCtx.Provider value={ctx}>
       <div className="studio unified" data-page={page}>
@@ -399,7 +400,7 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
         {page !== "edit" && <header className="csTop">
           <a className="csLogo" aria-label="Credstacks Studio" href="#studio"><svg viewBox="0 0 48 30" aria-hidden="true" fill="currentColor"><path d="M21 1h27l-6 8H15zM13 11h27l-6 8H7zM6 21h26l-6 8H0z"/></svg><span>Credstacks</span></a>
           <nav aria-label="Studio">
-            <a href="#studio" aria-current={page==="studio"?"page":undefined}>Studio</a>
+            <a href="#studio" aria-current={(page==="studio"||page==="upload")?"page":undefined}>Studio</a>
             <a href="#library" aria-current={page==="library"?"page":undefined}>My ads</a>
             <a href="#avatars" aria-current={page==="avatars"?"page":undefined}>Avatars</a>
           </nav>
@@ -422,6 +423,7 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
           )}
           {!ready ? <p className="opening">Opening your studio…</p>
             : page === "edit" ? (editing!.doc.shots?.length && !editing!.doc.importedDemo ? <VideoTimeline key={editing!.id} item={editing!}/> : <Editor key={editing!.id} item={editing!} />)
+            : page === "upload" ? <VideoUpload />
             : page === "library" ? <Library />
             : page === "avatars" ? <AvatarLibrary />
             : page === "plan" ? <PlanPage />

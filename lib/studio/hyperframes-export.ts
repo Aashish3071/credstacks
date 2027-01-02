@@ -1,5 +1,5 @@
 import {asEndCard,endsWithCard,hasSound,type Doc,type Size} from "./doc";
-import {exportImage,mixSound} from "./media";
+import {exportImage,mixSound,uploadedSound} from "./media";
 import {getBlob} from "./store";
 import {composition,projectZip,wav,type Clip} from "./hyperframes";
 import {END_CARD_SECONDS} from "./credits";
@@ -23,8 +23,9 @@ export async function hyperframesProject(doc:Doc,size:Size){
     const name="assets/end-card.png";assets.push({name,data:await exportImage(asEndCard(doc),size)});
     clips.push({file:name,still:true,seconds:END_CARD_SECONDS});
   }
-  const audio=hasSound(doc)?"assets/soundtrack.wav":undefined;
-  if(audio)assets.push({name:audio,data:wav(await mixSound(doc))});
+  const mixed=doc.uploadedVideo?await uploadedSound(doc):hasSound(doc)?await mixSound(doc):null;
+  const audio=mixed?"assets/soundtrack.wav":undefined;
+  if(audio&&mixed)assets.push({name:audio,data:wav(mixed)});
   const height=size==="9:16"?1920:size==="4:5"?1350:size==="1:1"?1080:566;
   const html=composition(clips,1080,height,audio);
   return {html,assets,width:1080,height};

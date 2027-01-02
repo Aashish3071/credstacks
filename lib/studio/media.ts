@@ -206,6 +206,61 @@ export async function inspectVideo(blob: Blob) {
   } finally { input.dispose(); }
 }
 
+/** Inspect the actual video before storage; take a frame even for very short clips. */
+export async function prepareVideoUpload(blob:Blob){
+  const input=openVideo(blob);
+  try {
+    const track=await input.getPrimaryVideoTrack();
+    if(!track||!(await track.canDecode()))throw Error("This browser cannot decode the video. Try an H.264 MP4.");
+    const first=await track.getFirstTimestamp();
+    const seconds=(await track.computeDuration())-first;
+    if(!Number.isFinite(seconds)||seconds<1||seconds>60)throw Error("Choose a video from 1 to 60 seconds long.");
+    const sound=await input.getPrimaryAudioTrack();
+    if(sound&&!(await sound.canDecode()))throw Error("The audio format cannot be decoded. Try an MP4 with AAC audio.");
+    const frame=await new CanvasSink(track,{poolSize:1}).getCanvas(first+Math.min(.25,seconds/2));
+    if(!frame)throw Error("Could not read a video frame.");
+    const {width,height}=frame.canvas;
+    const scale=Math.min(1,720/Math.max(width,height));
+    const poster=canvasOf(Math.max(1,Math.round(width*scale)),Math.max(1,Math.round(height*scale)));
+    poster.getContext("2d")!.drawImage(frame.canvas,0,0,poster.width,poster.height);
+    return {seconds,width,height,poster:await toBlob(poster,"image/jpeg",.88)};
+  }finally{input.dispose();}
+}
+
+/** Decode source audio at its original timing, trim it to each scene and mix in scene order. */
+export async function uploadedSound(doc:Doc,resolve:BlobReader=getBlob as BlobReader):Promise<AudioBuffer|null>{
+  const shots=doc.shots??[];
+  const total=shots.reduce((n,s)=>n+s.seconds,endsWithCard(doc)?END_SECONDS:0);
+  const ctx=new OfflineAudioContext(2,Math.max(1,Math.ceil(total*RATE)),RATE);
+  let offset=0,hasAudio=false;
+  for(const shot of shots){
+    const blob=shot.blob?await resolve(shot.blob):null;
+    if(!blob)throw Error("An uploaded clip is missing.");
+    const input=openVideo(blob);
+    try{
+      const track=await input.getPrimaryVideoTrack();
+      if(!track)throw Error("An uploaded clip has no picture.");
+      const first=await track.getFirstTimestamp();
+      const sound=await input.getPrimaryAudioTrack();
+      if(sound){
+        if(!(await sound.canDecode()))throw Error("The uploaded audio cannot be decoded.");
+        hasAudio=true;
+        for await(const {buffer,timestamp} of new AudioBufferSink(sound).buffers(first,first+shot.seconds)){
+          const from=Math.max(0,first-timestamp);
+          const at=Math.max(0,timestamp-first);
+          const length=Math.min(buffer.duration-from,shot.seconds-at);
+          if(length>0){
+            const node=new AudioBufferSourceNode(ctx,{buffer});
+            node.connect(ctx.destination);node.start(offset+at,from,length);
+          }
+        }
+      }
+    }finally{input.dispose();}
+    offset+=shot.seconds;
+  }
+  return hasAudio?ctx.startRendering():null;
+}
+
 export async function exportVideo(doc: Doc, size: Size, onProgress: (n: number) => void, local?: { resolve: BlobReader; imported: boolean; hands?: boolean }): Promise<Blob> {
   await loadFonts();
   const w = OUT;
@@ -214,9 +269,10 @@ export async function exportVideo(doc: Doc, size: Size, onProgress: (n: number) 
   const videoConfig = { width: w, height: h };
   const audioConfig = { numberOfChannels: 2, sampleRate: RATE };
   // Prefer H.264/AAC. On browsers without AAC, export a correctly identified WebM rather than MP4/Opus.
-  const compatible = !!local || !!doc.productOverlay;
-  const webm = compatible && !(await getFirstEncodableAudioCodec(["aac"], audioConfig));
-  const codec = typeof VideoEncoder === "undefined" ? null : await getFirstEncodableVideoCodec(webm ? ["vp9", "vp8"] : compatible ? ["avc"] : ["avc", "hevc", "vp9"], videoConfig);
+  const compatible = !!local || !!doc.productOverlay || !!doc.uploadedVideo;
+  let webm = compatible && !(await getFirstEncodableAudioCodec(["aac"], audioConfig));
+  let codec = typeof VideoEncoder === "undefined" ? null : await getFirstEncodableVideoCodec(webm ? ["vp9", "vp8"] : compatible ? ["avc"] : ["avc", "hevc", "vp9"], videoConfig);
+  if(!codec&&compatible&&!webm&&typeof VideoEncoder!=="undefined"){webm=true;codec=await getFirstEncodableVideoCodec(["vp9","vp8"],videoConfig);}
   if (!codec) throw new Error("This browser can't save videos. Update it, or use Chrome or Safari on a newer phone or computer.");
   const c = canvasOf(w, h);
   const pen = c.getContext("2d")!;
@@ -253,9 +309,9 @@ export async function exportVideo(doc: Doc, size: Size, onProgress: (n: number) 
     // last frame if the clip is shorter, and the sound is the mix. Otherwise sound comes from the shots, in the
     // first shot's format, and a shot in another format stays quiet.
     const imported = !!local?.imported && !!doc.shots?.length;
-    const mixTimeline = (hasSound(doc) || imported) && !!doc.shots?.length;
+    const mixTimeline = (hasSound(doc) || imported || doc.uploadedVideo) && !!doc.shots?.length;
     const timed = (mixTimeline || !!doc.editedTimeline) && !!doc.shots?.length;
-    let mixed: AudioBuffer | null = mixTimeline && !imported ? await mixSound(doc) : null;
+    let mixed: AudioBuffer | null = doc.uploadedVideo ? await uploadedSound(doc,local?.resolve) : mixTimeline && !imported ? await mixSound(doc) : null;
     if (imported) {
       const hands = local?.hands;
       const duration = doc.shots!.reduce((n, s) => n + s.seconds, endsWithCard(doc) ? END_SECONDS : 0);
