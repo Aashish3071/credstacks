@@ -1,3 +1,4 @@
+import { readLogoRegions } from "./logo-space";
 // The studio's calls to our own server.
 import { readRegions } from "./protection";
 import type { Brief, Pack } from "./recipes";
@@ -32,7 +33,9 @@ export async function makeImage(brief:Brief,photo:Blob|null,logo?:Blob|null,artw
   let boxes:unknown;
   try { boxes=JSON.parse(response.headers.get("X-Studio-Regions") || "[]"); }
   catch { boxes=[]; }
-  return {file:await response.blob(),regions:readRegions(boxes)};
+  let markRegions=null;
+  try { markRegions=readLogoRegions(JSON.parse(response.headers.get("X-Studio-Mark-Regions")||"null")); } catch { /* unverified */ }
+  return {file:await response.blob(),regions:readRegions(boxes),markRegions};
 }
 
 // main is the brand colour the clip's last frame ends on.

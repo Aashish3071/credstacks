@@ -1,6 +1,15 @@
 # Credstacks — development log
 
-**Updated 1 January 2027 · Merged to main through [PR #51](https://github.com/Aashish3071/credstacks/pull/51)**
+**Updated 2 January 2027 · Merged to main through [PR #51](https://github.com/Aashish3071/credstacks/pull/51)**
+
+## 2 January 2027 · Intelligent original-logo placement and independent creative execution (proposed PR)
+
+- Production learning from PR #51: local average contrast favoured a dark product, so the original white logo obscured its packaging; landscape also had weak contrast. Similar beige palettes and split layouts persisted across independent pitches.
+- Exact-logo mode now analyses the finished generated image for protected content (products, people, copy, CTAs and foreground graphics), then scores candidate positions on the actual export canvas using alpha-aware per-pixel contrast, local image detail and safe placement insets. It tries modest scale reductions if needed. The original logo is unchanged and remains movable. If the model analysis fails, the image still completes with a local contrast fallback and an explicit verification warning. If the image is crowded or the mark is difficult to read, the editor warns rather than claiming success. Applies to original generation, revisions and AI size adaptations. AI-blended mode remains available and gets contextual placement guidance without a fixed layout.
+- This exact-logo mode introduces one additional metered Gateway vision call after image generation (no extra image render, no silent retry, no additional Studio image credit). Its provider cost and latency still need a production measurement.
+- For two/three ads, the planner now supplies independent product-specific concepts, hooks, compositions, typography and visual treatments. Each selected pitch is passed as the execution for its particular image, subordinate to the advertiser's instructions. Optional campaign consistency remains available. No historic ad memory, style presets, predefined creative template or autonomous audience research. Single-ad generation does not require an extra planning round.
+- Six local Node tests passed: protected product, text and CTA, crowded image warning condition, contrast and malformed regions, transparent logo, and independent pitch parsing. No live images, credits, video renders or production changes in this branch yet. Real product/logo fidelity (including multicolour marks), diversity and generated resize quality must be checked after deployment. Next: resolve concept allowance messaging, finish static release QA, then focus on actual product-handling UGC, product video motion, consistent voice/lip sync, shot continuity and playable exports.
+
 
 ## 1 January 2027 · Static creative fidelity and review ([PR #51](https://github.com/Aashish3071/credstacks/pull/51), merged)
 

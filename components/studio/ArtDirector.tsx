@@ -134,7 +134,7 @@ export function ArtDirector({ d, photo, set, busy, pendingLink, setBusy, fail, t
         for(const [index,inspiration] of variants.entries()) {
           await add({name:subject+(series?" · "+(index+1):""),kind:"image",size,status:"working",doc,series,
           ask:{photo,logo:exactLogo?undefined:mark?.logo,brief:{kind:"image",subject,goal:d.goal??"intro",scene:"studio",motion:"reveal",
-            business:"",color:"#ffffff",hasPhoto:!!photo,complete:{intent:{...briefIntent,facts:d.detail},inspiration,size,exactLogo,logo:!exactLogo && !!mark?.logo}}}});
+            business:"",color:"#ffffff",hasPhoto:!!photo,complete:{intent:{...briefIntent,facts:d.detail},inspiration,variation:count>1?(state.campaign?"campaign":"independent"):undefined,size,exactLogo,logo:!exactLogo && !!mark?.logo}}}});
         }
         go("library");
         return;

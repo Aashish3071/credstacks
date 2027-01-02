@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { currentPerson, deleteAccount, sendConfirmation, signOut, type Person } from "@/lib/studio/account";
 import * as api from "@/lib/studio/api";
+import type { Doc } from "@/lib/studio/doc";
 import type { Pack } from "@/lib/studio/recipes";
 import { positionMark } from "@/lib/studio/markPlacement";
 import { reviewDesign } from "@/lib/studio/review";
@@ -123,12 +124,12 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
           const file = ask.brief.complete ? made.file : await shrink(made.file);
           const blob = await saveBlob(file);
           if (!current()) return;
-          let doc = item.doc;
+          let doc:Doc = item.doc;
           if (photo && doc.art?.integrated) {
             doc={...doc,art:{...doc.art,regions:made.regions,guard:doc.art.autoReview}};
           }
           if(layer) {
-            try { doc=positionMark(doc,item.size,await openPicture(file),layer); }
+            try { doc=positionMark({...doc,media:{blob,kind:"image"}},item.size,await openPicture(file),layer,made.markRegions); }
             catch { say("Check logo position in the editor."); }
           }
           if (doc.art?.autoReview) {
