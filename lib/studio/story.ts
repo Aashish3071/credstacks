@@ -225,7 +225,7 @@ export async function planConcepts(pack: Pack, business: string, photo: Photo, t
   });
   if(plans.length!==3 || plans.some(c=>!c?.title || !c.plot) ||
     new Set(plans.map(c=>JSON.stringify(c?.shots))).size!==3)
-    throw Error("Could not prepare three usable storyboards. Your brief is unchanged.");
+    throw Error("Could not prepare three distinct, usable storyboards. Your brief is unchanged.");
   return plans as Concept[];
 }
 

@@ -253,8 +253,9 @@ export async function exportVideo(doc: Doc, size: Size, onProgress: (n: number) 
     // last frame if the clip is shorter, and the sound is the mix. Otherwise sound comes from the shots, in the
     // first shot's format, and a shot in another format stays quiet.
     const imported = !!local?.imported && !!doc.shots?.length;
-    const timed = (hasSound(doc) || imported) && !!doc.shots?.length;
-    let mixed: AudioBuffer | null = timed && !imported ? await mixSound(doc) : null;
+    const mixTimeline = (hasSound(doc) || imported) && !!doc.shots?.length;
+    const timed = (mixTimeline || !!doc.editedTimeline) && !!doc.shots?.length;
+    let mixed: AudioBuffer | null = mixTimeline && !imported ? await mixSound(doc) : null;
     if (imported) {
       const hands = local?.hands;
       const duration = doc.shots!.reduce((n, s) => n + s.seconds, endsWithCard(doc) ? END_SECONDS : 0);
@@ -289,7 +290,7 @@ export async function exportVideo(doc: Doc, size: Size, onProgress: (n: number) 
       }
     }
     if (timed) inputs.forEach((i, n) => (i.length = doc.shots![n].seconds));
-    const heard = timed ? null : (inputs.find((i) => i.sound)?.sound ?? null);
+    const heard = mixTimeline ? null : (inputs.find((i) => i.sound)?.sound ?? null);
     const shape = mixed ?? heard;
     const soundCodec = shape ? await getFirstEncodableAudioCodec(compatible ? (webm ? ["opus"] : ["aac"]) : ["aac", "opus"], { numberOfChannels: shape.numberOfChannels, sampleRate: shape.sampleRate }) : null;
     if (shape && !soundCodec) throw Error("This browser cannot encode the audio. Try another browser.");
@@ -409,7 +410,7 @@ export async function exportVideo(doc: Doc, size: Size, onProgress: (n: number) 
   const result = new Blob([target.buffer!], { type: webm ? "video/webm" : "video/mp4" });
   if (doc.shots?.length && !local && hasSound(doc)) {
     const check = await inspectVideo(result);
-    const problem=exportIssue(doc.productOverlay && doc.handsOn ? 30 : timeline(doc).total,check.seconds,true,check.audio);
+    const problem=exportIssue(doc.productOverlay && doc.handsOn && !doc.editedTimeline ? 30 : timeline(doc).total,check.seconds,true,check.audio);
     if (problem) throw Error(problem);
   }
   return result;

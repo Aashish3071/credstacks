@@ -11,7 +11,7 @@ export function composition(clips:Clip[],width:number,height:number,audio?:strin
   clips.forEach((clip,i)=>{
     if(!Number.isFinite(clip.seconds)||clip.seconds<=0)throw Error("Invalid shot duration");
     const attrs=`id="shot-${i}" class="clip visual" src="${safeAsset(clip.file)}" ${timing(start,clip.seconds,0)}`;
-    parts.push(clip.still?`<img ${attrs}>`:`<video ${attrs} muted playsinline data-volume="0"></video>`);
+    parts.push(clip.still?`<img ${attrs}>`:`<video ${attrs} playsinline ${audio?'muted data-volume="0"':'data-volume="1"'}></video>`);
     const capEnd=Math.min(clip.seconds,clip.heard!==undefined?clip.heard+.1:clip.seconds);
     const cues=clip.words ? (clip.cues?.length?clip.cues:[{at:0,text:clip.words,until:capEnd}]) : [];
     cues.forEach((c,j)=>{

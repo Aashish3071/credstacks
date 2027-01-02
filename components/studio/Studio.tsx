@@ -19,6 +19,7 @@ import { Workspace as StudioHome } from "./Workspace";
 import { Conversation } from "./Conversation";
 import type { Draft } from "./Create";
 import { Editor } from "./Editor";
+import { VideoTimeline } from "./VideoTimeline";
 import { AccountPage, PlanPage } from "./PlanPage";
 import { Library } from "./Library";
 import { AvatarLibrary } from "./AvatarLibrary";
@@ -420,7 +421,7 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
             </p>
           )}
           {!ready ? <p className="opening">Opening your studio…</p>
-            : page === "edit" ? <Editor key={editing!.id} item={editing!} />
+            : page === "edit" ? (editing!.doc.shots?.length && !editing!.doc.importedDemo ? <VideoTimeline key={editing!.id} item={editing!}/> : <Editor key={editing!.id} item={editing!} />)
             : page === "library" ? <Library />
             : page === "avatars" ? <AvatarLibrary />
             : page === "plan" ? <PlanPage />
