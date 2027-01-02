@@ -1,5 +1,6 @@
 import { preferences } from "@/lib/studio/variation";
 import { claimRisks, autoRules, artRules, readIdeas, readIntent } from "@/lib/studio/direction";
+import { shotGuide } from "@/lib/studio/cinema";
 import { countImageRound } from "@/lib/studio/engine";
 import { answerError, readPhoto, Shown, think } from "@/lib/studio/providers";
 import { whoIs } from "@/lib/studio/server";
@@ -21,7 +22,7 @@ export async function POST(req: Request) {
     const aspect = size === "9:16" || size === "1:1" ? size : "4:5";
     const fixedHook = auto && preferences(intent.style).exact;
     const rules = fixedHook ? autoRules : artRules;
-    const raw = await think(rules,JSON.stringify({subject,aspect,...intent}),photo ? [photo] : []);
+    const raw = await think(rules+shotGuide("still"),JSON.stringify({subject,aspect,...intent}),photo ? [photo] : []);
     const candidates=readIdeasSafe(raw,fixedHook);
     const safe=candidates.filter(d=>!claimRisks([d.headline,d.support,d.cta].join(". "),subject+" "+intent.facts).length);
     if(candidates.length && safe.length<(auto?1:3)) throw new Shown("Some claims lacked support. Add verified details under product facts or request different copy.",400);
