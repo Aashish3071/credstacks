@@ -80,7 +80,7 @@ export type Doc = {
 };
 // line and voice: the words spoken over the shot and their sound file. cues: when each part of the line is heard, in
 // seconds from the start of the shot. Captions follow the cues while the caption still reads as the spoken line.
-export type Shot = { sourceStart?:number; sourceGain?:number; moving?: boolean; heard?: number; view?: import("./ugc").View; originalFallback?: boolean; blob?: string; seconds: number; words: string; line?: string; voice?: string; cues?: { at: number; until?: number; text: string }[] };
+export type Shot = { timedCaptions?:boolean; sourceStart?:number; sourceGain?:number; moving?: boolean; heard?: number; view?: import("./ugc").View; originalFallback?: boolean; blob?: string; seconds: number; words: string; line?: string; voice?: string; cues?: { at: number; until?: number; text: string }[] };
 
 // A product video with a voice or music plays to its own timeline: every shot lasts its planned seconds, and the sound
 // comes from the voice and music instead of the clips.
@@ -88,7 +88,7 @@ export const hasSound = (doc: Doc) => !!doc.music || !!doc.shots?.some((s) => s.
 
 // The caption on screen t seconds into a shot.
 export function captionAt(shot: Shot, t: number | undefined): string {
-  if (!shot.cues?.length || shot.words !== shot.line) return shot.words;
+  if (!shot.cues?.length || (!shot.timedCaptions && shot.words !== shot.line)) return shot.words;
   if (t === undefined) return shot.words;
   if (shot.heard !== undefined && t > shot.heard + 0.1) return "";
   let text = "";

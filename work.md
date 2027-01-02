@@ -2,6 +2,13 @@
 
 **Updated 2 January 2027 · Merged to main through [PR #57](https://github.com/Aashish3071/credstacks/pull/57)**
 
+## 2 January 2027 · MP4 compatibility, mobile editor and AI-assisted tools (next PR)
+
+- Added private account-backed FFmpeg conversion for browser WebM exports, H.264/AAC with fast start, even dimensions and no model spend. Browser-native MP4 remains first choice. Private files are scoped to the signed-in account, limited to 50 MB and 63.5 seconds, with bounded native process execution and per-account export quotas. Optional review reports decode, audio, black/silent intervals and Bloodshot landmarks when a native executable is configured. Native Bloodshot production deployment remains pending.
+- Mobile preview then timeline then tabbed Scene/Audio/Finish controls, actual mixed audio waveform with separate narration/music clip rows, caption cue editing, explicit optional Vercel Gateway Assist for existing edit commands, selected uploaded clip speech transcription and frame-based crop suggestion. Assist uses one concept round per call and applies only on confirmation. Frame suggestion is based on one selected frame and uses a shared crop for the format, not full-video tracking. No AI paid calls were made; AI response quality still needs live validation. Generated narrated splitting, physical iPhone testing and fresh model-generated product/UGC end-to-end verification remain pending.
+- Actual supplied StacksGPT reel: source 18s, 1080×1920; original Bloodshot cuts 3/6/11/15s, silence from 14.78s. New native pipeline converted the actual prior Studio-edited WebM into 15.02s H.264/AAC MP4 at 1080×1920; FFmpeg decoded cleanly, no black or silent intervals; Bloodshot cuts 3/6/11s. Speech extraction produced valid mono MP3. Actual mobile browser checks and deployment of the native route still require confirmation. No user footage committed. 
+- Added native conversion and caption validation tests and expanded existing responsive browser checks. CI pending for this PR.
+
 ## 2 January 2027 · Video timeline and native QA ([PR #57](https://github.com/Aashish3071/credstacks/pull/57))
 
 - PR #56 production verified with the supplied 18-second vertical StacksGPT reel (1080×1920 H.264/AAC, 3.2 MB). Imported to a signed-in Studio account, added caption, trimmed to 15 seconds, rendered and downloaded, saved a separate edited copy; desktop HyperFrames playback advanced to 9/15 seconds. Output 15.02s, 1080×1920 VP9/Opus WebM; full FFmpeg decode and caption frame passed. No black interval or added audio gap detected. Source RMS -32.09 dBFS and silence near end; edited RMS -31.31 dBFS, Bloodshot reported no silent interval. MP4 encoding unavailable in this browser; actual iPhone Safari pending. Zero paid model calls.

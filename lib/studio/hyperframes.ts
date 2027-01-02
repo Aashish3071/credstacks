@@ -1,6 +1,6 @@
 // HyperFrames composition contract: https://hyperframes.heygen.com/concepts/compositions
 // No installed renderer or network calls. All assets are local to the exported project.
-export type Clip = {file:string; seconds:number; sourceStart?:number; still?:boolean; words?:string; heard?:number; cues?:{at:number;until?:number;text:string}[]};
+export type Clip = {file:string; seconds:number; sourceStart?:number; crop?:{x:number;y:number}; still?:boolean; words?:string; heard?:number; cues?:{at:number;until?:number;text:string}[]};
 const esc=(s:string)=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]!));
 const num=(x:number)=>Math.round(x*1000)/1000;
 const safeAsset=(s:string)=>{if(!/^assets\/[a-zA-Z0-9_.-]+$/.test(s))throw Error("Invalid project asset");return s;};
@@ -10,7 +10,7 @@ export function composition(clips:Clip[],width:number,height:number,audio?:strin
   let start=0; const parts:string[]=[];
   clips.forEach((clip,i)=>{
     if(!Number.isFinite(clip.seconds)||clip.seconds<=0)throw Error("Invalid shot duration");
-    const attrs=`id="shot-${i}" class="clip visual" src="${safeAsset(clip.file)}" ${timing(start,clip.seconds,0)}`;
+    const attrs=`id="shot-${i}" class="clip visual" ${clip.crop?`style="object-position:${Math.max(0,Math.min(100,clip.crop.x))}% ${Math.max(0,Math.min(100,clip.crop.y))}%"`:""} src="${safeAsset(clip.file)}" ${timing(start,clip.seconds,0)}`;
     parts.push(clip.still?`<img ${attrs}>`:`<video ${attrs} playsinline ${clip.sourceStart?`data-media-start="${num(clip.sourceStart)}"`:""} ${audio?'muted data-volume="0"':'data-volume="1"'}></video>`);
     const capEnd=Math.min(clip.seconds,clip.heard!==undefined?clip.heard+.1:clip.seconds);
     const cues=clip.words ? (clip.cues?.length?clip.cues:[{at:0,text:clip.words,until:capEnd}]) : [];

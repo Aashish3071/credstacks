@@ -5,7 +5,8 @@ const oldPages = ["about", "book-demo", "contact", "crm", "ecommerce", "erp", "h
 
 const config: NextConfig = {
   // Used by several routes. Bundling it into each one loads it more than once, which it warns against.
-  serverExternalPackages: ["mediabunny"],
+  serverExternalPackages: ["mediabunny", "ffmpeg-static"],
+  outputFileTracingIncludes: {"/api/studio/video-export": ["./node_modules/ffmpeg-static/ffmpeg"], "/api/studio/video-assist": ["./node_modules/ffmpeg-static/ffmpeg"]},
   redirects: async () => [
     ...oldPages.map((page) => ({ source: `/${page}`, destination: "/", permanent: false })),
   ],

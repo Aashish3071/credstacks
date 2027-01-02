@@ -15,3 +15,7 @@ Diko AI Film Director is publicly visible, but the earlier license review found 
 
 ## Remaining foundation validation
 Test full-length mobile preview/export, provider-backed product handling and lip sync, verify actual generation cost, and benchmark native Bloodshot against FFmpeg. Consider a render worker only after checking cost, concurrency and licensing. Do not spend AI credits for tooling-only tests.
+
+## Native export and optional quality assessment
+
+The signed-in export route prefers browser H.264/AAC, then converts the actual browser-rendered WebM using pinned ffmpeg-static. FFmpeg operates on a private temporary file, no shell or remote input URLs. Output is a private blob and decoded before return. Limit 20 exports/day and two requests per two minutes per account; no model calls. The GPL-licensed FFmpeg binary runs as a separate process; preserve upstream licensing and corresponding-source obligations if distributing binaries. Production Bloodshot is opt-in via BLOODSHOT_BIN on a compatible native runtime; a missing tool is explicitly reported. Native FFmpeg can be overridden through FFMPEG_BIN for development. Never expose untrusted binary paths through the API.
