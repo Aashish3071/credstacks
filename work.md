@@ -2,6 +2,15 @@
 
 **Updated 2 January 2027 · Merged to main through [PR #52](https://github.com/Aashish3071/credstacks/pull/52)**
 
+## 2 January 2027 · P1/P2 first video-quality increment (proposed PR)
+
+- Product video shots previously passed through immediately after generation without a motion review. They now use a final-clip review of the approved observable action, camera framing/movement, product shape, visible print, hands and unintended text. Intentional camera-only or static shots are valid when requested. A failed shot returns its Studio credits and retains completed shots for resumption; no automatic additional render from this review.
+- Product shots now animate from their own approved checked keyframe without forcing the final model shot into an artificial end-card transition; the existing independent product end-card assembly remains. No predefined sequence or camera preset is introduced.
+- UGC talking shots now use the reference sheet and held image as identity/package/scale evidence, not instructions to repeat the same room or pose; the approved setting, framing and hand action drive each shot. Both hands may interact naturally with one product, without a third hand. Completed clips receive an explicit action/camera check as part of the existing vision review. Product narration receives the same script/timing check previously used for non-talking UGC footage.
+- Both paths check video track metadata and planned slot duration before accepting a clip. This is a preflight, not proof of full decoded playback. Existing voice-first timing, finished-shot persistence and retry billing remain; no provider/model switch or new direct provider credentials.
+- Four targeted local Node tests passed. No live paid video generations were submitted. Product motion review adds one metered Gateway vision request per product shot; production quality, provider cost, actual playback, voice continuity and model compliance need measurement. Full P1/P2 remain in progress, including shot-specific checked presenter frames, native speech consistency and end-to-end export/physical device testing.
+
+
 ## 2 January 2027 · Intelligent original-logo placement and independent creative execution ([PR #52](https://github.com/Aashish3071/credstacks/pull/52), merged)
 
 - Vercel preview status passed. Merged to main at `710a75015a10fe33d6cb64a425e383a476fdb1e1`; production deployment check passed. Live composer loaded, product URL import returned a reference image and product details for the SUGAR Ace of Face Foundation Stick. Selected saved logo, blending, original movable mark and three independent Feed executions with exact short brief “Generate an Instagram ad”. Generation not yet submitted: awaiting per-run credit cap. No image or video credits consumed; output quality not verified.
