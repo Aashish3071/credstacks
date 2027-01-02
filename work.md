@@ -618,10 +618,12 @@ Merged into main as `715a7d961c48918af558fe3f83a7a1a7c7e1e0be` on the owner's "M
 
 **Merged and live:** PR 68 was merged on 2 Jan (61f1190), on the person's "Go live". It covers the simpler editor, the iPhone decoding fix and the Orion-like edits with their editor.
 
-## 2 January 2027 · The nine styles, brought closer to Orion's skill pages (not merged)
+## 2 January 2027 · The nine styles, brought closer to Orion's skill pages
 
 - Our own drawings, all on this device, showing only words that are said.
 - Layers: number counting up, notification plate, title card between sentences. Ribbon: typed captions, a button and click on "buy", "order" and similar, title cards. Neon: chips at the top, key word in a blue block. Velvet: gold orb, glass phone card, gold pill for numbers, rising line only on words about growth or sales. Gold: number count-up, pull quotes, titles. Notes: gliding card, hand-drawn loop. Retro: four backdrops, stamps, warm film. Billboard and Collage unchanged.
 - Fixed: two-line captions overlapped the big word. A scene with no words now plays as filmed (the styles thread's fix from PR 66).
 - Not built: Orion's Vox Collage makes a film from a script with no clip, which would be a paid generation feature.
 - Checked in headless Chromium with stubbed speech on one close-up clip, so the things drawn behind the speaker mostly can't be seen in that test. Not checked: iPhone, real speech. Collage renders slowly here (about 150 s for 10 s of video, software graphics).
+
+**Merged and live:** PR 70 was merged on 2 Jan (3b4b207), on the person's "Go live".
