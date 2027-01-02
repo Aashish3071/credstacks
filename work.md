@@ -1,13 +1,17 @@
 # Credstacks — development log
 
-**Updated 2 January 2027 · Merged to main through [PR #54](https://github.com/Aashish3071/credstacks/pull/54)**
+**Updated 2 January 2027 · Merged to main through [PR #55](https://github.com/Aashish3071/credstacks/pull/55)**
+
+## 2 January 2027 · PR #55 merged
+
+- Merged as `23ddd061f77b128c8c193cc262952146f1e55708` after all final GitHub checks and Vercel preview passed. Native Bloodshot comparison remains pending; no AI generation credits used.
 
 ## 2 January 2027 · Embedded video preview and resume improvements ([PR #55](https://github.com/Aashish3071/credstacks/pull/55))
 
 - Added an optional locally served HyperFrames Player 0.10.87 (Apache-2.0) to the timeline, with shot seeking and cleanup of private Blob URLs. Existing rendered preview, MP4 and offline HyperFrames ZIP exports remain available. The live player is a source preview, not an exact final render.
 - Saved measured narration, cast/reference/hold images and music as they complete, to reuse on resume. Explicit reshoots can now include product-video shots and request a fresh opening frame without losing the previously accepted clip if a replacement fails.
 - Added an opt-in Bloodshot native QA adapter alongside FFmpeg metadata, decode and scene-cut checks, plus a credit-free CI fixture. Bloodshot v0.1.2 source is MIT; bundled native FFmpeg license obligations are documented. The native binary download was unavailable locally; its comparison is not yet verified or deployed.
-- Verified with synthetic footage: embedded player ready and seek to 1.5s showed the second scene and caption. Strict HyperFrames CLI render produced a 3-second 360×640 H.264/AAC MP4; full decode, cuts at 1s and 2s and non-silent audio confirmed. FFmpeg baseline fixture passed. Initial full repository CI, FFmpeg fixture, work-log and Vercel checks passed; repeat checks on privacy hardening follow-up are pending. The player also passed the local restrictive CSP test. Real 30-second/mobile video validation remains pending. No AI generation credits used.
+- Verified with synthetic footage: embedded player ready and seek to 1.5s showed the second scene and caption. Strict HyperFrames CLI render produced a 3-second 360×640 H.264/AAC MP4; full decode, cuts at 1s and 2s and non-silent audio confirmed. FFmpeg baseline fixture passed. Initial full repository CI, FFmpeg fixture, work-log and Vercel checks passed; repeat checks on privacy hardening follow-up passed. The player also passed the local restrictive CSP test. Real 30-second/mobile video validation remains pending. No AI generation credits used.
 - No new predefined creative templates or design constraints. Remaining: verified native Bloodshot comparison, production mobile editor test, paid video quality/cost validation, further conversational video editing and campaign variants.
 
 ## 2 January 2027 · PR #54 merged
