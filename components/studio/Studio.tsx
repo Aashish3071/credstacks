@@ -16,7 +16,7 @@ import { Mark } from "@/components/Chrome";
 import { rememberSignedIn } from "@/components/NavAccount";
 import { SymbolIcon } from "./Symbol";
 import { Workspace as StudioHome } from "./Workspace";
-import { Conversation } from "./Conversation";
+import { StoryboardPage } from "./StoryboardPage";
 import type { Draft } from "./Create";
 import { Editor } from "./Editor";
 import { VideoTimeline } from "./VideoTimeline";
@@ -391,7 +391,7 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
   );
 
   const editing = route.startsWith("edit-") ? items.find((i) => i.id === route.slice(5)) : undefined;
-  const page = editing?.status === "ready" ? "edit" : route === "keys" ? "plan" : ["brand","brand-look","avatars"].includes(route) ? "brand" : ["library","plan","account"].includes(route) ? route : route.startsWith("edit-") ? "library" : "studio";
+  const page = editing?.status === "ready" ? "edit" : route === "keys" ? "plan" : ["brand","brand-look","avatars"].includes(route) ? "brand" : ["library","plan","account"].includes(route) ? route : route === "boards" || route.startsWith("edit-") ? "library" : route.startsWith("board-") ? "board" : "studio";
   return (
     <StudioCtx.Provider value={ctx}>
       <div className="studio unified" data-page={page}>
@@ -399,7 +399,7 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
         {page !== "edit" && <header className="csTop">
           <a className="csLogo" aria-label="Credstacks Studio" href="#studio"><svg viewBox="0 0 48 30" aria-hidden="true" fill="currentColor"><path d="M21 1h27l-6 8H15zM13 11h27l-6 8H7zM6 21h26l-6 8H0z"/></svg><span>Credstacks</span></a>
           <nav aria-label="Studio">
-            <a href="#studio" aria-current={page==="studio"?"page":undefined}>Studio</a>
+            <a href="#studio" aria-current={page==="studio"||page==="board"?"page":undefined}>Studio</a>
             <a href="#library" aria-current={page==="library"?"page":undefined}>My ads</a>
             <a href="#brand" aria-current={page==="brand"?"page":undefined}>Brand</a>
           </nav>
@@ -422,12 +422,11 @@ function Workspace({ person, onLeave }: { person: Person | null; onLeave: () => 
           )}
           {!ready ? <p className="opening">Opening your studio…</p>
             : page === "edit" ? (editing!.doc.shots?.length && !editing!.doc.importedDemo ? <VideoTimeline key={editing!.id} item={editing!}/> : <Editor key={editing!.id} item={editing!} />)
-            : page === "library" ? <Library />
+            : page === "library" ? <Library key={route} account={!!person} initial={route === "boards" ? "board" : "all"} />
             : page === "brand" ? <BrandPage tab={route} />
             : page === "plan" ? <PlanPage />
             : page === "account" ? <AccountPage email={person?.email} onLeave={leave} onErase={erase} />
-            : route === "boards" || route.startsWith("board-")
-              ? <Conversation key={route} account={!!person} route={route} />
+            : page === "board" ? <StoryboardPage key={route} account={!!person} id={route.slice(6)} />
               : <StudioHome key={route} route={route} account={!!person} />}
         </main>
         <div className="toast" role="status">

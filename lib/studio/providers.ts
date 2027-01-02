@@ -5,7 +5,8 @@ import {
 import { clipLength, isVideoModel, models, type VideoModel } from "./routing";
 import { note } from "./usage";
 
-// The AI behind the studio. Every request goes through Vercel AI Gateway and is paid from the project's gateway credits.
+// The AI behind the studio. Pictures, video, voice and music go through Vercel AI Gateway and are paid from its credits;
+// planning, checks and video analysis use FreeModel when its key is set (see below).
 // Runs on the server only. People never bring their own keys.
 
 export type ProviderId = "gateway";
@@ -59,8 +60,40 @@ async function ask<T extends { providerMetadata?: unknown }>(model: string, call
 }
 const within = (ms: number) => ({ maxRetries: 0, abortSignal: AbortSignal.timeout(ms) });
 
+// FreeModel (freemodel.in) does planning, checks and video analysis on the owner's key. It has no speech model, so
+// speech to words stays on the gateway. Vercel AI Gateway stays as the backup when the key is missing or FreeModel fails.
+const FM = "https://freemodel.in/v1";
+const fmKey = () => (process.env.STUDIO_AI_OFF === "1" ? "" : process.env.FREEMODEL_API_KEY?.trim() ?? "");
+export const freeModelOn = () => !!fmKey();
+const fmText = () => process.env.FREEMODEL_TEXT_MODEL?.trim() || "gpt-6.2-astra";
+// The lighter model, for watching an uploaded clip.
+export const fmVideo = () => process.env.FREEMODEL_VIDEO_MODEL?.trim() || "gpt-6-luna";
+async function fm(path: string, init: RequestInit, ms: number): Promise<Response> {
+  const res = await fetch(FM + path, { ...init, headers: { Authorization: `Bearer ${fmKey()}`, ...init.headers }, signal: AbortSignal.timeout(ms) });
+  if (!res.ok) { note("freemodel" + path, "failed"); throw Object.assign(new Error(`FreeModel ${res.status}`), { statusCode: res.status }); }
+  note("freemodel" + path, "ok");
+  return res;
+}
+const dataUrl = (p: Photo) => `data:${p.type};base64,${Buffer.from(p.bytes).toString("base64")}`;
+const jsonIn = (text: string) => text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1);
+async function fmThink(rules: string, question: string, photos: Photo[], model = fmText()): Promise<string> {
+  const res = await fm("/chat/completions", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ model, response_format: { type: "json_object" }, messages: [
+      { role: "system", content: rules },
+      { role: "user", content: [{ type: "text", text: question }, ...photos.map((p) => ({ type: "image_url", image_url: { url: dataUrl(p) } }))] },
+    ] }),
+  }, 60_000);
+  return jsonIn(String((await res.json())?.choices?.[0]?.message?.content ?? ""));
+}
+
 // Reads pictures, and a clip when given one, and answers with JSON. The caller checks what comes back.
-export async function think(rules: string, question: string, photos: Photo[], video?: Uint8Array): Promise<string> {
+// A whole clip still goes to the gateway: FreeModel reads pictures, not video files.
+export async function think(rules: string, question: string, photos: Photo[], video?: Uint8Array, model?: string): Promise<string> {
+  if (!video && freeModelOn()) {
+    const json = await fmThink(rules, question, photos, model).catch((err) => { console.error("FreeModel planning failed, using the gateway:", err instanceof Error ? err.message : err); return ""; });
+    if (json) return json;
+  }
   const { text } = await ask(models.vision, () => generateText({
     model: models.vision,
     instructions: rules,
@@ -71,7 +104,7 @@ export async function think(rules: string, question: string, photos: Photo[], vi
     ] }],
     ...within(video ? 90_000 : 60_000),
   }));
-  const json = text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1);
+  const json = jsonIn(text);
   if (!json) throw new Shown("The planning service returned no answer.");
   return json;
 }

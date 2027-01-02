@@ -4,6 +4,7 @@ import { readRegions } from "./protection";
 import type { Brief, Pack } from "./recipes";
 import type { Concept } from "./story";
 import type { Item } from "./store";
+import type { Project } from "./project";
 
 
 async function ok(res: Response): Promise<Response> {
@@ -76,4 +77,18 @@ export async function spokenWords(sound: Blob): Promise<{ text: string; start: n
   const res = await reach("/api/studio/words", { method: "POST", headers: { "Content-Type": "audio/wav" }, body: sound });
   const { words } = await res.json();
   return Array.isArray(words) ? words : [];
+}
+
+// Storyboards, saved in the account. With one, saves it. Without, lists them all.
+export async function projects(project?: Project): Promise<Project[]> {
+  const res = await reach("/api/studio/projects", project
+    ? { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(project) }
+    : { cache: "no-store" });
+  return project ? [] : res.json();
+}
+
+// The AI's read of an uploaded clip: words already on screen, a style, and the scenes worth keeping.
+export async function lookAt(ask: import("./clip-look").LookAsk): Promise<import("./clip-look").Look> {
+  const res = await reach("/api/studio/look", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(ask) });
+  return res.json();
 }
