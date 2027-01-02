@@ -86,3 +86,9 @@ export async function projects(project?: Project): Promise<Project[]> {
     : { cache: "no-store" });
   return project ? [] : res.json();
 }
+
+// The AI's read of an uploaded clip: words already on screen, a style, and the scenes worth keeping.
+export async function lookAt(ask: import("./clip-look").LookAsk): Promise<import("./clip-look").Look> {
+  const res = await reach("/api/studio/look", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(ask) });
+  return res.json();
+}

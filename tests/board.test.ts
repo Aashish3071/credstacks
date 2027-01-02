@@ -96,3 +96,14 @@ test("Auto finds pauses from loudness, text already on screen, and scene changes
   const split = splitAtCuts(doc, [2.25]);
   assert.deepEqual(split.shots!.map((x) => [x.sourceStart ?? 0, x.seconds]), [[0, 2.25], [2.25, 3.75]]);
 });
+
+test("The AI's read of a clip is checked before it is used", async () => {
+  const { readLook, LOOK_RULES } = await import("../lib/studio/clip-look");
+  assert.ok(LOOK_RULES.includes("billboard (") && LOOK_RULES.includes("Never invent"));
+  assert.deepEqual(readLook({ onScreenText: false, style: "Billboard", keep: [true, false], why: "A price is said." }, 2), { onScreenText: false, style: "billboard", keep: [true, false], why: "A price is said." });
+  assert.equal(readLook({ onScreenText: true, style: "gold", keep: [true] }, 1)!.style, null);
+  assert.equal(readLook({ style: "sparkles" }, 1)!.style, null);
+  assert.deepEqual(readLook({ keep: [false, false] }, 2)!.keep, [true, true]);
+  assert.deepEqual(readLook({ keep: [false] }, 3)!.keep, [true, true, true]);
+  assert.equal(readLook("nope", 1), null);
+});
