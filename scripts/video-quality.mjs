@@ -35,7 +35,7 @@ if(args.includes("--bloodshot")){
   if(!Array.isArray(result.cuts))throw Error("Bloodshot did not return a cuts array");
   const picture=result.cuts.filter(c=>c.kind==="picture").map(c=>Number(c.seconds));
   if(picture.some(n=>!Number.isFinite(n)))throw Error("Invalid Bloodshot cut");
-  report.bloodshot={pictureCuts:picture,missing:missing(picture),otherLandmarks:result.cuts.length-picture.length};
+  report.bloodshot={pictureCuts:picture,missing:missing(picture),otherLandmarks:result.cuts.length-picture.length,peakDbfs:result.peak_dbfs??null,rmsDbfs:result.rms_dbfs??null,silences:Array.isArray(result.silences)?result.silences.map(s=>({start:Number(s.start_seconds),end:Number(s.end_seconds)})):[]};
   failures+=report.bloodshot.missing.length;
 }
 console.log(JSON.stringify(report,null,2));

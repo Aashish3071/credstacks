@@ -5,6 +5,7 @@ import { draw, END_FADE, END_SECONDS, loadFonts, MOTION_SECONDS, type Assets, ty
 import { exportIssue, loadMedia } from "./quality";
 import { voicePresent } from "./ugc";
 import { getBlob } from "./store";
+import {volumeOf} from "./video-edit";
 
 const OUT = 1080;
 const FPS = 30;
@@ -173,7 +174,7 @@ export async function mixSound(doc: Doc): Promise<AudioBuffer> {
     }
     if (!v) return;
     const node = new AudioBufferSourceNode(ctx, { buffer: v });
-    node.connect(ctx.destination);
+    node.connect(new GainNode(ctx,{gain:volumeOf(doc.audioMix?.voice)})).connect(ctx.destination);
     // A line never runs into the next shot.
     node.start(parts[i].start, 0, Math.min(v.duration, parts[i].seconds));
   });
@@ -185,7 +186,7 @@ export async function mixSound(doc: Doc): Promise<AudioBuffer> {
       const t = tick / 20;
       const duck = spoken.reduce((n,s) => Math.max(n, Math.min(1, 1+(t-s.start)/0.2, 1+(s.end-t)/0.45)), 0);
       const level = spoken.length ? 0.34 - duck * 0.19 : 0.5;
-      gain.gain.linearRampToValueAtTime(level * Math.min(1,t/0.4,(total-t)/1.5), t);
+      gain.gain.linearRampToValueAtTime(level * volumeOf(doc.audioMix?.music) * Math.min(1,t/0.4,(total-t)/1.5), t);
     }
     gain.gain.linearRampToValueAtTime(0, total);
     const node = new AudioBufferSourceNode(ctx, { buffer: music, loop: music.duration < total });
@@ -240,7 +241,7 @@ export async function uploadedSound(doc:Doc,resolve:BlobReader=getBlob as BlobRe
     try{
       const track=await input.getPrimaryVideoTrack();
       if(!track)throw Error("An uploaded clip has no picture.");
-      const first=await track.getFirstTimestamp();
+      const first=(await track.getFirstTimestamp())+(shot.sourceStart??0);
       const sound=await input.getPrimaryAudioTrack();
       if(sound){
         if(!(await sound.canDecode()))throw Error("The uploaded audio cannot be decoded.");
@@ -251,7 +252,7 @@ export async function uploadedSound(doc:Doc,resolve:BlobReader=getBlob as BlobRe
           const length=Math.min(buffer.duration-from,shot.seconds-at);
           if(length>0){
             const node=new AudioBufferSourceNode(ctx,{buffer});
-            node.connect(ctx.destination);node.start(offset+at,from,length);
+            node.connect(new GainNode(ctx,{gain:volumeOf(doc.audioMix?.source)*volumeOf(shot.sourceGain)})).connect(ctx.destination);node.start(offset+at,from,length);
           }
         }
       }
@@ -375,7 +376,7 @@ export async function exportVideo(doc: Doc, size: Size, onProgress: (n: number) 
       }
       let held: HTMLCanvasElement | OffscreenCanvas | null = null;
       let next = 0;
-      const skip = local?.hands && n === 2 ? 6 : 0;
+      const skip = local?.hands && n === 2 ? 6 : (doc.shots?.[n]?.sourceStart??0);
       for await (const frame of new CanvasSink(track, { poolSize: 2 }).canvases()) {
         if (frame.timestamp + frame.duration <= first + skip + 0.0001) continue;
         const t = Math.max(0, frame.timestamp - first - skip);
@@ -470,4 +471,20 @@ export async function exportVideo(doc: Doc, size: Size, onProgress: (n: number) 
     if (problem) throw Error(problem);
   }
   return result;
+}
+
+/** Small local timeline thumbnail, decoded from the actual source at the edit in-point. */
+export async function videoThumbnail(blob:Blob,start=0):Promise<Blob>{
+  if(blob.type.startsWith("image/"))return blob;
+  const input=openVideo(blob);
+  try{
+    const track=await input.getPrimaryVideoTrack();
+    if(!track||!(await track.canDecode()))throw Error("No thumbnail");
+    const frame=await new CanvasSink(track,{poolSize:1}).getCanvas((await track.getFirstTimestamp())+start);
+    if(!frame)throw Error("No thumbnail frame");
+    const scale=Math.min(1,160/Math.max(frame.canvas.width,frame.canvas.height));
+    const c=canvasOf(Math.max(1,Math.round(frame.canvas.width*scale)),Math.max(1,Math.round(frame.canvas.height*scale)));
+    c.getContext("2d")!.drawImage(frame.canvas,0,0,c.width,c.height);
+    return toBlob(c,"image/jpeg",.8);
+  }finally{input.dispose();}
 }

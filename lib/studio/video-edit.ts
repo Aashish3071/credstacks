@@ -24,3 +24,36 @@ export function trimShot(doc:Doc,index:number,seconds:number,max:number):Doc{
   return {...doc,editedTimeline:true,shots:doc.shots!.map((s,i)=>i===index?{...s,seconds:Math.min(max,Math.max(minShotSeconds(s),Math.round(seconds*30)/30))}:s)};
 }
 export function timelineSeconds(doc:Doc){return (doc.shots??[]).reduce((n,s)=>n+s.seconds,0)+(doc.media?.kind==="video"&&doc.ending!==false?3:0);}
+
+/** Non-destructive split of uploaded media, keeping source timestamps. */
+export function splitShot(doc:Doc,index:number,at:number):Doc {
+  const s=doc.shots?.[index];
+  if(!doc.uploadedVideo||!s||!Number.isFinite(at)||at<1||s.seconds-at<1||doc.shots!.length>=30)return doc;
+  const cut=Math.round(at*1000)/1000;
+  return {...doc,editedTimeline:true,shots:doc.shots!.flatMap((shot,i)=>i===index?[{...shot,seconds:cut},{...shot,sourceStart:(shot.sourceStart??0)+cut,seconds:shot.seconds-cut}]:[shot])};
+}
+export function volumeOf(value:number|undefined){return value===undefined||!Number.isFinite(value)?1:Math.max(0,Math.min(1,value));}
+export function audioLevel(doc:Doc,track:"source"|"voice"|"music",value:number):Doc{
+  if(!Number.isFinite(value))return doc;
+  return {...doc,editedTimeline:true,audioMix:{...doc.audioMix,[track]:volumeOf(value)}};
+}
+export function clipLevel(doc:Doc,i:number,value:number):Doc{
+  if(!doc.uploadedVideo||!doc.shots?.[i]||!Number.isFinite(value))return doc;
+  return {...doc,editedTimeline:true,shots:doc.shots.map((s,j)=>j===i?{...s,sourceGain:volumeOf(value)}:s)};
+}
+export function editCommand(doc:Doc,index:number,prompt:string):{doc:Doc;message:string}{
+  const input=prompt.trim(), cmd=input.toLowerCase();
+  let next=doc;
+  const split=cmd.match(/^split(?: clip)? at (\d+(?:\.\d+)?)\s*(?:s|seconds?)?$/);
+  const trim=cmd.match(/^trim(?: clip)? to (\d+(?:\.\d+)?)\s*(?:s|seconds?)?$/);
+  const level=cmd.match(/^(?:set )?(source|voice|music)(?: audio| volume)? (?:to )?(\d{1,3})%$/);
+  const cap=input.match(/^caption\s*:\s*(.+)$/i);
+  if(split)next=splitShot(doc,index,Number(split[1]));
+  else if(trim)next=trimShot(doc,index,Number(trim[1]),doc.shots?.[index]?.seconds??0);
+  else if(level&&Number(level[2])<=100)next=audioLevel(doc,level[1] as "source"|"voice"|"music",Number(level[2])/100);
+  else if(cap)next=shotCaption(doc,index,cap[1]);
+  else if(cmd==="mute source audio")next=audioLevel(doc,"source",0);
+  else if(cmd==="mute music")next=audioLevel(doc,"music",0);
+  else return {doc,message:"Try: Split at 5 seconds, Trim to 10 seconds, Caption: your text, Source volume to 50%, or Mute music. No AI credits."};
+  return {doc:next,message:next===doc?"That edit is not available for the selected scene.":"Applied. Review the preview; Undo restores the previous edit."};
+}

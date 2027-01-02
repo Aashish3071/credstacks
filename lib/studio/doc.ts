@@ -71,6 +71,7 @@ export type Doc = {
   importedDemo?: boolean;
   // User-uploaded video source; no generated soundtrack or automatic end card.
   uploadedVideo?: boolean;
+  audioMix?: { source?: number; voice?: number; music?: number };
   handsOn?: boolean;
   heldPhoto?: string;
   productOverlay?: boolean;
@@ -79,7 +80,7 @@ export type Doc = {
 };
 // line and voice: the words spoken over the shot and their sound file. cues: when each part of the line is heard, in
 // seconds from the start of the shot. Captions follow the cues while the caption still reads as the spoken line.
-export type Shot = { moving?: boolean; heard?: number; view?: import("./ugc").View; originalFallback?: boolean; blob?: string; seconds: number; words: string; line?: string; voice?: string; cues?: { at: number; until?: number; text: string }[] };
+export type Shot = { sourceStart?:number; sourceGain?:number; moving?: boolean; heard?: number; view?: import("./ugc").View; originalFallback?: boolean; blob?: string; seconds: number; words: string; line?: string; voice?: string; cues?: { at: number; until?: number; text: string }[] };
 
 // A product video with a voice or music plays to its own timeline: every shot lasts its planned seconds, and the sound
 // comes from the voice and music instead of the clips.
