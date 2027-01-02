@@ -8,6 +8,7 @@ import {type Item} from "@/lib/studio/store";
 import {viewLabels} from "@/lib/studio/ugc";
 import {go,useStudio} from "./Studio";
 import styles from "./VideoTimeline.module.css";
+import {HyperframesPreview} from "./HyperframesPreview";
 
 type Edit={doc:Doc;size:Size};
 const issue=(e:unknown)=>e instanceof Error?e.message:"Please try again.";
@@ -20,6 +21,8 @@ export function VideoTimeline({item}:{item:Item}){
   const edit=history[at];
   const [preview,render]=useState<Edit>(edit);
   const [attempt,retry]=useState(0);
+  const [live,setLive]=useState(false);
+  const [seekRequest,setSeekRequest]=useState<{time:number;nonce:number}|null>(null);
   const [url,setUrl]=useState("");
   const [ext,setExt]=useState("mp4");
   const [status,setStatus]=useState("Preparing preview…");
@@ -37,7 +40,9 @@ export function VideoTimeline({item}:{item:Item}){
   function doc(next:Doc){change({...edit,doc:next});}
   function seek(i:number){
     select(i);
-    if(isCurrent&&player.current)player.current.currentTime=(edit.doc.shots??[]).slice(0,i).reduce((n,s)=>n+s.seconds,0);
+    const time=(edit.doc.shots??[]).slice(0,i).reduce((n,s)=>n+s.seconds,0);
+    setSeekRequest(old=>({time,nonce:(old?.nonce??0)+1}));
+    if(isCurrent&&player.current)player.current.currentTime=time;
   }
   function move(by:-1|1){
     const next=moveShot(edit.doc,selected,by);
@@ -82,7 +87,8 @@ export function VideoTimeline({item}:{item:Item}){
     <div className={styles.workspace}>
       <section className={styles.canvas} aria-label="Video preview">
         <div className={styles.toolbar}><label>Format <select value={edit.size} onChange={e=>change({...edit,size:e.target.value as Size})}>{imageSizes.map(s=><option key={s.id} value={s.id}>{s.label} · {s.id}</option>)}</select></label><span>{seconds(timelineSeconds(edit.doc))}</span></div>
-        {url?<video controls playsInline src={url} ref={player} onError={()=>setError("Video playback failed on this device.")}/>:<div className={styles.placeholder}><p role="status">{error?"Preview unavailable":status}</p></div>}
+        <div className={styles.actions}><button type="button" aria-pressed={!live} onClick={()=>setLive(false)}>Rendered preview</button><button type="button" aria-pressed={live} onClick={()=>setLive(true)}>Live timeline</button></div>
+        {live?<HyperframesPreview doc={edit.doc} size={edit.size} seek={seekRequest}/>:url?<video controls playsInline src={url} ref={player} onError={()=>setError("Video playback failed on this device.")}/>:<div className={styles.placeholder}><p role="status">{error?"Preview unavailable":status}</p></div>}
         {error&&<p role="alert">{error}</p>}
         {!isCurrent&&<p role="status">The timeline changed. Update the preview before exporting.</p>}
         <div className={styles.actions}>

@@ -8,7 +8,9 @@
     "migrate": "node scripts/migrate.mjs",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test tests/*.ts tests/*.mjs"
+    "test": "tsx --test tests/*.ts tests/*.mjs",
+    "prebuild": "node scripts/hyperframes-runtime.mjs",
+    "predev": "node scripts/hyperframes-runtime.mjs"
   },
   "dependencies": {
     "@fontsource-variable/anek-devanagari": "^5.3.1",
@@ -26,7 +28,8 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "sharp": "^0.35.6",
-    "three": "^0.188.0"
+    "three": "^0.188.0",
+    "@hyperframes/player": "0.10.87"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

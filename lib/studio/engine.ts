@@ -37,6 +37,7 @@ type Kind = "image" | "clip";
 type Input = {
   replacing?: boolean; pack: Pack; cost?: number; idea?: Idea; fix?: Fault; misses?: number; began?: number; model?: VideoModel;
   overlay?: boolean; shot?: number; key?: string; sound?: boolean; seconds?: number; voice?: string; cast?: string; sheet?: string; hold?: string;
+  prepared?: Found[]; tune?: string;
 };
 type Job = {
   id: string;
@@ -406,7 +407,7 @@ async function end(pool: Pool, job: Job, error: string, giveBack: boolean) {
 
 async function finish(pool: Pool, job: Job, change: (item: Item) => Partial<Item>) {
   await together(pool, async (db) => {
-    const { rowCount } = await db.query("update studio_jobs set state = 'done', held_until = null, updated_at = now() where id = $1 and state in ('running', 'waiting')", [job.id]);
+    const { rowCount } = await db.query("update studio_jobs set state = 'done', input=input-'replacing', held_until = null, updated_at = now() where id = $1 and state in ('running', 'waiting')", [job.id]);
     if (rowCount) await changeItem(db, job, change);
   });
 }
@@ -554,8 +555,12 @@ async function makeSound(pool: Pool, job: Job & { was: string }) {
   if (job.was === "running" && job.tries > 2) throw new Shown("The voice couldn’t be made. Your credits are back. Resume to try again.");
   const voice = voiceOf(story.voice ?? "female");
   const lang = pack.lang === "en" ? "en" : "hi";
-  const speaking = Promise.all(story.shots.map(async (s, n): Promise<Found> => {
-    if (!s.line) return { seconds: s.seconds };
+  // Persist each measured line before starting the next. A resumed plan only pays for unfinished audio.
+  const found:Found[] = [];
+  for (const [n,s] of story.shots.entries()) {
+    const prior=job.input.prepared?.[n];
+    if (prior?.voice && prior.line===s.line && prior.heard && prior.heard>0) {found.push({...prior,seconds:s.seconds});continue;}
+    if (!s.line) {found.push({seconds:s.seconds});continue;}
     const audio = await speak(s.line, voice, lang);
     const heard = await soundSeconds(audio);
     if (heard <= 0) throw new Shown("The voice came back empty. Please try again.");
@@ -565,9 +570,10 @@ async function makeSound(pool: Pool, job: Job & { was: string }) {
       const issue=speechIssue(s.line,words,heard);
       if(issue) throw new Shown("Shot "+(n+1)+". "+issue+". Credits returned. Review the line before retrying.");
     }
-    return { seconds: s.seconds, heard, line: s.line, voice: await keep(pool, job, audio, "audio/mpeg"), cues: cuesOf(timed(s.line, words, heard)) };
-  }));
-  const [found, cast] = await Promise.all([speaking, overlay ? castOf(pool, job) : undefined]);
+    found.push({ seconds: s.seconds, heard, line: s.line, voice: await keep(pool, job, audio, "audio/mpeg"), cues: cuesOf(timed(s.line, words, heard)) });
+    await remember(pool,job,{prepared:found.slice()});
+  }
+  const cast = overlay ? await castOf(pool,job) : undefined;
   if (overlay) {
     if (found.some((f) => !f.voice)) throw new Shown("A spoken line is missing. Choose the storyboard again.");
     let slots: number[];
@@ -579,12 +585,12 @@ async function makeSound(pool: Pool, job: Job & { was: string }) {
     // Longer lines mean more footage than was paid for.
     if (videoSeconds(found) > videoSeconds(story.shots) + LATE_SECONDS) throw new Shown("The script is too long for this video. Your credits are back. Ask for shorter lines in a new storyboard.");
   }
-  const [tune, sheet, hold] = await Promise.all([
-    // A video without music is still a video, so music never holds it up.
-    story.music ? music(musicPrompt(story.music), videoSeconds(found)).then((b) => keep(pool, job, b, "audio/mpeg"), (err) => void console.error("music failed:", err instanceof Error ? err.message : err)) : undefined,
-    cast && sheetOf(pool, job, cast),
-    cast && checkedFrame(pool, job, cast, holdPrompt),
-  ]);
+  const sheet = cast && await sheetOf(pool,job,cast);
+  const hold = cast && (job.input.hold ?? await checkedFrame(pool,job,cast,holdPrompt));
+  if(hold && !job.input.hold) await remember(pool,job,{hold});
+  // Music is optional; do not discard already checked voice or portrait assets when it fails.
+  let tune=job.input.tune;
+  if(!tune && story.music){ try { tune=await keep(pool,job,await music(musicPrompt(story.music),videoSeconds(found)), "audio/mpeg");await remember(pool,job,{tune}); } catch(err){console.error("music failed:",err instanceof Error?err.message:err);} }
   await together(pool, async (db) => {
     const { rowCount } = await db.query("update studio_jobs set state = 'done', held_until = null, updated_at = now() where id = $1 and state = 'running'", [job.id]);
     if (!rowCount) return;
@@ -896,7 +902,7 @@ export async function replaceShot(who: Who, id: string, index: number, expected:
       "select * from studio_jobs where user_id=$1 and item_id=$2 and kind='clip' and state='done' and input->>'shot'=$3 for update",
       [who.user, id, String(index)]);
     const job = rows[0];
-    if (rows.length !== 1 || !job.input.overlay || !job.input.voice || !job.input.hold || !job.input.sheet)
+    if (rows.length !== 1 || !job.input.pack.story?.shots[index] || (job.input.overlay && (!job.input.voice || !job.input.hold || !job.input.sheet)))
       throw new Shown("This shot can’t be replaced. Make a new video from the storyboard instead.", 409);
     const updated = await changeItem(db, job, item => {
       const shot = item.doc.shots?.[index];
@@ -908,7 +914,7 @@ export async function replaceShot(who: Who, id: string, index: number, expected:
     const cost = priceOf("clip", job.input);
     await afford(db, who.user, cost);
     await count(db, job, -cost, "made again");
-    const input = { ...job.input, replacing:true, cost, model: undefined, began: undefined, misses: undefined };
+    const input = { ...job.input, replacing:true, cost, key:undefined, fix:undefined, model: undefined, began: undefined, misses: undefined };
     await db.query("update studio_jobs set state='queued', input=$2, provider=null, outside_id=null, tries=0, held_until=null, due=now(), updated_at=now() where id=$1", [job.id, input]);
     return updated;
   });
