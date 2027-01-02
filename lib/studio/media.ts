@@ -269,7 +269,29 @@ export async function uploadedSound(doc:Doc,resolve:BlobReader=getBlob as BlobRe
   return hasAudio?ctx.startRendering():null;
 }
 
-export async function exportVideo(doc: Doc, size: Size, onProgress: (n: number) => void, local?: { resolve: BlobReader; imported: boolean; hands?: boolean }): Promise<Blob> {
+// Phones run only a few video decoders at once (an iPhone answers "Decoder failure" past that), so everything that
+// decodes a clip takes its turn: the render, the timeline pictures and the checks that look at the video.
+let turn: Promise<unknown> = Promise.resolve();
+function oneAtATime<T>(job: () => Promise<T>): Promise<T> {
+  const run = turn.then(job, job);
+  turn = run.catch(() => {});
+  return run;
+}
+type Local = { resolve: BlobReader; imported: boolean; hands?: boolean };
+export function exportVideo(doc: Doc, size: Size, onProgress: (n: number) => void, local?: Local): Promise<Blob> {
+  return oneAtATime(async () => {
+    for (let tries = 1; ; tries++) {
+      const opened: Input[] = [];
+      try { return await renderVideo(doc, size, onProgress, opened, local); }
+      catch (e) {
+        if (!/decod/i.test(e instanceof Error ? e.message : String(e))) throw e;
+        if (tries > 1) throw new Error("Your phone couldn’t read this video. Close other apps and tabs, then try again.");
+        await new Promise((r) => setTimeout(r, 800));
+      } finally { opened.forEach((input) => input.dispose()); }
+    }
+  });
+}
+async function renderVideo(doc: Doc, size: Size, onProgress: (n: number) => void, opened: Input[], local?: Local): Promise<Blob> {
   await loadFonts();
   const w = OUT;
   // Video encoders need even sides.
@@ -304,6 +326,7 @@ export async function exportVideo(doc: Doc, size: Size, onProgress: (n: number) 
         return { track: null, sound: null, first: 0, length: s.seconds };
       }
       const input = openVideo(clip!);
+      opened.push(input);
       const track = await input.getPrimaryVideoTrack();
       if (!track || !(await track.canDecode())) throw new Error("This browser can't open the video clip.");
       const sound = await input.getPrimaryAudioTrack();
@@ -390,7 +413,8 @@ export async function exportVideo(doc: Doc, size: Size, onProgress: (n: number) 
       let held: HTMLCanvasElement | OffscreenCanvas | null = null;
       let next = 0;
       const skip = local?.hands && n === 2 ? 6 : (doc.shots?.[n]?.sourceStart??0);
-      for await (const frame of new CanvasSink(track, { poolSize: 2 }).canvases()) {
+      // Only this shot's part of the clip is decoded, not the whole file up to it.
+      for await (const frame of new CanvasSink(track, { poolSize: 2 }).canvases(timed ? first + skip : undefined, timed ? first + skip + own : undefined)) {
         if (frame.timestamp + frame.duration <= first + skip + 0.0001) continue;
         const t = Math.max(0, frame.timestamp - first - skip);
         if (timed && t >= own - 0.001) break;
@@ -489,7 +513,8 @@ export async function exportVideo(doc: Doc, size: Size, onProgress: (n: number) 
 }
 
 /** Small local timeline thumbnail, decoded from the actual source at the edit in-point. */
-export async function videoThumbnail(blob:Blob,start=0):Promise<Blob>{
+export function videoThumbnail(blob:Blob,start=0):Promise<Blob>{return oneAtATime(()=>thumbnailOf(blob,start));}
+async function thumbnailOf(blob:Blob,start:number):Promise<Blob>{
   if(blob.type.startsWith("image/"))return blob;
   const input=openVideo(blob);
   try{
@@ -505,7 +530,8 @@ export async function videoThumbnail(blob:Blob,start=0):Promise<Blob>{
 }
 
 /** One scene's picture at a moment, for previewing edit styles on the person's own clip. */
-export async function sceneAssets(doc:Doc,index:number,time:number):Promise<Assets>{
+export function sceneAssets(doc:Doc,index:number,time:number):Promise<Assets>{return oneAtATime(()=>assetsOfScene(doc,index,time));}
+async function assetsOfScene(doc:Doc,index:number,time:number):Promise<Assets>{
   const assets=await stillAssets(doc);
   const shot=doc.shots?.[index];
   const blob=shot?.blob?await getBlob(shot.blob):null;
@@ -541,7 +567,8 @@ export async function speechOf(doc:Doc):Promise<Blob|null>{
   return small?wav(small):null;
 }
 /** Small pictures of the uploaded video every half second, on the video's timeline, for checks that look at it. */
-export async function looksOf(doc:Doc,every=0.5):Promise<{at:number;frame:ImageData}[]>{
+export function looksOf(doc:Doc,every=0.5):Promise<{at:number;frame:ImageData}[]>{return oneAtATime(()=>looksAt(doc,every));}
+async function looksAt(doc:Doc,every:number):Promise<{at:number;frame:ImageData}[]>{
   const looks:{at:number;frame:ImageData}[]=[];
   let from=0;
   for(const shot of doc.shots??[]){
@@ -566,7 +593,8 @@ export async function looksOf(doc:Doc,every=0.5):Promise<{at:number;frame:ImageD
   return looks;
 }
 /** JPEG frames of the uploaded video at these times on its timeline, about 384 pixels across, for the AI to look at. */
-export async function stillsAt(doc:Doc,times:number[],width=384):Promise<{at:number;jpeg:string}[]>{
+export function stillsAt(doc:Doc,times:number[],width=384):Promise<{at:number;jpeg:string}[]>{return oneAtATime(()=>jpegsAt(doc,times,width));}
+async function jpegsAt(doc:Doc,times:number[],width:number):Promise<{at:number;jpeg:string}[]>{
   const out:{at:number;jpeg:string}[]=[];
   let from=0;
   for(const shot of doc.shots??[]){

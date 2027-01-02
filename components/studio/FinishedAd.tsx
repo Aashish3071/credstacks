@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { sizes, type Size } from "@/lib/studio/doc";
-import { exportHyperframes } from "@/lib/studio/hyperframes-export";
 import { exportVideo } from "@/lib/studio/media";
 import type { Item } from "@/lib/studio/store";
 import { viewLabels } from "@/lib/studio/ugc";
@@ -16,7 +15,6 @@ export function FinishedAd({ item }: { item: Item }) {
   const [status, message] = useState("Preparing the ad…");
   const [error, fail] = useState("");
   const [attempt, retry] = useState(0);
-  const [projectExport, setProjectExport] = useState("");
   const player = useRef<HTMLVideoElement>(null);
   const [size, resize] = useState<Size>("9:16");
   const [captions, caption] = useState(item.doc.shots?.some(s=>s.words) ?? true);
@@ -30,11 +28,6 @@ export function FinishedAd({ item }: { item: Item }) {
     ...s, ...(original && s.view === "in-hand" && { originalFallback: true }),
     ...(captions ? {words:s.words || s.line || ""} : { words: "", cues: [] }),
   })) });
-  async function handoff(){
-    if(projectExport==="Preparing project…")return;
-    setProjectExport("Preparing project…");
-    try{const zip=await exportHyperframes(JSON.parse(doc),size);const href=URL.createObjectURL(zip);const a=document.createElement("a");a.href=href;a.download="credstacks-hyperframes.zip";a.click();setTimeout(()=>URL.revokeObjectURL(href),30000);setProjectExport("Project downloaded.");}catch(e){setProjectExport(reason(e));}
-  }
   useEffect(() => {
     ready("");
     fail("");
@@ -85,8 +78,6 @@ export function FinishedAd({ item }: { item: Item }) {
         </div>
         <a className="btn main" href={url} download={item.name + "-" + size.replace(":", "x") + (captions ? "-captioned" : "-clean") + "." + extension}>Download {extension.toUpperCase()}</a></>
       : <p role="status">{status} · Keep this tab open</p>}
-    <button type="button" className="link" disabled={projectExport==="Preparing project…"} onClick={handoff}>Export editable HyperFrames project · 0 credits</button>
-    {projectExport && <small role="status">{projectExport}</small>}
     <small>{item.doc.ai?"AI presenter · ":""}Review the product and publishing disclosures.</small>
   </section>;
 }

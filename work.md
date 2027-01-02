@@ -2,6 +2,15 @@
 
 **Updated 2 January 2027 · Merged to main through [PR #65](https://github.com/Aashish3071/credstacks/pull/65)**
 
+## 2 January 2027 · Simpler video editor and the iPhone "Decoder failure" (not merged)
+
+- Owner's report from an iPhone, 21:15 IST, on the live site: too many options, what is HyperFrames export for, and choosing a style ends in "Preview unavailable · Decoder failure".
+- The editor now shows the styles, the video and one button (make the file, then download). Scenes, captions, sound, end card, size and the timeline are folded under "More editing". The HyperFrames export button is gone from the editor and the finished ad.
+- Likely cause of the failure (not reproduced; no iPhone or Safari here): many video decoders open at once, 13 scene pictures plus a render that opened every scene and decoded each from the start of the file. Now decoding takes turns, each scene decodes only its own part, inputs are closed, and a decoder error is retried once before a plain message.
+- The AI analysis now gets 8 frames instead of 6 and is told to count small, one-word captions: the owner's clip had them and they were missed.
+- Logs from the owner's test (15:41 UTC): speech to words worked on the gateway (about $0.004 a call); FreeModel answered 402 (payment required) to the analysis, and the gateway (gemini-3.8-flash, $0.02) did it instead.
+- Evidence: 153 unit tests and the typecheck pass; the CI editor browser test passes locally; a 390 px run with mocked speech and analysis ends with a download button. Not tested on an iPhone.
+
 ## 2 January 2027 · New studio layout, step 2 of 3 ([PR #65](https://github.com/Aashish3071/credstacks/pull/65), live)
 
 - The owner's rule from 2 January, 20:08 IST: model first, user next. The engine makes and edits every creative; the person writes a prompt and does as little as possible. This step follows it.

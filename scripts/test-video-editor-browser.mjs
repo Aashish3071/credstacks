@@ -22,10 +22,12 @@ try{
   await page.getByRole("button",{name:"Edit a video"}).click();
   await page.getByLabel("Upload video clips").setInputFiles(["/tmp/clip-a.mp4","/tmp/clip-b.mp4"]);
   await page.getByRole("button",{name:"Open video editor"}).click();
-  await page.getByRole("heading",{name:"Scene 1"}).waitFor({timeout:60000});
   await page.locator("hyperframes-player").waitFor({timeout:60000});
   await page.waitForFunction(()=>document.querySelector("hyperframes-player")?.ready===true,{timeout:60000});
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Editor must fit mobile");
+  await page.getByText("More editing",{exact:false}).click();
+  await page.getByRole("heading",{name:"Scene 1"}).waitFor();
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Open editor must fit mobile");
   await page.getByRole("button",{name:"Move later"}).click();
   await page.getByLabel("Caption",{exact:true}).fill("Test caption");
   await page.getByLabel("Caption",{exact:true}).press("Tab");
@@ -41,7 +43,7 @@ try{
   await page.getByRole("button",{name:"Apply edit"}).click();
   await page.getByLabel("Quick edit by message").fill("Source volume to 100%");
   await page.getByRole("button",{name:"Apply edit"}).click();
-  await page.getByRole("button",{name:"Render for export"}).click();
+  await page.getByRole("button",{name:"Make the video file"}).click();
   const download=page.getByRole("link",{name:/Download (MP4|WEBM)/});
   await download.waitFor({timeout:180000});
   const pending=page.waitForEvent("download");await download.click();const saved=await pending;

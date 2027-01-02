@@ -5,7 +5,6 @@ import {MAX_CAPTION,moveShot,shotCaption,minShotSeconds,trimShot,timelineSeconds
 import {clipSound,exportVideo,looksOf,speechOf,stillsAt,videoThumbnail} from "@/lib/studio/media";
 import {getBlob} from "@/lib/studio/store";
 import {lookAt,spokenWords} from "@/lib/studio/api";
-import {exportHyperframes} from "@/lib/studio/hyperframes-export";
 import {type Item} from "@/lib/studio/store";
 import {viewLabels} from "@/lib/studio/ugc";
 import {go,useStudio} from "./Studio";
@@ -117,7 +116,7 @@ export function VideoTimeline({item}:{item:Item}){
         // screen, drop blank or botched scenes and pick the style. Without it, the rules below decide.
         const total=next.shots!.reduce((n,x)=>n+x.seconds,0);
         let from=0;const scenes=next.shots!.map(x=>{const a=from;from+=x.seconds;return {from:a,to:from,said:x.words};});
-        const look=await stillsAt(next,[0.1,0.25,0.4,0.55,0.7,0.85].map(f=>f*total))
+        const look=await stillsAt(next,[0.06,0.18,0.3,0.42,0.54,0.66,0.78,0.9].map(f=>f*total))
           .then(frames=>frames.length?lookAt({seconds:total,scenes,frames,foundText:onScreen.length>0}):null).catch(()=>null);
         if(look){
           aiStyle=look.style;aiWhy=look.why;
@@ -175,19 +174,12 @@ export function VideoTimeline({item}:{item:Item}){
     },100);
     return()=>{active=false;clearTimeout(timer);if(objectUrl)URL.revokeObjectURL(objectUrl);};
   },[preview,attempt,live]);
-  async function save(project:boolean){
+  async function save(){
     if(lock.current||(!item.doc.uploadedVideo&&(!isCurrent||!url||error)))return;
     lock.current=true;setBusy(true);setNotice("");
     try{
-      if(project){
-        const zip=await exportHyperframes(edit.doc,edit.size);
-        const href=URL.createObjectURL(zip),a=document.createElement("a");
-        a.href=href;a.download="credstacks-hyperframes.zip";a.click();setTimeout(()=>URL.revokeObjectURL(href),30000);
-        setNotice(styleOf(edit.doc)?"Project downloaded. It has the clips and plain captions. The edit style is only in the rendered video.":"Project downloaded.");
-      }else{
-        const copy=await add({name:(item.name.slice(0,48)+" · Edited"),kind:"video",status:"ready",doc:edit.doc,size:edit.size,parentId:item.id,note:item.note,made:item.made});
-        go("edit-"+copy.id);
-      }
+      const copy=await add({name:(item.name.slice(0,48)+" · Edited"),kind:"video",status:"ready",doc:edit.doc,size:edit.size,parentId:item.id,note:item.note,made:item.made});
+      go("edit-"+copy.id);
     }catch(e){setNotice(issue(e));}
     finally{lock.current=false;setBusy(false);}
   }
@@ -199,23 +191,25 @@ export function VideoTimeline({item}:{item:Item}){
     <header className={styles.header}><a href="#library" aria-label="Back to My ads">← My ads</a><h1>{item.name}</h1><div className={styles.actions}>
       <button type="button" disabled={at===0||busy} onClick={()=>{cursor(at-1);select(0);}}>Undo</button>
       <button type="button" disabled={at===history.length-1||busy} onClick={()=>{cursor(at+1);select(0);}}>Redo</button>
-      <button type="button" disabled={busy||(!item.doc.uploadedVideo&&(!isCurrent||!url||!!error))} onClick={()=>save(false)}>Save copy</button>
+      <button type="button" disabled={busy||(!item.doc.uploadedVideo&&(!isCurrent||!url||!!error))} onClick={save}>Save copy</button>
     </div></header>
     <StylePicker doc={edit.doc} size={edit.size} scene={selected} busy={busy||listening} listening={listening} onPick={pickStyle}/>
     {notice&&<p role="status" className={styles.notice}>{notice}</p>}
+    <section className={styles.canvas} aria-label="Video preview">
+      {live?<><HyperframesPreview doc={edit.doc} size={edit.size} seek={seekRequest}/>{styleOf(edit.doc)&&<p role="status">Make the video file to see the {styleOf(edit.doc)!.label} style.</p>}</>:url?<video controls playsInline src={url} ref={player} onError={()=>setError("Video playback failed on this device.")}/>:<div className={styles.placeholder}><p role="status">{error?"Preview unavailable":status}</p></div>}
+      {!live&&error&&<p role="alert">{error}</p>}
+      {!live&&!isCurrent&&<p role="status">You changed the video. Update it before downloading.</p>}
+      <div className={styles.actions}>
+        {live?<button type="button" className={styles.primary} disabled={busy||listening} onClick={()=>{render(edit);setLive(false);}}>Make the video file</button>
+        :url&&isCurrent&&!error?<a className={styles.download} href={url} download={"credstacks-"+edit.size.replace(":","x")+"."+ext}>Download {ext.toUpperCase()}</a>
+        :(error||!isCurrent)&&<button type="button" className={styles.primary} disabled={busy} onClick={()=>{if(isCurrent)retry(n=>n+1);else render(edit);}}>{isCurrent?"Try again":"Update video"}</button>}
+      </div>
+    </section>
+    <details className={styles.more}><summary>More editing: scenes, captions, sound and size</summary>
     <div className={styles.workspace}>
-      <section className={styles.canvas} aria-label="Video preview">
-        <div className={styles.toolbar}><label>Format <select value={edit.size} onChange={e=>change({...edit,size:e.target.value as Size})}>{imageSizes.map(s=><option key={s.id} value={s.id}>{s.label} · {s.id}</option>)}</select></label><span>{seconds(timelineSeconds(edit.doc))}</span></div>
-        <div className={styles.actions}><button type="button" aria-pressed={!live} onClick={()=>{render(edit);setLive(false);}}>Render for export</button><button type="button" aria-pressed={live} onClick={()=>setLive(true)}>Live timeline</button></div>
-        {live?<><HyperframesPreview doc={edit.doc} size={edit.size} seek={seekRequest}/>{styleOf(edit.doc)&&<p role="status">The live timeline plays your clips without the {styleOf(edit.doc)!.label} style. Choose Render for export to see it.</p>}</>:url?<video controls playsInline src={url} ref={player} onError={()=>setError("Video playback failed on this device.")}/>:<div className={styles.placeholder}><p role="status">{error?"Preview unavailable":status}</p></div>}
-        {!live&&error&&<p role="alert">{error}</p>}
-        {!live&&!isCurrent&&<p role="status">The timeline changed. Update the preview before exporting.</p>}
-        {!live&&<div className={styles.actions}>
-          <button type="button" className={styles.primary} disabled={busy||(!error&&isCurrent)} onClick={()=>{if(isCurrent)retry(n=>n+1);else render(edit);}}>{isCurrent?"Retry preview":"Update preview"}</button>
-          {url&&isCurrent&&!error&&<a className={styles.download} href={url} download={"credstacks-"+edit.size.replace(":","x")+"."+ext}>Download {ext.toUpperCase()}</a>}
-        </div>}
-      </section>
       <aside className={styles.inspector} aria-label="Edit selected scene">
+        <label>Size<select value={edit.size} onChange={e=>change({...edit,size:e.target.value as Size})}>{imageSizes.map(s=><option key={s.id} value={s.id}>{s.label} · {s.id}</option>)}</select></label>
+        <p>Total length {seconds(timelineSeconds(edit.doc))}</p>
         <h2>Scene {selected+1}</h2>
         {shot&&<>
           <p>{shot.view?viewLabels[shot.view]:item.doc.uploadedVideo?"Uploaded clip":"Product shot"} · {seconds(shot.seconds)}</p>
@@ -242,14 +236,14 @@ export function VideoTimeline({item}:{item:Item}){
         {item.doc.uploadedVideo&&<label className={styles.check}><input type="checkbox" checked={edit.doc.ending!==false} onChange={e=>doc({...edit.doc,ending:e.target.checked})}/> Add 3-second end card</label>}
         {edit.doc.ending!==false&&(["headline","cta"] as const).map(role=>{const text=edit.doc.texts.find(t=>t.role===role);return text?<label key={role}>{role==="cta"?"Call to action":"Headline"}<input key={role+":"+text.text} defaultValue={text.text} maxLength={100} onBlur={e=>setText(role,e.target.value)}/></label>:null;})}
         {item.doc.music&&<label className={styles.check}><input type="checkbox" checked={!!edit.doc.music} onChange={e=>doc({...edit.doc,editedTimeline:true,music:e.target.checked?item.doc.music:undefined})}/> Background music</label>}
-        <button type="button" disabled={busy||(!item.doc.uploadedVideo&&(!isCurrent||!url||!!error))} onClick={()=>save(true)}>Export HyperFrames project</button>
       </aside>
-    </div>
     <section className={styles.timeline} aria-label="Shot timeline"><div className={styles.toolbar}><h2>Timeline</h2><button type="button" disabled={busy||at===0} onClick={()=>{record([history[0]]);cursor(0);select(0);}}>Reset edits</button></div>
       <div className={styles.ruler} aria-hidden="true">{Array.from({length:Math.min(7,Math.ceil(timelineSeconds(edit.doc)/5)+1)},(_,i)=><span key={i}>{Math.round(i*timelineSeconds(edit.doc)/Math.min(6,Math.ceil(timelineSeconds(edit.doc)/5)))}s</span>)}</div>
       <div className={styles.scenes}>{edit.doc.shots?.map((s,i)=><button type="button" key={i} aria-pressed={selected===i} className={styles.scene} style={{flexGrow:s.seconds,flexBasis:Math.max(96,s.seconds*18)}} onClick={()=>seek(i)}><strong>{i+1} · {s.view?viewLabels[s.view]:item.doc.uploadedVideo?"Uploaded clip":"Product shot"}</strong><span>{seconds(s.seconds)}</span><TimelineThumb blob={s.blob||edit.doc.media?.poster} start={s.sourceStart}/><span>{s.words||"No caption"}</span></button>)}{edit.doc.ending!==false&&<div className={styles.end}><b>End card</b><span>3s</span></div>}</div>
       <form className={styles.command} onSubmit={e=>{e.preventDefault();const result=editCommand(edit.doc,selected,command);doc(result.doc);setNotice(result.message);setCommand("");select(0);}}><label htmlFor="videoCommand">Quick edit by message</label><div className={styles.actions}><input id="videoCommand" value={command} onChange={e=>setCommand(e.target.value)} placeholder="e.g. Split at 5 seconds" maxLength={240}/><button type="submit" disabled={!command.trim()}>Apply edit</button></div><small>Supported local editing commands; no AI generation or credits.</small></form>
       <small>Edits use existing footage. No AI credits. The original ad is preserved when you save a copy.</small>
     </section>
+    </div>
+    </details>
   </div>;
 }
