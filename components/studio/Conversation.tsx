@@ -584,7 +584,7 @@ export function Conversation({ account, route }: { account: boolean; route: stri
                     </div>
                     {item?.status === "ready" && (
                       <a className="chatAction" href={"#edit-" + item.id}>
-                        Edit & export
+                        Open video editor
                       </a>
                     )}
                     {item?.status === "failed" && balance < resume && (
@@ -601,7 +601,7 @@ export function Conversation({ account, route }: { account: boolean; route: stri
                     )}
                   </div>
                 )}
-                {item?.status === "ready" && !!item.doc.shots?.length && !item.doc.importedDemo && <><FinishedAd key={item.id} item={item} /><a className="chatAction" href={"#edit-"+item.id}>Open video editor</a></>}
+                {item?.status === "ready" && !!item.doc.shots?.length && !item.doc.importedDemo && <FinishedAd key={item.id} item={item} />}
                 {pending && !disabled && <button onClick={() => save(current)}>Retry saving project</button>}
               </>
             )}

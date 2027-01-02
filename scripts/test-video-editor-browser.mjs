@@ -31,6 +31,16 @@ try{
   await page.getByLabel("Caption",{exact:true}).press("Tab");
   await page.getByLabel("Trim end (seconds)").fill("1");
   await page.getByLabel("Trim end (seconds)").press("Tab");
+  // Split the remaining two-second clip and preserve total length.
+  await page.getByRole("button",{name:/1 · Uploaded clip/}).click();
+  await page.getByLabel("Quick edit by message").fill("Split at 1 seconds");
+  await page.getByRole("button",{name:"Apply edit"}).click();
+  await page.getByRole("button",{name:/3 · Uploaded clip/}).waitFor();
+  // Exercise local audio commands and restore the level.
+  await page.getByLabel("Quick edit by message").fill("Source volume to 50%");
+  await page.getByRole("button",{name:"Apply edit"}).click();
+  await page.getByLabel("Quick edit by message").fill("Source volume to 100%");
+  await page.getByRole("button",{name:"Apply edit"}).click();
   await page.getByRole("button",{name:"Render for export"}).click();
   const download=page.getByRole("link",{name:/Download (MP4|WEBM)/});
   await download.waitFor({timeout:180000});
